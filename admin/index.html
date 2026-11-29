@@ -243,6 +243,16 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .al-intro{font-size:15px}
 /* RSVP (Nov 27, 2026) */
 #rsvp .rv{font-family:Mulish,system-ui,sans-serif}
+.od-kb{cursor:pointer;text-align:left;font:inherit}.od-kb:hover{border-color:#9DBCF0}
+.od-ov{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;background:#FFF8E6;border:1px solid #F1DCA6;border-radius:12px}.od-ov .rv-f{flex:1 1 260px}
+.od-note{margin:12px 0 0;font:700 13.5px Mulish,system-ui,sans-serif;color:#7A5512}.od-p{margin:0 0 12px;color:#5D6A80;font:600 14px Mulish,system-ui,sans-serif}
+.od-sz{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.od-sz span{background:#EEF4FF;color:#1A4FC4;border-radius:999px;padding:5px 12px;font:700 13px Mulish,system-ui,sans-serif}.od-sz b{font-weight:800}
+.od-scroll{overflow-x:auto}.od-m{color:#8A94A6;font-weight:600}.rv-ans.od-part{background:#FCEFC7;color:#7A5512}
+.od-via,.od-sel,.od-code1{height:36px;border:1.5px solid #D5DDEA;border-radius:10px;font:700 13.5px Mulish,system-ui,sans-serif;color:#0B2152;background:#fff;padding:0 8px}.od-sel{height:46px;width:100%}.od-code1{width:96px;text-transform:uppercase}
+.od-steps{margin:0 0 12px;padding-left:20px;color:#33415C;font:600 14px/1.6 Mulish,system-ui,sans-serif}
+.od-code{width:100%;height:220px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1.5px solid #D5DDEA;border-radius:12px;padding:12px;color:#0B2152;background:#F6F8FC}
+.od-ex summary{cursor:pointer;color:#1A4FC4;font:700 12.5px Mulish,system-ui,sans-serif;margin-top:4px}.od-ex{white-space:pre-wrap;font-size:12.5px;color:#5D6A80;max-width:420px}
+#orders .rv{font-family:Mulish,system-ui,sans-serif}
 .rv-top{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;margin-bottom:20px}
 .rv-k{flex:1 1 170px;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #E3E8F0;border-radius:16px;padding:16px 18px;box-shadow:0 8px 24px rgba(19,37,79,.05)}
 .rv-k .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none}.rv-k .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1164,6 +1174,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
         </div></section>
 
         <section id="rsvp" class="hide"><div class="rv" id="rv"></div></section>
+        <section id="orders" class="hide"><div class="rv" id="od"></div></section>
 
         <section id="assets" class="hide"><div class="al">
           <p class="pj-note al-intro">Change a design here and every Lob campaign that uses it updates too.</p>
@@ -1264,6 +1275,146 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function firstName(email){var n=String(email||'').split('@')[0].split(/[._-]/)[0];return n?n[0].toUpperCase()+n.slice(1):'';}
   function byId(id){return items.filter(function(x){return String(x.id)===String(id);})[0];}
 
+  // ---------- orders (Nov 29, 2026): T-shirts and other church orders, sizes, names, Zelle and Cash App payments ----------
+  var OD={list:[],open:null,edit:null,orders:[],totals:[],pay:[],view:'list',can:false,admin:false,min:'',today:'',review:0,reader:{},defaults:{},key:null};
+  function odUsd(c){return '$'+(Number(c||0)/100).toFixed(2).replace(/\.00$/,'');}
+  function odUrl(i){return location.origin+'/order/?i='+i.code;}
+  function odPost(p,o){return api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o||{})});}
+  function odState(i){return i.closed?['c','Closed']:i.past?['p','Ordering ended']:['o','Open'];}
+  function odLines(o){return (o.lines||[]).map(function(l){return l.qty+' x '+(l.size||'One size')+(l.label?' ('+l.label+')':'');}).join(', ');}
+  function loadOrders(){var b=$('od');if(!OD.open&&OD.view==='list')b.innerHTML='<div class="rv-empty">Loading...</div>';
+    return api('/orders').then(function(j){OD.list=j.items||[];OD.can=!!j.can_edit;OD.admin=!!j.can_override;OD.min=j.program_min;OD.today=j.today;OD.review=j.review||0;OD.reader=j.reader||{};OD.defaults=j.defaults||{};
+      if(OD.open&&!OD.list.some(function(i){return i.id===OD.open;}))OD.open=null;if(OD.open)return odOpen(OD.open);if(OD.view==='pay')return odPay();odRender();})
+    .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
+  function odForm(i){var isNew=!i;i=i||{zelle:OD.defaults.zelle||'',cashapp:OD.defaults.cashapp||'',price_cents:''};
+    return '<div class="rv-form" id="odform"><h3>'+(isNew?'New order':'Edit order')+'</h3><div class="rv-grid">'+
+      '<label class="rv-f t">Name<input id="odt" maxlength="120" value="'+esc(i.title||'')+'" placeholder="Church T-shirt 2027"></label>'+
+      '<label class="rv-f">Price each<input id="odp" inputmode="decimal" value="'+(i.price_cents===''?'':esc((i.price_cents/100).toFixed(2)))+'" placeholder="15.00"></label>'+
+      '<label class="rv-f"><span>Sizes <small>(comma between)</small></span><input id="ods" maxlength="300" value="'+esc(i.sizes==null?'S, M, L, XL, 2XL':i.sizes)+'" placeholder="Leave empty if one size"></label>'+
+      '<label class="rv-f">Last day to order<input id="odd" type="date" value="'+esc(i.deadline||'')+'"'+(isNew?' min="'+esc(OD.today)+'"':'')+'></label>'+
+      '<label class="rv-f"><span>Needed on <small>(earliest '+esc(rvDate(OD.min))+')</small></span><input id="odn" type="date" value="'+esc(i.needed_on||'')+'"></label>'+
+      '<label class="rv-f"><span>Zelle <small>(email or phone)</small></span><input id="odz" maxlength="120" value="'+esc(i.zelle||'')+'" placeholder="info@shekinahsda.org"></label>'+
+      '<label class="rv-f"><span>Cash App <small>($cashtag)</small></span><input id="odc" maxlength="60" value="'+esc(i.cashapp||'')+'" placeholder="$ShekinahSDA"></label>'+
+      '<label class="rv-f w"><span>Short description <small>(optional)</small></span><textarea id="odx" maxlength="1200" placeholder="Color, what is printed, where to pick up">'+esc(i.description||'')+'</textarea></label></div>'+
+      '<div class="rv-acts" style="margin-top:12px"><label class="rv-chk" style="margin-right:18px"><input type="checkbox" id="oda"'+(i.ask_names?' checked':'')+'> Ask for a name on each item</label>'+
+      (isNew?'':'<label class="rv-chk" style="margin-right:18px"><input type="checkbox" id="odcl"'+(i.closed?' checked':'')+'> Stop taking orders</label>')+'</div>'+
+      (OD.admin?'<div class="od-ov"><label class="rv-chk"><input type="checkbox" id="odo"'+(i.lead_override?' checked':'')+'> Emergency: allow less than two months</label><label class="rv-f'+(i.lead_override?'':' hide')+'" id="odrw">Reason<input id="odr" maxlength="300" value="'+esc(i.override_reason||'')+'" placeholder="Why this cannot wait"></label></div>'
+        :(i.lead_override?'<p class="od-note">An admin allowed this order with less than two months ('+esc(i.override_reason)+').</p>':'<p class="od-note">Orders follow the two month rule. For an emergency, ask an admin.</p>'))+
+      '<div class="rv-acts"><span style="margin-right:auto"></span><button type="button" class="rv-b" data-od="cancel">Cancel</button><button type="button" class="rv-b pri" data-od="save">'+(isNew?'Create order and link':'Save changes')+'</button></div></div>';}
+  function odTop(){var open=OD.list.filter(function(i){return !i.closed&&!i.past;}),q=0,u=0;OD.list.forEach(function(i){q+=i.qty;u+=i.unpaid;});
+    return '<div class="rv-top">'+
+      '<div class="rv-k"><div class="ic" style="background:#E3EDFF;color:#1D5FE0">'+rvI('ticket')+'</div><div><b>'+open.length+'</b><span>Open orders</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+rvI('users')+'</div><div><b>'+q+'</b><span>Items ordered</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('cal')+'</div><div><b>'+u+'</b><span>Not paid yet</span></div></div>'+
+      '<button type="button" class="rv-k od-kb" data-od="pay"><div class="ic" style="background:'+(OD.review?'#FDE7E4;color:#B42318':'#EEF1F6;color:#5D6A80')+'">'+rvI('dl')+'</div><div><b>'+OD.review+'</b><span>Payments to check</span></div></button>'+
+      (OD.can?'<button type="button" class="rv-new" data-od="new">'+rvI('plus')+'New order</button>':'')+'</div>';}
+  function odRender(){OD.view='list';var b=$('od');
+    var f=OD.edit?odForm(OD.edit==='new'?null:OD.list.filter(function(i){return i.id===OD.edit;})[0]):'';
+    var L=OD.list.length?'<div class="rv-list">'+OD.list.map(function(i){var s=odState(i);
+      return '<article class="rv-ev"><div class="rv-h"><div class="rv-d"><i>'+esc(rvDate(i.deadline,{month:'short'}).toUpperCase())+'</i><b>'+esc(String(+i.deadline.slice(8)))+'</b></div><div style="min-width:0"><h4>'+esc(i.title)+'</h4><p>'+odUsd(i.price_cents)+' each &middot; order by '+esc(rvDate(i.deadline,{month:'short',day:'numeric'}))+' &middot; needed '+esc(rvDate(i.needed_on,{month:'short',day:'numeric'}))+'</p></div><span class="rv-st '+s[0]+'">'+s[1]+'</span></div>'+
+        '<div class="rv-n"><div><b>'+i.orders+'</b><span>Orders</span></div><div><b>'+i.qty+'</b><span>Items</span></div><div><b>'+odUsd(i.paid_cents)+'</b><span>of '+odUsd(i.total_cents)+' paid</span></div></div>'+
+        '<div class="rv-acts"><button type="button" class="rv-b pri" data-od="open" data-id="'+i.id+'">'+rvI('users')+'See orders</button><button type="button" class="rv-b sec" data-od="qr" data-id="'+i.id+'">'+rvI('qr')+'QR code</button><button type="button" class="rv-b" data-od="copy" data-id="'+i.id+'">'+rvI('link')+'Link</button>'+(OD.can?'<button type="button" class="rv-b" data-od="edit" data-id="'+i.id+'" title="Edit">'+rvI('edit')+'</button>':'')+'</div></article>';}).join('')+'</div>'
+      :(OD.edit?'':'<div class="rv-empty">No orders yet. Click New order to start one, for example church T-shirts.</div>');
+    b.innerHTML=odTop()+f+L;if(OD.edit&&$('odt'))$('odt').focus();}
+  function odOpen(id){OD.open=id;OD.edit=null;OD.view='list';
+    return odPost('/orders/list',{id:id}).then(function(j){OD.orders=j.orders||[];OD.totals=j.totals||[];OD.item=j.item;odDetail();}).catch(function(e){toast(e.message);OD.open=null;odRender();});}
+  function odDetail(){var i=OD.list.filter(function(x){return x.id===OD.open;})[0];if(!i){OD.open=null;odRender();return;}var s=odState(i),sz=(i.sizes||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
+    var vias=['Zelle','Cash App','Cash','Check'];
+    var rows=OD.orders.length?'<div class="od-scroll"><table class="rv-tbl"><tr><th>Code</th><th>Name</th><th>Items</th><th>Total</th><th>Paid</th><th>Picked up</th>'+(OD.can?'<th></th>':'')+'</tr>'+OD.orders.map(function(o){var x=o.status==='cancelled',pd=o.status==='paid';
+      return '<tr'+(x?' class="dec"':'')+'><td class="n">'+esc(o.code)+'</td><td><b>'+esc(o.name)+'</b>'+(o.email?'<br><small class="od-m">'+esc(o.email)+'</small>':'')+(o.phone?'<br><small class="od-m">'+esc(o.phone)+'</small>':'')+'</td><td>'+esc(odLines(o))+'</td><td><b>'+odUsd(o.total_cents)+'</b></td>'+
+        '<td>'+(x?'<span class="rv-ans no">Cancelled</span>':pd?'<span class="rv-ans yes">Paid'+(o.paid_via?' &middot; '+esc(o.paid_via):'')+'</span>':(o.paid_cents>0?'<span class="rv-ans od-part">'+odUsd(o.paid_cents)+' paid</span> ':'')+(OD.can?'<select class="od-via" data-via="'+o.id+'" aria-label="Mark paid"><option value="">Mark paid...</option>'+vias.map(function(v){return '<option>'+v+'</option>';}).join('')+'</select>':'<span class="rv-ans no">Not paid</span>'))+'</td>'+
+        '<td>'+(x?'':'<input type="checkbox" data-pk="'+o.id+'"'+(o.picked_up?' checked':'')+(OD.can?'':' disabled')+' aria-label="Picked up">')+'</td>'+
+        (OD.can?'<td class="ra">'+(x?'':(pd?'<button type="button" class="t" data-od="unpaid" data-id="'+o.id+'">Undo paid</button>':'')+'<button type="button" class="x" data-od="cxl" data-id="'+o.id+'">Cancel</button>')+'</td>':'')+'</tr>';}).join('')+'</table></div>'
+      :'<div class="rv-empty" style="margin-top:16px">No orders yet. Share the QR code or the link.</div>';
+    var tot=OD.totals.length?'<div class="od-sz">'+OD.totals.map(function(t){return '<span><b>'+t.qty+'</b> '+esc(t.size)+'</span>';}).join('')+'</div>':'';
+    var add=OD.can?'<div class="rv-add"><label class="rv-f">Add an order by hand<input id="odan" maxlength="120" placeholder="Name"></label><label class="rv-f">&nbsp;<input id="odae" type="email" maxlength="254" placeholder="Email (optional)"></label>'+
+      (sz.length?'<label class="rv-f s">Size<select id="odas" class="od-sel">'+sz.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></label>':'')+
+      (i.ask_names?'<label class="rv-f s" style="flex-basis:140px">Name on item<input id="odal" maxlength="40"></label>':'')+
+      '<label class="rv-f s">Qty<input id="odaq" type="number" min="1" max="50" value="1"></label><button type="button" class="rv-b" data-od="add">'+rvI('plus')+'Add</button></div>':'';
+    $('od').innerHTML='<button type="button" class="rv-back" data-od="back">'+rvI('back').replace('<svg','<svg width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:2.4"')+'All orders</button>'+
+      '<div class="rv-det"><div class="rv-dh"><div><div class="rv-h" style="margin-bottom:14px"><div class="rv-d"><i>'+esc(rvDate(i.deadline,{month:'short'}).toUpperCase())+'</i><b>'+esc(String(+i.deadline.slice(8)))+'</b></div><div><h4 style="font-size:21px">'+esc(i.title)+'</h4><p>'+odUsd(i.price_cents)+' each &middot; order by '+esc(rvDate(i.deadline,{weekday:'short',month:'long',day:'numeric'}))+' &middot; needed '+esc(rvDate(i.needed_on,{month:'long',day:'numeric',year:'numeric'}))+'</p></div><span class="rv-st '+s[0]+'">'+s[1]+'</span></div>'+
+      (i.description?'<p style="margin:0 0 14px;color:#33415C">'+esc(i.description)+'</p>':'')+(i.lead_override?'<p class="od-note">Emergency order, allowed by '+esc(i.override_by||'an admin')+': '+esc(i.override_reason)+'</p>':'')+
+      '<div class="rv-n" style="max-width:620px"><div><b>'+i.orders+'</b><span>Orders</span></div><div><b>'+i.qty+'</b><span>Items</span></div><div><b>'+odUsd(i.paid_cents)+'</b><span>of '+odUsd(i.total_cents)+' paid</span></div><div><b>'+i.unpaid+'</b><span>Not paid yet</span></div></div>'+tot+
+      '<div class="rv-acts"><button type="button" class="rv-b sec" data-od="qr" data-id="'+i.id+'">'+rvI('qr')+'View QR code</button><button type="button" class="rv-b" data-od="copy" data-id="'+i.id+'">'+rvI('link')+'Copy link</button>'+(OD.orders.length?'<button type="button" class="rv-b" data-od="csv">'+rvI('dl')+'Download list</button>':'')+
+      (OD.can?'<button type="button" class="rv-b" data-od="edit" data-id="'+i.id+'">'+rvI('edit')+'Edit</button><button type="button" class="rv-b del" data-od="del" data-id="'+i.id+'">'+rvI('trash')+'Delete</button>':'')+'</div></div>'+
+      '<div class="rv-qr"><button type="button" class="q" data-od="qr" data-id="'+i.id+'" title="Open the QR code">'+odSvg(i)+'</button><small>Click to open</small></div></div>'+rows+add+'</div>';
+    if(OD.edit===i.id)$('od').insertAdjacentHTML('afterbegin',odForm(i));}
+  function odQr(i){if(!window.qrcode)return null;var q=qrcode(0,'M');q.addData(odUrl(i));q.make();return q;}
+  function odSvg(i){var q=odQr(i);return q?q.createSvgTag({cellSize:4,margin:2,scalable:true}):'';}
+  function odQrOpen(i){var q=odQr(i);if(!q){toast('QR maker did not load. Refresh the page.');return;}
+    var W=1200,H=1500,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);
+    x.fillStyle='#13294B';x.fillRect(0,0,W,150);x.fillStyle='#E2B85C';x.fillRect(0,150,W,10);x.fillStyle='#fff';x.textAlign='center';x.font='800 44px Mulish, Arial, sans-serif';x.fillText('SHEKINAH HAITIAN SDA CHURCH',W/2,95);
+    x.fillStyle='#13294B';var fs=72;x.font='700 '+fs+'px "Libre Baskerville", Georgia, serif';while(x.measureText(i.title).width>W-120&&fs>40){fs-=4;x.font='700 '+fs+'px "Libre Baskerville", Georgia, serif';}x.fillText(i.title,W/2,270);
+    x.font='700 40px Mulish, Arial, sans-serif';x.fillStyle='#5D6A80';x.fillText(odUsd(i.price_cents)+' each · order by '+rvDate(i.deadline,{month:'long',day:'numeric'}),W/2,340);
+    var n=q.getModuleCount(),cell=Math.floor(860/n),qs=cell*n,ox=(W-qs)/2,oy=400;x.fillStyle='#000';for(var r=0;r<n;r++)for(var cc=0;cc<n;cc++)if(q.isDark(r,cc))x.fillRect(ox+cc*cell,oy+r*cell,cell,cell);
+    x.fillStyle='#13294B';x.font='800 60px Mulish, Arial, sans-serif';x.fillText('Scan to order',W/2,oy+qs+95);x.font='600 30px Mulish, Arial, sans-serif';x.fillStyle='#5D6A80';x.fillText(odUrl(i).replace(/^https?:\/\//,''),W/2,oy+qs+145);
+    rvQrClose();RVQ=document.createElement('div');RVQ.className='rvq';RVQ.setAttribute('role','dialog');
+    RVQ.innerHTML='<div class="rvq-box"><button type="button" class="rvq-x" data-q="x" aria-label="Close">&times;</button><img src="'+c.toDataURL('image/png')+'" alt="QR code for '+esc(i.title)+'"><div class="rvq-acts"><button type="button" class="rv-b pri" data-q="copy">'+rvI('copy')+'Copy QR image</button><button type="button" class="rv-b" data-q="link">'+rvI('link')+'Copy link</button><button type="button" class="rv-b" data-q="dl">'+rvI('dl')+'Download</button></div></div>';
+    document.body.appendChild(RVQ);
+    RVQ.addEventListener('click',function(ev){var b=ev.target.closest('[data-q]');if(ev.target===RVQ||(b&&b.getAttribute('data-q')==='x')){rvQrClose();return;}if(!b)return;var k=b.getAttribute('data-q');
+      if(k==='copy'){if(!(navigator.clipboard&&window.ClipboardItem)){toast('This browser cannot copy images. Right click the QR and choose Copy image.');return;}navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(function(res){c.toBlob(res,'image/png');})})]).then(function(){toast('QR image copied. Paste it anywhere.');},function(){toast('Could not copy. Right click the QR and choose Copy image.');});}
+      else if(k==='link')odCopy(i);else if(k==='dl'){var a=document.createElement('a');a.download='Order '+i.title.replace(/[^\w ]+/g,'').trim()+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();}});}
+  function odCopy(i){var u=odUrl(i);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');},function(){window.prompt('Copy this link',u);});}
+  function odCsv(){var i=OD.list.filter(function(x){return x.id===OD.open;})[0];var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    var L=[['Code','Name','Email','Phone','Size','Name on item','Qty','Total','Status','Paid with','Picked up']];
+    OD.orders.forEach(function(o){(o.lines||[]).forEach(function(l,n){L.push([o.code,o.name,o.email,o.phone,l.size,l.label,l.qty,n?'':(o.total_cents/100).toFixed(2),o.status,o.paid_via,o.picked_up?'Yes':'']);});});
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv'}));a.download=i.title.replace(/[^\w ]+/g,'').trim()+' orders.csv';document.body.appendChild(a);a.click();a.remove();}
+  function odScript(key,url){return "// Shekinah orders: reads Chase Zelle and Cash App alerts in info@shekinahsda.org and sends them to the church website.\n"+
+    "var KEY = '"+key+"';\nvar URL = '"+url+"';\n\n"+
+    "function checkPayments() {\n  var threads = GmailApp.search('from:(chase.com OR cash.app OR square.com OR squareup.com) newer_than:3d', 0, 50);\n  var out = [];\n"+
+    "  threads.forEach(function (t) {\n    t.getMessages().forEach(function (m) {\n      var from = m.getFrom(), dom = ((from.match(/@([\\w.-]+)/) || [])[1] || '').toLowerCase();\n"+
+    "      var base = dom.split('.').slice(-2).join('.');\n      var head = m.getRawContent().split(/\\r?\\n\\r?\\n/)[0];\n      // Gmail puts its own check at the top, so only the first Authentication-Results counts.\n      var ar = (head.match(/^Authentication-Results:[^\\n]*(?:\\r?\\n[ \\t][^\\n]*)*/im) || [''])[0];\n"+
+    "      // Only alerts that really came from the bank or Cash App (signed by their domain).\n      if (!new RegExp('dkim=pass[^;]*header\\\\.[id]=@?([\\\\w-]+\\\\.)*' + base.replace(/\\./g, '\\\\.') + '(?![\\\\w.-])', 'i').test(ar)) return;\n"+
+    "      out.push({ id: m.getId(), from: from, subject: m.getSubject(), text: m.getPlainBody().slice(0, 4000), date: m.getDate().toISOString() });\n    });\n  });\n"+
+    "  if (!out.length) return;\n  var r = UrlFetchApp.fetch(URL, { method: 'post', contentType: 'application/json', headers: { 'x-orders-key': KEY }, payload: JSON.stringify({ messages: out }), muteHttpExceptions: true });\n"+
+    "  if (r.getResponseCode() !== 200) throw new Error('Church website answered ' + r.getResponseCode() + ': ' + r.getContentText());\n}\n\n"+
+    "function setup() {\n  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });\n  ScriptApp.newTrigger('checkPayments').timeBased().everyMinutes(10).create();\n  checkPayments();\n}\n";}
+  function odPay(){OD.view='pay';OD.open=null;$('od').innerHTML='<div class="rv-empty">Loading...</div>';
+    return odPost('/orders/payments',{}).then(function(j){OD.pay=j.payments||[];odPayRender();}).catch(function(e){toast(e.message);odRender();});}
+  function odPayRender(){var R=OD.reader||{};
+    var setup='<div class="rv-form"><h3>Payment email reader</h3><p class="od-p">'+(R.on?'<span class="rv-ans yes">On</span> Set up '+esc(new Date(R.since).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+(R.last_payment?'. Last payment seen '+esc(new Date(R.last_payment).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'. No payment emails seen yet')+'.':'<span class="rv-ans no">Off</span> When it is on, Zelle alerts from Chase and Cash App emails sent to info@shekinahsda.org are matched to orders by the code people write in the memo.')+'</p>'+
+      (OD.key?'<ol class="od-steps"><li>Sign in to Google as <b>info@shekinahsda.org</b> and open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a>.</li><li>Delete what is there, paste the script below, and click Save.</li><li>Pick <b>setup</b> at the top, click Run, and allow access. It checks every 10 minutes after that.</li></ol>'+
+        '<textarea class="od-code" id="odkey" readonly>'+esc(odScript(OD.key.key,OD.key.url))+'</textarea><div class="rv-acts"><span class="od-p" style="margin:0 auto 0 0">This key shows only once. Keep it private.</span><button type="button" class="rv-b pri" data-od="copykey">'+rvI('copy')+'Copy script</button></div>'
+        :(OD.admin?'<div class="rv-acts"><span style="margin-right:auto"></span><button type="button" class="rv-b'+(R.on?'':' pri')+'" data-od="key">'+(R.on?'Make a new key and script':'Turn it on')+'</button></div>':'<p class="od-note">An admin can turn this on.</p>'))+'</div>';
+    var L=OD.pay.length?'<div class="od-scroll"><table class="rv-tbl"><tr><th>From</th><th>Amount</th><th>Memo code</th><th>What to do</th>'+(OD.can?'<th></th>':'')+'</tr>'+OD.pay.map(function(p){
+      return '<tr><td><b>'+esc(p.payer||'Unknown')+'</b><br><small class="od-m">'+esc(p.source)+' &middot; '+esc(new Date(p.received_at||p.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</small></td><td><b>'+odUsd(p.amount_cents)+'</b></td><td>'+esc(p.code||'None')+'</td>'+
+        '<td>'+esc(p.note)+(p.order_code?'<br><small class="od-m">Suggested: '+esc(p.order_code)+', '+esc(p.order_name)+', '+odUsd(p.order_total)+'</small>':'')+'<details class="od-ex"><summary>Email text</summary>'+esc(p.excerpt)+'</details></td>'+
+        (OD.can?'<td class="ra"><input class="od-code1" data-pc="'+p.id+'" maxlength="8" placeholder="TS-1234" value="'+esc(p.order_code||'')+'" aria-label="Order code"><button type="button" class="t" data-od="match" data-id="'+p.id+'">Match</button><button type="button" class="x" data-od="ignore" data-id="'+p.id+'">Not an order</button></td>':'')+'</tr>';}).join('')+'</table></div>'
+      :'<div class="rv-empty">No payments to check. Payments with a matching code and the full amount are marked paid on their own.</div>';
+    $('od').innerHTML='<button type="button" class="rv-back" data-od="back">'+rvI('back').replace('<svg','<svg width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:2.4"')+'All orders</button><div class="rv-det" style="margin-bottom:20px"><h3 style="margin:0 0 4px;font-size:19px;color:#0B2152">Payments to check</h3><p class="od-p">Payments without a code, with the wrong amount, or with a code we could not find wait here for a person.</p>'+L+'</div>'+setup;}
+  function odSave(){var g=function(id){return $(id)?$(id).value.trim():'';},ex=OD.edit==='new'?null:OD.list.filter(function(i){return i.id===OD.edit;})[0];
+    var o={id:ex?ex.id:0,title:g('odt'),price:g('odp'),sizes:g('ods'),deadline:g('odd'),needed_on:g('odn'),zelle:g('odz'),cashapp:g('odc'),description:g('odx'),ask_names:!!($('oda')&&$('oda').checked),closed:!!($('odcl')&&$('odcl').checked)};
+    if($('odo')){o.lead_override=$('odo').checked;o.override_reason=g('odr');}else if(ex){o.lead_override=ex.lead_override;o.override_reason=ex.override_reason;}
+    odPost('/orders/item',o).then(function(j){toast(ex?'Saved':'Order created. Share the link or QR code.');OD.edit=null;if(!ex)OD.open=j.item.id;loadOrders();}).catch(function(e){toast(e.message);});}
+  $('od').addEventListener('change',function(ev){var t=ev.target;
+    if(t.id==='odo'){$('odrw').classList.toggle('hide',!t.checked);return;}
+    var v=t.getAttribute('data-via');if(v&&t.value){odPost('/orders/update',{id:+v,status:'paid',paid_via:t.value}).then(function(){toast('Marked paid. A receipt email was sent.');loadOrders();}).catch(function(e){toast(e.message);});return;}
+    var pk=t.getAttribute('data-pk');if(pk)odPost('/orders/update',{id:+pk,picked_up:t.checked}).then(function(){toast(t.checked?'Marked picked up':'Not picked up');}).catch(function(e){toast(e.message);t.checked=!t.checked;});});
+  $('od').addEventListener('click',function(ev){var b=ev.target.closest('[data-od]');if(!b)return;var k=b.getAttribute('data-od'),id=+b.getAttribute('data-id'),it=OD.list.filter(function(i){return i.id===id;})[0];
+    if(k==='new'){OD.edit='new';odRender();}
+    else if(k==='edit'){OD.edit=id;if(OD.open){odDetail();window.scrollTo(0,0);}else odRender();}
+    else if(k==='cancel'){OD.edit=null;OD.open?odDetail():odRender();}
+    else if(k==='save')odSave();
+    else if(k==='open'){$('od').innerHTML='<div class="rv-empty">Loading...</div>';odOpen(id);}
+    else if(k==='back'){OD.open=null;OD.edit=null;OD.key=null;OD.view='list';loadOrders();}
+    else if(k==='qr'&&it)odQrOpen(it);
+    else if(k==='copy'&&it)odCopy(it);
+    else if(k==='csv')odCsv();
+    else if(k==='pay')odPay();
+    else if(k==='del'&&it){if(!window.confirm('Delete "'+it.title+'" and all its orders? This cannot be undone.'))return;odPost('/orders/item/delete',{id:id}).then(function(){toast('Deleted');OD.open=null;loadOrders();}).catch(function(e){toast(e.message);});}
+    else if(k==='cxl'){if(!window.confirm('Cancel this order?'))return;odPost('/orders/update',{id:id,status:'cancelled'}).then(function(){toast('Order cancelled');loadOrders();}).catch(function(e){toast(e.message);});}
+    else if(k==='unpaid')odPost('/orders/update',{id:id,status:'unpaid'}).then(function(){toast('Marked not paid');loadOrders();}).catch(function(e){toast(e.message);});
+    else if(k==='add'){var i=OD.list.filter(function(x){return x.id===OD.open;})[0],g=function(x){return $(x)?$(x).value.trim():'';};
+      odPost('/orders/add',{id:i.id,name:g('odan'),email:g('odae'),lines:[{size:g('odas'),label:g('odal'),qty:+g('odaq')||1}]}).then(function(j){toast('Order '+j.order.code+' added');loadOrders();}).catch(function(e){toast(e.message);});}
+    else if(k==='match'){var c=document.querySelector('[data-pc="'+id+'"]').value.trim();if(!c){toast('Type the order code first.');return;}
+      odPost('/orders/payments/resolve',{id:id,code:c}).then(function(){toast('Payment matched');api('/orders').then(function(j){OD.review=j.review||0;OD.reader=j.reader||{};});odPay();}).catch(function(e){toast(e.message);});}
+    else if(k==='ignore')odPost('/orders/payments/resolve',{id:id,ignore:true}).then(function(){toast('Set aside');odPay();}).catch(function(e){toast(e.message);});
+    else if(k==='key'){if(OD.reader.on&&!window.confirm('Make a new key? The old script stops working until you paste the new one.'))return;
+      odPost('/orders/payments/key',{}).then(function(j){OD.key=j;OD.reader.on=true;OD.reader.since=new Date().toISOString();odPayRender();}).catch(function(e){toast(e.message);});}
+    else if(k==='copykey'){var t=$('odkey');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){toast('Script copied');},function(){t.select();toast('Press Ctrl+C to copy');});}
+  });
+  setInterval(function(){if(cur!=='orders'||document.hidden||OD.edit||OD.key)return;var f=document.activeElement;if(f&&$('od').contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName))return;loadOrders();},30000);
+
   // ---------- navigation ----------
   var NAV=[
     {k:'dash',label:'Dashboard',icon:'home',title:'Church Dashboard',sub:'Manage messages, prayer requests, visitors, and more.'},
@@ -1277,11 +1428,12 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'proj',grp:'mng',label:'Projects',icon:'clip',title:'Church Projects',sub:'Add projects and their cost. The total updates as you add.'},
     {k:'team',grp:'ppl',label:'Team',icon:'team',title:'Team',sub:'Who can sign in and what they can do.',need:'team_manage'},
     {k:'rsvp',grp:'mng',label:'RSVP',icon:'ticket',title:'RSVP',sub:'Invite people with a QR code and see who is coming.'},
+    {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'T-shirts and other church orders: sizes, names, payments and pickup.',need:'calendar_edit',need2:'team_manage'},
     {k:'assets',grp:'mng',label:'Asset Library',icon:'image',title:'Asset Library',sub:'Mail card designs for our Lob campaigns. One place, always up to date.'},
     {k:'reports',grp:'mng',label:'Reports',icon:'chart',title:'Reports',sub:'How the website is serving people, by the numbers.',need:'messages_manage'},
     {k:'site',grp:'mng',label:'Settings',icon:'gear',title:'Settings',sub:'Edit website content: announcement, sermons, ministries and posts.',need:'site_edit'}
   ];
-  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp'];
+  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','orders'];
   function navItem(k){return NAV.filter(function(n){return n.k===k;})[0];}
   var NAVG={com:'Communications',ppl:'People',mng:'Manage'}, navShut={};
   try{navShut=JSON.parse(localStorage.getItem('shk_navgrp')||'{}')||{};}catch(x){}
@@ -1290,7 +1442,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(n.k==='messages')return nw.filter(function(i){return i.kind!=='newsletter';}).length;var kd=({prayer:'prayer',contact:'contact',visit:'visit',newsletter:'newsletter'})[n.k];
     return kd?nw.filter(function(i){return i.kind===kd;}).length:0;}
   function renderNav(){
-    var list=NAV.filter(function(n){if(n.area&&!n.area.some(sees)&&!(n.orPerm&&can(n.orPerm)))return false;return !n.need||can(n.need);});
+    var list=NAV.filter(function(n){if(n.area&&!n.area.some(sees)&&!(n.orPerm&&can(n.orPerm)))return false;return !n.need||can(n.need)||(n.need2&&can(n.need2));});
     var btn=function(n){var c=navCount(n);return '<button data-nav="'+n.k+'" class="'+(n.k===cur?'on':'')+'" title="'+esc(n.label)+'">'+I(n.icon)+'<span>'+n.label+'</span>'+(c?(n.k==='newsletter'?'<span class="badge nb-new">'+(c>1?c+' New':'New')+'</span>':'<span class="badge">'+c+'</span>'):'')+'</button>';};
     var h='',done={};
     list.forEach(function(n){
@@ -1310,7 +1462,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     $('bt').textContent=n.title;$('bs').textContent=n.sub;navBoot=false;
     var sec='app';
     if(k==='newsletter'&&can('email_list')&&!forceApp)sec='news';
-    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp')sec=k;
+    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp'||k==='orders')sec=k;
     if(sec==='app'){kind=({prayer:'prayer',contact:'contact',visit:'visit',newsletter:'newsletter'})[k]||'all';if(k==='dash'||k==='messages'){}page=1;openId=null;}
     SECTIONS_ALL.forEach(function(x){$(x).classList.toggle('hide',x!==sec);});
     var T=sec==='news'?'newsletter':(sec==='mem'||sec==='team')?sec:(sec==='app'&&kind!=='all'?kind:'');if(sec==='mem'){memF=null;memK='';}
@@ -1333,6 +1485,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(sec==='proj')loadProj();
     if(sec==='assets')loadAssets();
     if(sec==='rsvp')loadRsvp();
+    if(sec==='orders'){OD.open=null;OD.edit=null;OD.key=null;OD.view='list';loadOrders();}
     renderStats();
     window.scrollTo(0,0);
   }

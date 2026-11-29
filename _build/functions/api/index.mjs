@@ -1361,6 +1361,8 @@ const ROUTES = {
   'POST /members/households': householdSuggest, 'POST /members/household': householdAnswer, 'POST /members/list': memberList, 'POST /members/find': memberFind, 'POST /members/save': memberSave, 'POST /members/delete': memberDelete, 'POST /members/merge': memberMerge, 'POST /members/read': memberRead, 'POST /members/import': memberImport,
   'POST /admin/cards/save': cardsSave, 'POST /admin/cards/key': cardsKey, 'POST /admin/cards/preview': cardsPreview,
   'POST /rsvp/event': rsvpEventSave, 'POST /rsvp/event/delete': rsvpEventDelete, 'POST /rsvp/responses': rsvpResponses, 'POST /rsvp/response/delete': rsvpResponseDelete, 'POST /rsvp/response/add': rsvpResponseAdd, 'POST /rsvp/response/update': rsvpResponseUpdate,
+  'POST /orders/item': orderItemSave, 'POST /orders/item/delete': orderItemDelete, 'POST /orders/list': orderList, 'POST /orders/add': orderAdd, 'POST /orders/update': orderUpdate,
+  'POST /orders/payments': payList, 'POST /orders/payments/resolve': payResolve, 'POST /orders/payments/key': payKeyNew,
   'POST /projects/save': projectSave, 'POST /projects/delete': projectDelete, 'POST /projects/approve': projectApprove, 'POST /projects/budget': projectBudget,
 };
 const GETS = {
@@ -1368,6 +1370,7 @@ const GETS = {
   'GET /admin/content': async (me) => { allow(me, 'site_edit'); return { content: await contentRows() }; },
   'GET /admin/cards': cardsGet,
   'GET /rsvp/events': rsvpEvents,
+  'GET /orders': ordersGet,
 };
 // ---------- mail cards through Lob (Jimmy, Nov 27, 2026: "sync the members to Lob") ----------
 // Runs daily from /cron/reminders. Stays off until a team manager turns it on in Admin > Asset Library.
@@ -1609,6 +1612,279 @@ async function rsvpPublicPost(req) {
   return rsvpPut(e.id, b);
 }
 
+// ---------- Orders (Jimmy, Nov 29, 2026): T-shirts and other church orders ----------
+// Admin > Manage > Orders. People order at shekinahsda.org/order/?i=<code> (no index, only by link).
+// Each order gets a short code (like CT-4821) to put in the Zelle or Cash App memo. A Google Apps Script in
+// info@shekinahsda.org forwards Chase Zelle and Cash App alert emails to POST /orders/payments/ingest with a
+// secret key; a payment with the right code and amount marks the order paid, anything else waits for review.
+// The "needed on" date follows the two month rule like church programs; an admin can override it for emergencies.
+const ORD_ITEM_COLS = `id, code, prefix, title, description, price_cents, sizes, ask_names, to_char(deadline, 'YYYY-MM-DD') AS deadline,
+  to_char(needed_on, 'YYYY-MM-DD') AS needed_on, lead_override, override_reason, override_by, zelle, cashapp, closed, created_by, created_at`;
+const ORD_COLS = `id, item_id, code, name, email, phone, lines, qty, total_cents, paid_cents, status, paid_via, paid_at, picked_up, note, added_by, created_at, updated_at`;
+const ordEdit = (me) => !!(me.perms.calendar_edit || me.perms.team_manage);
+const ordNeed = (me) => need(ordEdit(me), 403, 'You do not have permission to manage orders.');
+const ORD_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const cents = (v) => { const n = Math.round(Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')) * 100); return isFinite(n) ? n : NaN; };
+const usd = (c) => '$' + (Number(c || 0) / 100).toFixed(2).replace(/\.00$/, '');
+const sizeList = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20);
+const todayCt = async () => (await one("SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d")).d;
+function prefixOf(title) {
+  const w = String(title).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+  const p = (w.length > 1 ? w[0][0] + w[1][0] : (w[0] || 'OR').slice(0, 2)).replace(/[^A-Z]/g, 'X');
+  return p.length === 2 ? p : 'OR';
+}
+
+async function ordersGet(me) {
+  ordNeed(me);
+  const items = await rows(`SELECT ${ORD_ITEM_COLS.replace(/\n/g, ' ')},
+      (deadline < (now() AT TIME ZONE 'America/Chicago')::date) AS past,
+      (SELECT count(*) FROM orders o WHERE o.item_id = i.id AND o.status <> 'cancelled')::int AS orders,
+      (SELECT coalesce(sum(qty), 0) FROM orders o WHERE o.item_id = i.id AND o.status <> 'cancelled')::int AS qty,
+      (SELECT count(*) FROM orders o WHERE o.item_id = i.id AND o.status = 'unpaid')::int AS unpaid,
+      (SELECT coalesce(sum(paid_cents), 0) FROM orders o WHERE o.item_id = i.id AND o.status <> 'cancelled')::int AS paid_cents,
+      (SELECT coalesce(sum(total_cents), 0) FROM orders o WHERE o.item_id = i.id AND o.status <> 'cancelled')::int AS total_cents
+    FROM order_items i ORDER BY i.closed, i.deadline DESC, i.id DESC`);
+  const key = await one("SELECT updated_at FROM automation_status WHERE key = 'orders_ingest_key'");
+  const last = await one('SELECT max(created_at) AS last_at FROM order_payments');
+  return {
+    items, can_edit: ordEdit(me), can_override: canApprove(me),
+    program_min: (await one(`SELECT to_char(${PG_LEAD}, 'YYYY-MM-DD') AS d`)).d, today: await todayCt(),
+    review: Number((await one("SELECT count(*)::int AS n FROM order_payments WHERE status = 'review'")).n),
+    reader: { on: !!key, since: key ? key.updated_at : null, last_payment: last ? last.last_at : null },
+    defaults: await one("SELECT zelle, cashapp FROM order_items WHERE zelle <> '' OR cashapp <> '' ORDER BY id DESC LIMIT 1") || { zelle: '', cashapp: '' },
+  };
+}
+
+async function orderItemSave(me, b) {
+  ordNeed(me);
+  const id = Number(b && b.id) || 0, title = str(b && b.title, 120), description = str(b && b.description, 1200);
+  const price = cents(b && b.price), sizes = sizeList(b && b.sizes).join(', '), askNames = !!(b && b.ask_names);
+  const deadline = str(b && b.deadline, 10), needed = str(b && b.needed_on, 10), closed = !!(b && b.closed);
+  const zelle = str(b && b.zelle, 120), cashapp = str(b && b.cashapp, 60);
+  let override = !!(b && b.lead_override); const reason = str(b && b.override_reason, 300);
+  need(title, 400, 'Please add a name for this order.');
+  need(isFinite(price) && price >= 0 && price <= 10000000, 400, 'Please enter the price, for example 15 or 15.50.');
+  need(ORD_DAY.test(deadline) && !isNaN(Date.parse(deadline)), 400, 'Please pick the last day to order.');
+  need(ORD_DAY.test(needed) && !isNaN(Date.parse(needed)), 400, 'Please pick the date the items are needed.');
+  need(deadline <= needed, 400, 'The last day to order must be on or before the date the items are needed.');
+  need(zelle || cashapp, 400, 'Please add the church Zelle or Cash App, so people know where to pay.');
+  const had = id ? await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [id]) : null;
+  need(!id || had, 404, 'That order was not found.');
+  const min = (await one(`SELECT to_char(${PG_LEAD}, 'YYYY-MM-DD') AS d`)).d;
+  // Two month rule (same as church programs). Checked when a date is new or moved earlier.
+  const checkLead = !had || needed < had.needed_on;
+  if (had && had.lead_override && !override && !canApprove(me)) override = true; // only an admin can remove an override
+  if (override && (!had || !had.lead_override || reason !== had.override_reason)) {
+    need(canApprove(me), 403, 'Only an admin can override the two month rule.');
+    need(reason, 400, 'Please say why this order cannot wait two months (for example, an emergency).');
+  }
+  if (checkLead && !override) {
+    need(needed >= min, 400, `Orders need to be planned at least two months ahead, so there is time to collect money and order the items. The earliest date you can pick is ${longDay(min)}. For an emergency, an admin can override this.`);
+  }
+  if (!had) need(deadline >= await todayCt(), 400, 'The last day to order cannot be in the past.');
+  const ob = override ? (had && had.lead_override && reason === had.override_reason ? had.override_by : me.email) : null;
+  if (had) {
+    return { item: await wrote(`UPDATE order_items SET title = $2, description = $3, price_cents = $4, sizes = $5, ask_names = $6, deadline = $7::date, needed_on = $8::date,
+      lead_override = $9, override_reason = $10, override_by = $11, zelle = $12, cashapp = $13, closed = $14, updated_at = now() WHERE id = $1 RETURNING ${ORD_ITEM_COLS}`,
+      [id, title, description, price, sizes, askNames, deadline, needed, override, override ? reason : '', ob, zelle, cashapp, closed]) };
+  }
+  for (let i = 0; i < 6; i++) {
+    const code = randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 6);
+    if (code.length < 6 || await one('SELECT 1 AS x FROM order_items WHERE code = $1', [code])) continue;
+    return { item: await wrote(`INSERT INTO order_items (code, prefix, title, description, price_cents, sizes, ask_names, deadline, needed_on, lead_override, override_reason, override_by, zelle, cashapp, closed, created_by)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9::date, $10, $11, $12, $13, $14, $15, $16) RETURNING ${ORD_ITEM_COLS}`,
+      [code, prefixOf(title), title, description, price, sizes, askNames, deadline, needed, override, override ? reason : '', ob, zelle, cashapp, closed, me.email]) };
+  }
+  throw new Fail(500, 'Please try again.');
+}
+async function orderItemDelete(me, b) {
+  ordNeed(me);
+  const id = Number(b && b.id) || 0;
+  const n = await one("SELECT count(*)::int AS n FROM orders WHERE item_id = $1 AND paid_cents > 0", [id]);
+  need(!n || !n.n || canApprove(me), 403, 'This order has payments. Only an admin can delete it.');
+  const r = await q('DELETE FROM order_items WHERE id = $1 RETURNING id', [id]);
+  return { ok: true, deleted: r.length };
+}
+async function orderList(me, b) {
+  ordNeed(me);
+  const id = Number(b && b.id) || 0;
+  const item = await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [id]);
+  need(item, 404, 'That order was not found.');
+  const list = await rows(`SELECT ${ORD_COLS} FROM orders WHERE item_id = $1 ORDER BY (status = 'cancelled'), created_at DESC, id DESC`, [id]);
+  for (const o of list) if (typeof o.lines === 'string') { try { o.lines = JSON.parse(o.lines); } catch { o.lines = []; } }
+  const sizes = {};
+  for (const o of list) if (o.status !== 'cancelled') for (const l of o.lines || []) { const k = l.size || 'One size'; sizes[k] = (sizes[k] || 0) + Number(l.qty || 0); }
+  const order = sizeList(item.sizes);
+  const totals = Object.keys(sizes).sort((a, c) => (order.indexOf(a) + 1 || 99) - (order.indexOf(c) + 1 || 99)).map((k) => ({ size: k, qty: sizes[k] }));
+  return { item, orders: list, totals };
+}
+function orderLines(item, lines) {
+  const sizes = sizeList(item.sizes), out = [];
+  need(Array.isArray(lines) && lines.length >= 1 && lines.length <= 30, 400, 'Please add at least one item to your order.');
+  for (const l of lines) {
+    const qty = Math.round(Number(l && l.qty)), size = str(l && l.size, 30), label = item.ask_names ? str(l && l.label, 40) : '';
+    need(isFinite(qty) && qty >= 1 && qty <= 50, 400, 'Please enter a quantity from 1 to 50.');
+    need(!sizes.length || sizes.includes(size), 400, 'Please pick a size for each item.');
+    out.push({ size: sizes.length ? size : '', label, qty });
+  }
+  return out;
+}
+async function orderPut(item, b, addedBy) {
+  const name = str(b && b.name, 120), email = str(b && b.email, 254).toLowerCase(), phone = str(b && b.phone, 40);
+  need(name, 400, 'Please add your name.');
+  need(addedBy || EMAIL_RE.test(email), 400, 'Please enter a valid email address, so we can confirm your order and payment.');
+  need(!email || EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
+  const lines = orderLines(item, b && b.lines), qty = lines.reduce((a, l) => a + l.qty, 0), total = qty * Number(item.price_cents || 0);
+  for (let i = 0; i < 8; i++) {
+    const code = item.prefix + '-' + String(randomInt(1000, 10000));
+    if (await one('SELECT 1 AS x FROM orders WHERE code = $1', [code])) continue;
+    const o = await wrote(`INSERT INTO orders (item_id, code, name, email, phone, lines, qty, total_cents, added_by) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9) RETURNING ${ORD_COLS}`,
+      [item.id, code, name, email, phone, JSON.stringify(lines), qty, total, addedBy || null]);
+    if (email && !addedBy) await orderMail(item, o, 'placed').catch(() => {});
+    return { ok: true, order: { code: o.code, total_cents: o.total_cents, qty: o.qty }, pay: { zelle: item.zelle, cashapp: item.cashapp } };
+  }
+  throw new Fail(500, 'Please try again.');
+}
+async function orderAdd(me, b) {
+  ordNeed(me);
+  const item = await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [Number(b && b.id) || 0]);
+  need(item, 404, 'That order was not found.');
+  return orderPut(item, b, me.email);
+}
+async function orderUpdate(me, b) {
+  ordNeed(me);
+  const id = Number(b && b.id) || 0, o = await one(`SELECT ${ORD_COLS} FROM orders WHERE id = $1`, [id]);
+  need(o, 404, 'That order was not found.');
+  const sets = [], vals = [id]; const set = (col, v) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
+  let mailPaid = false;
+  if (b && typeof b.picked_up === 'boolean') set('picked_up', b.picked_up);
+  if (b && b.note != null) set('note', str(b.note, 600));
+  if (b && b.status === 'cancelled') set('status', 'cancelled');
+  if (b && b.status === 'unpaid') { set('status', 'unpaid'); set('paid_cents', 0); set('paid_via', ''); set('paid_at', null); }
+  if (b && b.status === 'paid') {
+    const via = ['Zelle', 'Cash App', 'Cash', 'Check', 'Other'].includes(b.paid_via) ? b.paid_via : (o.paid_via || 'Cash');
+    set('status', 'paid'); set('paid_cents', Math.max(Number(o.paid_cents) || 0, Number(o.total_cents) || 0)); set('paid_via', via); set('paid_at', new Date().toISOString());
+    mailPaid = o.status !== 'paid';
+  }
+  need(sets.length, 400, 'Nothing to change.');
+  const r = await wrote(`UPDATE orders SET ${sets.join(', ')}, updated_at = now() WHERE id = $1 RETURNING ${ORD_COLS}`, vals);
+  if (mailPaid && r.email) { const item = await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [r.item_id]); await orderMail(item, r, 'paid').catch(() => {}); }
+  return { ok: true, order: r };
+}
+async function orderMail(item, o, kind) {
+  const e = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c]);
+  let lines = o.lines; if (typeof lines === 'string') { try { lines = JSON.parse(lines); } catch { lines = []; } }
+  const list = (lines || []).map((l) => `<li>${Number(l.qty)} x ${e(item.title)}${l.size ? ', size ' + e(l.size) : ''}${l.label ? ', name: ' + e(l.label) : ''}</li>`).join('');
+  const pay = [item.zelle ? `Zelle: <b>${e(item.zelle)}</b>` : '', item.cashapp ? `Cash App: <b>${e(item.cashapp)}</b>` : ''].filter(Boolean).join('<br>');
+  const first = e(String(o.name).split(' ')[0]);
+  const html = kind === 'paid'
+    ? `<p>Hello ${first},</p><p>We received your payment of <b>${usd(o.paid_cents || o.total_cents)}</b> for order <b>${e(o.code)}</b>. Thank you!</p><ul>${list}</ul><p>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>`
+    : `<p>Hello ${first},</p><p>Thank you for your order. Your order code is <b>${e(o.code)}</b>.</p><ul>${list}</ul><p>Total: <b>${usd(o.total_cents)}</b></p><p>Please pay with ${pay}<br>and write <b>${e(o.code)}</b> in the memo so we can match your payment. You will get an email when it is received.</p><p>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>`;
+  return mail({ to: o.email, subject: kind === 'paid' ? `Payment received: ${item.title} (${o.code})` : `Your order: ${item.title} (${o.code})`, html, tag: 'order-' + kind });
+}
+
+// ---------- public order page ----------
+async function orderPublicGet(req) {
+  const code = str(new URL(req.url).searchParams.get('i'), 12).toLowerCase();
+  need(/^[a-z0-9]{4,12}$/.test(code), 404, 'This order link is not valid.');
+  const i = await one(`SELECT title, description, price_cents, sizes, ask_names, to_char(deadline, 'YYYY-MM-DD') AS deadline, zelle, cashapp, closed,
+    (deadline < (now() AT TIME ZONE 'America/Chicago')::date) AS past FROM order_items WHERE code = $1`, [code]);
+  need(i, 404, 'This order link is not valid.');
+  return { item: { ...i, sizes: sizeList(i.sizes) } };
+}
+async function orderPublicPost(req) {
+  const b = await body(req);
+  if (b && str(b.website, 100)) return { ok: true, order: { code: '', total_cents: 0, qty: 0 }, pay: {} }; // hidden field for robots
+  need(await limit('order-ip:' + ip(req), 30, 60), 429, 'Please wait a few minutes and try again.');
+  const item = await one(`SELECT ${ORD_ITEM_COLS}, (deadline < (now() AT TIME ZONE 'America/Chicago')::date) AS past FROM order_items WHERE code = $1`, [str(b && b.i, 12).toLowerCase()]);
+  need(item, 404, 'This order link is not valid.');
+  need(!item.closed && !item.past, 400, 'Orders for this item are closed.');
+  return orderPut(item, b, null);
+}
+
+// ---------- payment emails ----------
+// The Apps Script sends { id, from, subject, text, date, auth } for each Chase or Cash App alert it finds.
+// It only sends emails that passed DKIM for chase.com or cash.app/square.com; we check the sender again here.
+function payParse(m) {
+  const from = str(m && m.from, 200).toLowerCase(), text = str(m && m.subject, 300) + '\n' + str(m && m.text, 4000);
+  const source = /@([a-z0-9-]+\.)*chase\.com\b/.test(from) ? 'Zelle' : /@([a-z0-9-]+\.)*(cash\.app|square\.com|squareup\.com)\b/.test(from) ? 'Cash App' : '';
+  const am = /\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)/.exec(text);
+  const cm = /\b([A-Z]{2})[\s-]?(\d{4})\b/.exec(text.toUpperCase());
+  const pm = /^\s*([A-Za-z][A-Za-z .,'-]{1,60}?)\s+(?:sent you|paid you|has sent you)\s+\$/im.exec(text) || /\bfrom\s+([A-Z][A-Za-z .'-]{1,60}?)(?:\s+(?:on|for|via|with)\b|[.,\n])/m.exec(text);
+  return { source, amount: am ? cents(am[1]) : 0, code: cm ? cm[1] + '-' + cm[2] : '', payer: pm ? pm[1].trim() : '', text };
+}
+async function payMatch(p) {
+  if (p.code) {
+    const o = await one(`SELECT ${ORD_COLS} FROM orders WHERE code = $1 AND status <> 'cancelled'`, [p.code]);
+    if (o) {
+      if (o.status === 'paid') return { status: 'review', order_id: o.id, note: 'This order was already marked paid.' };
+      const paid = Number(o.paid_cents || 0) + p.amount;
+      if (p.amount > 0 && paid >= Number(o.total_cents)) return { status: 'matched', order_id: o.id, order: o, paid };
+      return { status: 'review', order_id: o.id, note: `Paid ${usd(p.amount)}, the order total is ${usd(o.total_cents)}.` };
+    }
+  }
+  // No code: suggest an unpaid order with the same amount and a matching name, but let a person confirm.
+  const cand = p.amount ? await rows(`SELECT id, name FROM orders WHERE status = 'unpaid' AND total_cents - paid_cents = $1 AND created_at > now() - interval '120 days'`, [p.amount]) : [];
+  const words = p.payer.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 2);
+  const hits = cand.filter((c) => words.some((w) => c.name.toLowerCase().split(/[^a-z]+/).includes(w)));
+  if (hits.length === 1) return { status: 'review', order_id: hits[0].id, note: 'No order code in the memo. This looks like the order with the same amount and name. Please confirm.' };
+  return { status: 'review', order_id: null, note: p.code ? 'The code in the memo does not match an order.' : 'No order code in the memo.' };
+}
+async function payIngest(req) {
+  const key = str(req.headers.get('x-orders-key'), 200);
+  const k = await one("SELECT value FROM automation_status WHERE key = 'orders_ingest_key'");
+  need(k && key && sha(key) === k.value, 401, 'Not allowed.');
+  const b = await body(req), list = Array.isArray(b && b.messages) ? b.messages.slice(0, 50) : [];
+  let added = 0, matched = 0;
+  for (const m of list) {
+    const id = str(m && m.id, 200); if (!id) continue;
+    if (await one('SELECT 1 AS x FROM order_payments WHERE msg_id = $1', [id])) continue;
+    const p = payParse(m);
+    if (!p.source) continue; // not from Chase or Cash App
+    if (!/(received|sent you|paid you|deposited)/i.test(p.text)) continue; // only money coming in
+    const r = await payMatch(p);
+    const ins = await wrote(`INSERT INTO order_payments (msg_id, source, amount_cents, payer, code, excerpt, received_at, order_id, status, note) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+      ON CONFLICT (msg_id) DO NOTHING RETURNING id`, [id, p.source, p.amount, p.payer, p.code, p.text.slice(0, 600), str(m.date, 40) || null, r.order_id, r.status, r.note || '']);
+    if (!ins) continue; added++;
+    if (r.status === 'matched') { matched++; await payApply(r.order_id, p.amount, p.source); }
+  }
+  return { ok: true, added, matched };
+}
+async function payApply(orderId, amount, via) {
+  const o = await wrote(`UPDATE orders SET paid_cents = paid_cents + $2, paid_via = $3, status = CASE WHEN paid_cents + $2 >= total_cents THEN 'paid' ELSE status END,
+    paid_at = CASE WHEN paid_cents + $2 >= total_cents THEN now() ELSE paid_at END, updated_at = now() WHERE id = $1 RETURNING ${ORD_COLS}`, [orderId, amount, via]);
+  if (o && o.status === 'paid' && o.email) { const item = await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [o.item_id]); await orderMail(item, o, 'paid').catch(() => {}); }
+  return o;
+}
+async function payList(me, b) {
+  ordNeed(me);
+  const all = !!(b && b.all);
+  return { payments: await rows(`SELECT p.id, p.source, p.amount_cents, p.payer, p.code, p.excerpt, p.received_at, p.status, p.note, p.order_id, p.resolved_by, p.created_at,
+      o.code AS order_code, o.name AS order_name, o.total_cents AS order_total, i.title AS item_title
+    FROM order_payments p LEFT JOIN orders o ON o.id = p.order_id LEFT JOIN order_items i ON i.id = o.item_id
+    WHERE ${all ? 'p.created_at > now() - interval \'90 days\'' : "p.status = 'review'"} ORDER BY p.created_at DESC LIMIT 200`) };
+}
+async function payResolve(me, b) {
+  ordNeed(me);
+  const id = Number(b && b.id) || 0, p = await one('SELECT id, amount_cents, source, status FROM order_payments WHERE id = $1', [id]);
+  need(p, 404, 'That payment was not found.');
+  need(p.status === 'review', 400, 'This payment was already handled.');
+  if (b && b.ignore) { await q("UPDATE order_payments SET status = 'ignored', resolved_by = $2 WHERE id = $1", [id, me.email]); return { ok: true }; }
+  const code = str(b && b.code, 12).toUpperCase();
+  const o = await one("SELECT id FROM orders WHERE code = $1 AND status <> 'cancelled'", [code]);
+  need(o, 404, 'No order has that code.');
+  await q("UPDATE order_payments SET status = 'matched', order_id = $2, resolved_by = $3 WHERE id = $1", [id, o.id, me.email]);
+  const r = await payApply(o.id, Number(p.amount_cents), p.source);
+  return { ok: true, order: r };
+}
+async function payKeyNew(me) {
+  need(canApprove(me), 403, 'Only an admin can set up the payment email reader.');
+  const key = 'shk_' + randomBytes(24).toString('base64url');
+  await q(`INSERT INTO automation_status (key, value, updated_at) VALUES ('orders_ingest_key', $1, now())
+    ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`, [sha(key)]);
+  return { ok: true, key, url: 'https://br-old-sea-b51wuht3-api.compute.c-7.us-east-2.aws.neon.tech/orders/payments/ingest' };
+}
+
 // ---------- likes (public, Nov 17, 2026) ----------
 const LIKE_PAGE = /^\/(kreyol|blog)\/[a-z0-9-]{1,120}\/$/;
 async function likesGet(req) {
@@ -1640,6 +1916,9 @@ async function route(req, path) {
   if (key === 'GET /content') return publicContent();
   if (key === 'GET /events') return publicEvents();
   if (key === 'GET /birthdays') return publicBirthdays();
+  if (key === 'GET /order') return orderPublicGet(req);
+  if (key === 'POST /order') return orderPublicPost(req);
+  if (key === 'POST /orders/payments/ingest') return payIngest(req);
   if (key === 'GET /likes') return likesGet(req);
   if (key === 'POST /likes') return likesPost(req);
   if (key === 'GET /rsvp') return rsvpPublicGet(req);

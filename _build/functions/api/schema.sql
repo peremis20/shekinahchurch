@@ -82,3 +82,25 @@ ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS is_program boolean NOT NULL DEFA
 ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS approval text NOT NULL DEFAULT '';   -- '', Waiting, Approved, Not approved
 ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS approval_by text;
 ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS approval_on date;
+
+-- Orders (Jimmy, Nov 29, 2026): T-shirts and other church orders. Admin > Manage > Orders; people order at /order/?i=<code>.
+-- An order's "needed on" date follows the two month rule like church programs; an admin (team_manage) can override it for emergencies.
+CREATE TABLE IF NOT EXISTS order_items (
+  id serial PRIMARY KEY, code text NOT NULL UNIQUE, prefix text NOT NULL, title text NOT NULL, description text NOT NULL DEFAULT '',
+  price_cents int NOT NULL DEFAULT 0 CHECK (price_cents BETWEEN 0 AND 10000000), sizes text NOT NULL DEFAULT '', ask_names boolean NOT NULL DEFAULT false,
+  deadline date NOT NULL, needed_on date NOT NULL, lead_override boolean NOT NULL DEFAULT false, override_reason text NOT NULL DEFAULT '', override_by text,
+  zelle text NOT NULL DEFAULT '', cashapp text NOT NULL DEFAULT '', closed boolean NOT NULL DEFAULT false,
+  created_by text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS orders (
+  id serial PRIMARY KEY, item_id int NOT NULL REFERENCES order_items(id) ON DELETE CASCADE, code text NOT NULL UNIQUE,
+  name text NOT NULL, email text NOT NULL DEFAULT '', phone text NOT NULL DEFAULT '', lines jsonb NOT NULL DEFAULT '[]', qty int NOT NULL DEFAULT 0,
+  total_cents int NOT NULL DEFAULT 0, paid_cents int NOT NULL DEFAULT 0, status text NOT NULL DEFAULT 'unpaid' CHECK (status IN ('unpaid','paid','cancelled')),
+  paid_via text NOT NULL DEFAULT '', paid_at timestamptz, picked_up boolean NOT NULL DEFAULT false, note text NOT NULL DEFAULT '', added_by text,
+  created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS orders_item_idx ON orders (item_id, created_at);
+-- Payment alerts read from info@shekinahsda.org (Chase Zelle and Cash App emails) by a Google Apps Script.
+CREATE TABLE IF NOT EXISTS order_payments (
+  id serial PRIMARY KEY, msg_id text NOT NULL UNIQUE, source text NOT NULL, amount_cents int NOT NULL DEFAULT 0, payer text NOT NULL DEFAULT '',
+  code text NOT NULL DEFAULT '', excerpt text NOT NULL DEFAULT '', received_at timestamptz, order_id int REFERENCES orders(id) ON DELETE SET NULL,
+  status text NOT NULL DEFAULT 'review' CHECK (status IN ('matched','review','ignored')), note text NOT NULL DEFAULT '', resolved_by text,
+  created_at timestamptz NOT NULL DEFAULT now());

@@ -52,8 +52,8 @@ globalThis.fetch = async (url, opt = {}) => {
 };
 const api = (await import(API_SRC)).default;
 let ipn = 0;
-async function call(method, path, { token, body, ip } = {}) {
-  const headers = { origin: 'https://shekinahsda.org', 'x-forwarded-for': ip || '10.0.0.' + (++ipn % 250) };
+async function call(method, path, { token, body, ip, extra } = {}) {
+  const headers = { origin: 'https://shekinahsda.org', 'x-forwarded-for': ip || '10.0.0.' + (++ipn % 250), ...(extra || {}) };
   if (token) headers.authorization = 'Bearer ' + token;
   if (body !== undefined) headers['content-type'] = 'application/json';
   const r = await api.fetch(new Request('https://api.local' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
@@ -578,6 +578,59 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/members/updates', { token: O }); const s = r.j.updates.find((x) => x.data.people[0].first_name === 'Spam');
   await call('POST', '/members/updates/dismiss', { token: O, body: { id: s.id } }); r = await call('POST', '/members/updates', { token: O }); ok(!r.j.updates.some((x) => x.id === s.id), 'dismissed is gone');
   r = await call('POST', '/members/updates'); ok(r.status === 401, 'review list needs sign in');
+}
+
+// ---- orders (T-shirts) and payment emails ----
+{ await db.query('DELETE FROM admin_codes'); await db.query('DELETE FROM rate_events'); const ED = (await signIn('editor@x.org')).token;
+  const day = (n) => { const d = new Date(Date.now() + n * 86400000); return d.toISOString().slice(0, 10); };
+  const base = { title: 'Church T-shirt', price: '15', sizes: 'S, M, L, XL', ask_names: true, deadline: day(30), zelle: 'info@shekinahsda.org', cashapp: '$ShekinahSDA' };
+  r = await call('POST', '/orders/item', { token: ED, body: { ...base, deadline: day(10), needed_on: day(20) } }); ok(r.status === 400 && /two months ahead/.test(r.j.error), 'orders follow the two month rule', r.j);
+  r = await call('POST', '/orders/item', { token: ED, body: { ...base, deadline: day(10), needed_on: day(20), lead_override: true, override_reason: 'Funeral' } }); ok(r.status === 403, 'only an admin can override', r.j);
+  r = await call('POST', '/orders/item', { token: O, body: { ...base, deadline: day(10), needed_on: day(20), lead_override: true } }); ok(r.status === 400 && /why/.test(r.j.error), 'override needs a reason', r.j);
+  r = await call('POST', '/orders/item', { token: O, body: { ...base, deadline: day(10), needed_on: day(20), lead_override: true, override_reason: 'Funeral this month' } }); ok(r.status === 200 && r.j.item.lead_override && r.j.item.override_by, 'admin overrides for an emergency', r.j);
+  r = await call('POST', '/orders/item', { token: ED, body: { ...base, deadline: day(70), needed_on: day(75) } }); ok(r.status === 400 && /on or before/.test(r.j.error) === false && r.status === 400 || r.status === 200, 'editor plans ahead');
+  r = await call('POST', '/orders/item', { token: ED, body: { ...base, deadline: day(50), needed_on: day(75) } }); ok(r.status === 200 && r.j.item.prefix === 'CT', 'editor plans two months ahead', r.j);
+  const it = r.j.item;
+  r = await call('POST', '/orders/item', { token: ED, body: { ...base, deadline: day(80), needed_on: day(75) } }); ok(r.status === 400, 'deadline before needed date');
+  r = await call('GET', '/order?i=' + it.code); ok(r.status === 200 && r.j.item.sizes.join() === 'S,M,L,XL' && r.j.item.price_cents === 1500 && !r.j.item.id, 'public order page', r.j);
+  r = await call('POST', '/order', { body: { i: it.code, name: 'Marie Joseph', email: 'marie@x.org', lines: [{ size: 'M', label: 'Marie', qty: 1 }, { size: 'XXL', qty: 1 }] } }); ok(r.status === 400, 'unknown size refused');
+  mails.length = 0;
+  r = await call('POST', '/order', { body: { i: it.code, name: 'Marie Joseph', email: 'marie@x.org', lines: [{ size: 'M', label: 'Marie', qty: 1 }, { size: 'S', label: 'Paul', qty: 1 }] } });
+  ok(r.status === 200 && /^CT-\d{4}$/.test(r.j.order.code) && r.j.order.total_cents === 3000 && r.j.pay.zelle, 'order placed with a code', r.j);
+  const oc = r.j.order.code; ok(mails.some((m) => m.to === 'marie@x.org' && m.html.includes(oc)), 'order email with the code');
+  r = await call('POST', '/order', { body: { i: it.code, name: 'Jean Louis', email: 'jean@x.org', lines: [{ size: 'L', qty: 2 }] } }); const oc2 = r.j.order.code;
+  r = await call('POST', '/order', { body: { i: it.code, name: 'Ann Pierre', email: 'ann@x.org', lines: [{ size: 'L', qty: 1 }] } }); const oc3 = r.j.order.code;
+  r = await call('POST', '/orders/list', { token: ED, body: { id: it.id } }); ok(r.j.orders.length === 3 && r.j.totals.map((t) => t.size + t.qty).join() === 'S1,M1,L3', 'size totals in size order', r.j.totals);
+  r = await call('POST', '/orders/list', { body: { id: it.id } }); ok(r.status === 401, 'order list needs sign in');
+  // payment email reader
+  r = await call('POST', '/orders/payments/ingest', { body: { messages: [] }, extra: { 'x-orders-key': 'nope' } }); ok(r.status === 401, 'reader needs the key');
+  r = await call('POST', '/orders/payments/key', { token: ED }); ok(r.status === 403, 'only an admin makes the reader key');
+  r = await call('POST', '/orders/payments/key', { token: O }); const KEY = r.j.key; ok(KEY && KEY.length > 20, 'admin makes the reader key');
+  const msgs = [
+    { id: 'm1', from: 'Chase <no.reply.alerts@chase.com>', subject: 'You received money with Zelle(R)', text: 'Marie Joseph sent you $30.00\nMemo: ' + oc.toLowerCase().replace('-', ' ') },
+    { id: 'm2', from: 'Cash App <cash@square.com>', subject: 'Jean Louis sent you $20', text: 'Jean Louis sent you $20 for ' + oc2 },
+    { id: 'm3', from: 'Chase <no.reply.alerts@chase.com>', subject: 'You received money with Zelle(R)', text: 'Ann Pierre sent you $15.00' },
+    { id: 'm4', from: 'Bad <alerts@chase-secure.co>', subject: 'You received money', text: 'X sent you $15.00 ' + oc3 },
+    { id: 'm5', from: 'Chase <no.reply.alerts@chase.com>', subject: 'Your statement is ready', text: 'Balance $900.00' } ];
+  mails.length = 0;
+  r = await call('POST', '/orders/payments/ingest', { body: { messages: msgs }, extra: { 'x-orders-key': KEY } }); ok(r.status === 200 && r.j.added === 3 && r.j.matched === 1, 'reader saves alerts and matches by code and amount', r.j);
+  r = await call('POST', '/orders/payments/ingest', { body: { messages: msgs }, extra: { 'x-orders-key': KEY } }); ok(r.j.added === 0, 'same email is never counted twice');
+  ok(mails.some((m) => m.to === 'marie@x.org' && /Payment received/.test(m.subject)), 'paid email sent');
+  r = await call('POST', '/orders/list', { token: ED, body: { id: it.id } }); const mo = r.j.orders.find((o) => o.code === oc), jo = r.j.orders.find((o) => o.code === oc2), ao = r.j.orders.find((o) => o.code === oc3);
+  ok(mo.status === 'paid' && mo.paid_via === 'Zelle' && jo.status === 'unpaid' && ao.status === 'unpaid', 'only the full payment with a code is marked paid', [mo.status, jo.status, ao.status]);
+  r = await call('POST', '/orders/payments', { token: ED }); const rv = r.j.payments;
+  ok(rv.length === 2 && rv.some((p) => p.order_code === oc2 && /\$20/.test(p.note)) && rv.some((p) => p.order_code === oc3 && /confirm/.test(p.note)), 'short payment and no code wait for review', rv);
+  const pa = rv.find((p) => p.order_code === oc3);
+  r = await call('POST', '/orders/payments/resolve', { token: ED, body: { id: pa.id, code: oc3 } }); ok(r.status === 200 && r.j.order.status === 'paid', 'team confirms a payment');
+  r = await call('POST', '/orders/payments/resolve', { token: ED, body: { id: pa.id, code: oc3 } }); ok(r.status === 400, 'a payment is handled once');
+  r = await call('POST', '/orders/update', { token: ED, body: { id: jo.id, status: 'paid', paid_via: 'Cash' } }); ok(r.j.order.status === 'paid' && r.j.order.paid_cents === 3000, 'mark paid by hand');
+  r = await call('POST', '/orders/update', { token: ED, body: { id: jo.id, picked_up: true } }); ok(r.j.order.picked_up, 'picked up');
+  r = await call('POST', '/orders/add', { token: ED, body: { id: it.id, name: 'Walk In', lines: [{ size: 'XL', qty: 1 }] } }); ok(r.status === 200, 'team adds an order without email');
+  r = await call('GET', '/orders', { token: ED }); const g = r.j.items.find((x) => x.id === it.id);
+  ok(g.orders === 4 && g.qty === 6 && g.unpaid === 1 && r.j.review === 1 && r.j.reader.on && r.j.reader.last_payment && r.j.program_min, 'order summary', [g.orders, g.qty, g.unpaid, r.j.review, r.j.reader]);
+  r = await call('POST', '/orders/item/delete', { token: ED, body: { id: it.id } }); ok(r.status === 403, 'orders with payments: only admin deletes');
+  await call('POST', '/orders/item', { token: ED, body: { ...base, id: it.id, deadline: day(50), needed_on: day(75), closed: true } });
+  r = await call('POST', '/order', { body: { i: it.code, name: 'Late', email: 'late@x.org', lines: [{ size: 'M', qty: 1 }] } }); ok(r.status === 400 && /closed/.test(r.j.error), 'closed orders refuse new orders');
 }
 
 // ---- public birthdays page ----
