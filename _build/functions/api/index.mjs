@@ -542,6 +542,13 @@ const M_FILTERS = {
   vis: "status = 'Visitor'", don: "status = 'Donor'", ina: "status IN ('Inactive', 'Transferred out')", bday: `${M_NEXTB} <= 30`,
   // Missing contact details, shown beside the birthdays so the team knows who to ask (Nov 28, 2026)
   nophone: "coalesce(phone, '') = ''", noemail: "coalesce(email, '') = ''", nobday: 'birthday IS NULL', noaddr: "coalesce(address, '') = ''",
+  // More checks and possible duplicates (Jimmy, Nov 29, 2026). A duplicate needs the same first name plus the same last name, email or phone,
+  // because families share a phone and email (children use a parent's on the update form).
+  nolast: "coalesce(trim(last_name), '') = ''", noreach: "coalesce(phone, '') = '' AND coalesce(email, '') = ''",
+  dup: `EXISTS (SELECT 1 FROM members d WHERE d.id <> members.id AND trim(members.first_name) <> '' AND lower(trim(d.first_name)) = lower(trim(members.first_name)) AND (
+    (trim(members.last_name) <> '' AND lower(trim(d.last_name)) = lower(trim(members.last_name)))
+    OR (coalesce(members.email, '') <> '' AND lower(d.email) = lower(members.email))
+    OR (length(regexp_replace(coalesce(members.phone, ''), '\\D', '', 'g')) >= 10 AND right(regexp_replace(coalesce(d.phone, ''), '\\D', '', 'g'), 10) = right(regexp_replace(members.phone, '\\D', '', 'g'), 10))))`,
 };
 const M_SORTS = { name: 'lower(last_name), lower(first_name), id', recent: 'updated_at DESC NULLS LAST, id DESC', status: 'status, lower(last_name), lower(first_name), id', birthday: `${M_NEXTB} NULLS LAST, lower(last_name), id` };
 async function memberList(me, b) {
@@ -566,7 +573,7 @@ async function memberList(me, b) {
   const F = { ...M_FILTERS, bday: BM };
   if (F[b.filter]) where.push(F[b.filter]);
   const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
-  const order = M_SORTS[b.sort] || M_SORTS.name;
+  const order = b.filter === 'dup' ? 'lower(trim(first_name)), lower(trim(last_name)), id' : (M_SORTS[b.sort] || M_SORTS.name);
   const [list, tot, counts, bdays] = await Promise.all([
     rows(`SELECT ${M_COLS}, ${M_NEXTB} AS bday_in FROM members ${W} ORDER BY ${order} LIMIT ${per} OFFSET ${(page - 1) * per}`, params),
     one(`SELECT count(*)::int AS n FROM members ${W}`, params),

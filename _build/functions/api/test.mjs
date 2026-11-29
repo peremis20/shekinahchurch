@@ -215,6 +215,13 @@ r = await call('POST', '/members/delete', { token: O, body: { id: r.j.member.id 
   r = await call('POST', '/members/list', { token: O, body: { q: 'zed family' } }); ok(r.j.total === 3, 'members search by household', r.j.total);
   r = await call('POST', '/members/list', { token: O, body: { status: 'Visitor', q: 'zed' } }); ok(r.j.total === 24, 'members status filter', r.j.total);
   r = await call('POST', '/members/list', { token: O, body: { filter: 'bday' } }); ok(r.j.total >= 1 && r.j.members.some((m) => m.first_name === 'P7' && m.bday_in === 0) && r.j.birthdays.some((m) => m.first_name === 'P7') && r.j.counts.bday >= 1 && r.j.counts.vis >= 24, 'birthdays today and counts', [r.j.total, r.j.counts]);
+  // Possible duplicates: same first name plus same last name, email or phone. A child sharing a parent's phone and email is not one.
+  await db.query(`INSERT INTO members (first_name, last_name, email, phone) VALUES ('Dupa', 'Twin', '', ''), ('dupa ', 'twin', '', ''), ('Dupb', 'One', 'dupb@x.org', ''), ('Dupb', 'Other', 'DUPB@x.org', ''),
+    ('Dupc', 'A', '', '(817) 555-9911'), ('Dupc', 'B', '', '817.555.9911'), ('Kidd', 'Fam', 'mom@x.org', '(817) 555-7777'), ('Momm', 'Fam', 'mom@x.org', '(817) 555-7777'), ('Nolast', '', '', '')`);
+  r = await call('POST', '/members/list', { token: O, body: { filter: 'dup', q: 'dup' } }); ok(r.status === 200 && r.j.total === 6 && r.j.members[0].first_name === 'Dupa' && r.j.members[1].first_name.trim() === 'dupa', 'possible duplicates', r.j.total);
+  r = await call('POST', '/members/list', { token: O, body: { filter: 'dup', q: 'fam' } }); ok(r.j.total === 0, 'family sharing phone and email is not a duplicate', r.j.total);
+  r = await call('POST', '/members/list', { token: O, body: { filter: 'nolast', q: 'nolast' } }); ok(r.j.total === 1 && r.j.counts.nolast >= 1 && r.j.counts.dup >= 6 && r.j.counts.noreach >= 1, 'no last name and counts', [r.j.total, r.j.counts]);
+  await db.query("DELETE FROM members WHERE first_name IN ('Dupa', 'dupa ', 'Dupb', 'Dupc', 'Kidd', 'Momm', 'Nolast')");
   r = await call('POST', '/members/list', { token: O, body: { q: 'zed%_' } }); ok(r.status === 200 && r.j.total === 0, 'search escapes wildcards', r.j.total);
   r = await call('POST', '/members/find', { token: O, body: { people: [{ email: 'P3@x.org' }, { phone: '1 817 555 0009' }, { first_name: 'p12', last_name: 'zed012' }, { first_name: 'No', last_name: 'One' }] } });
   ok(r.status === 200 && r.j.found.length === 3 && r.j.found.map((x) => x.i).join() === '0,1,2', 'import finds people already in members', r.j);
