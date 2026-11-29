@@ -540,6 +540,8 @@ const M_NEXTB = `(CASE WHEN birthday IS NULL THEN NULL ELSE (SELECT CASE WHEN x 
 const M_FILTERS = {
   mem: "status IN ('Member', 'Baptized member')", bap: "(status = 'Baptized member' OR baptism_date IS NOT NULL)", reg: "status = 'Regular attender'",
   vis: "status = 'Visitor'", don: "status = 'Donor'", ina: "status IN ('Inactive', 'Transferred out')", bday: `${M_NEXTB} <= 30`,
+  // Missing contact details, shown beside the birthdays so the team knows who to ask (Nov 28, 2026)
+  nophone: "coalesce(phone, '') = ''", noemail: "coalesce(email, '') = ''", nobday: 'birthday IS NULL', noaddr: "coalesce(address, '') = ''",
 };
 const M_SORTS = { name: 'lower(last_name), lower(first_name), id', recent: 'updated_at DESC NULLS LAST, id DESC', status: 'status, lower(last_name), lower(first_name), id', birthday: `${M_NEXTB} NULLS LAST, lower(last_name), id` };
 async function memberList(me, b) {

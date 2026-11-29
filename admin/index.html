@@ -852,7 +852,20 @@ body:has(#pjmodal:not(.hide)) #side,body:has(#pjbmodal:not(.hide)) #side,body:ha
 #sbrows .tm-nm{min-width:34px;height:34px!important;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}#sbrows .tm-nm:hover{background:#EEF3FD}
 .sb-new{background:#157A2F!important;font-size:11.5px!important}
 /* members birthdays, dashboard quick actions */
-#mbday{width:max-content;min-width:min(420px,100%);max-width:100%}
+/* members: birthdays and missing details side by side (Nov 28, 2026) */
+.mtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px;align-items:stretch}.mtop>.panel{margin:0;min-width:0;padding:20px 22px}
+@media (max-width:900px){.mtop{grid-template-columns:minmax(0,1fr)}}
+.mtop h3{display:flex;align-items:center;gap:10px;margin:0 0 12px}.mtop h3 .i{width:22px;height:22px;color:#8A6420}
+.mt-sub{margin-left:auto;font-family:Mulish,system-ui,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8A6420;background:#FCEFC7;padding:4px 11px;border-radius:20px}
+.mt-l>div{cursor:default;align-items:center}.mt-l .x small a{color:#1D5FE0;font-weight:700;text-decoration:none}.mt-l .x small a:hover{text-decoration:underline}
+.mt-when{font-size:13px;font-weight:800;color:#55607A;background:#F2F5FA;padding:5px 11px;border-radius:20px;white-space:nowrap}.mt-when.now{background:#0B2152;color:#fff}
+.mt-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media (max-width:520px){.mt-g{grid-template-columns:minmax(0,1fr)}}
+.mt-gi{display:flex;gap:12px;align-items:center;text-align:left;background:#F8FAFD;border:1.5px solid #E6EBF3;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:#0E1B3D;transition:border-color .15s,background .15s}
+.mt-gi:hover{border-color:#0B2152;background:#fff}.mt-gi.on{border-color:#0B2152;background:#EEF3FD;box-shadow:inset 0 0 0 1px #0B2152}
+.mt-ic{flex:none;width:38px;height:38px;border-radius:11px;background:#FCEFC7;color:#8A6420;display:flex;align-items:center;justify-content:center}.mt-ic .i{width:19px;height:19px}
+.mt-t{flex:1;min-width:0;font-size:13.5px;color:#55607A;font-weight:600}.mt-t b{display:block;font-size:22px;font-weight:800;color:#0E1B3D;line-height:1.15}
+.mt-t i{display:block;height:5px;border-radius:5px;background:#E6EBF3;margin-top:7px;overflow:hidden}.mt-t em{display:block;height:100%;background:#1D7438;border-radius:5px}
+.mt-f{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid #E6EBF3;font-size:13.5px;color:#55607A}.mt-f span{flex:1;min-width:180px}.mt-f .pbtn{height:38px;padding:0 16px;border-radius:11px;font-size:14px}
 .qa{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px}.qa button{min-width:0;font-size:12.5px;padding-left:4px;padding-right:4px}@media (max-width:520px){.qa{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 /* project form header like the event form */
 .pj-dlg #pjmt{margin:-24px -24px 16px!important;padding:16px 24px;background:#0B2152;color:#fff;border-radius:18px 18px 0 0;font-size:19px!important}
@@ -1047,7 +1060,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
         </div></section>
 
         <section id="mem" class="hide"><div class="wrap">
-          <div class="panel page" id="mbday"></div>
+          <div class="mtop"><div class="panel rail" id="mbday"></div><div class="panel rail" id="mgap"></div></div>
           <div class="panel page">
             <div class="bar">
               <input id="mq" type="search" placeholder="Search name, phone, email" title="Search by name, phone, email, family or city">
@@ -1174,6 +1187,9 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
 
   // ---------- icons ----------
   var P={
+    phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    cake:'<path d="M4 21h16v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2z"/><path d="M4 16c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1"/><path d="M12 11V8"/><path d="M12 5.5c.8-.8.8-1.7 0-2.5-.8.8-.8 1.7 0 2.5z"/>',
+    idcard:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M15 10h3M15 13h3"/>',
     home:'<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
     mail:'<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="m3.5 7 8.5 6.5L20.5 7"/>',
     pray:'<path d="M9.5 3.5c.8 0 1.5.7 1.5 1.5v7.2L8 16l-4 3.5-1.5-1.8 3-3.2L7 8.5c.4-2 1.2-5 2.5-5z"/><path d="M14.5 3.5c-.8 0-1.5.7-1.5 1.5v7.2l3 3.8 4 3.5 1.5-1.8-3-3.2L17 8.5c-.4-2-1.2-5-2.5-5z"/><path d="M11 12.2 12 13l1-.8"/>',
@@ -2248,7 +2264,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function inDays(d){return d===0?'Today':d===1?'Tomorrow':d==null?'':'in '+d+' days';}
   function renderMembers(){setTimeout(renderTK,0);var P=(window.shkPhone||String);
     var up=window.__mbdays||[];
-    $('mbday').innerHTML='<div class="top"><span class="who">Upcoming birthdays (next 30 days)</span></div>'+(up.length?up.map(function(m){return '<div class="meta" style="margin-top:6px"><b>'+esc(m.first_name+' '+m.last_name)+'</b> · '+fmtBday(m.birthday)+' · '+(m.bday_in===0?'<b>Today!</b>':inDays(m.bday_in))+(m.phone?' · '+esc(P(m.phone)):'')+'</div>';}).join(''):'<p class="meta" style="margin-top:6px">No birthdays in the next 30 days.</p>');
+    var tint=function(d){return d===0?'background:#FCEFC7;color:#8A6420':d<=7?'background:#EEF3FD;color:#0B2152':'';};
+    $('mbday').innerHTML='<h3>'+I('cake')+'Birthdays<span class="mt-sub">Next 30 days</span></h3>'+(up.length?'<div class="tl mt-l">'+up.map(function(m){var p=String(m.birthday||'').slice(5).split('-'),tel=m.phone?String(m.phone).replace(/[^0-9+]/g,''):'';
+      return '<div><span class="d" style="'+tint(m.bday_in)+'">'+(p.length>1?MONTHS[+p[0]-1].slice(0,3):'')+'<b>'+(+p[1]||'')+'</b></span><div class="x"><b>'+esc(m.first_name+' '+m.last_name)+'</b><small>'+(tel?'<a href="tel:'+esc(tel)+'">'+esc(P(m.phone))+'</a>':'No phone on file')+'</small></div><span class="mt-when'+(m.bday_in===0?' now':'')+'">'+(m.bday_in===0?'Today':inDays(m.bday_in).replace(/^in /,'In '))+'</span></div>';}).join('')+'</div>':'<p class="meta" style="margin:0">No birthdays in the next 30 days.</p>');
+    var gc=mCounts||{},tot=gc.all||0,gaps=[['nophone','phone','No phone number'],['noemail','mail','No email'],['nobday','cake','No birthday'],['noaddr','pin','No home address']];
+    $('mgap').innerHTML='<h3>'+I('idcard')+'Missing details<span class="mt-sub">'+nf(tot)+' people</span></h3><div class="mt-g">'+gaps.map(function(g){var n=gc[g[0]]||0,on=memK==='m:'+g[0];
+      return '<button type="button" class="mt-gi'+(on?' on':'')+'" data-gap="'+g[0]+'" title="Show who is missing this"><span class="mt-ic">'+I(g[1])+'</span><span class="mt-t"><b>'+nf(n)+'</b>'+g[2]+'</span></button>';}).join('')+'</div>'+
+      '<div class="mt-f"><span>Send them the update form so they can fill it in.</span><button type="button" class="pbtn" data-gap="share">Share the form</button></div>';
     var from=mTotal?(mPage-1)*mPer+1:0,to=Math.min(mTotal,mPage*mPer),filt=$('mq').value.trim()||$('mst').value||memK;
     $('mcount').textContent=mTotal?'Showing '+nf(from)+' to '+nf(to)+' of '+nf(mTotal)+(filt?' matching':'')+' '+(mTotal===1?'person':'people')+(filt?' ('+nf(mCounts.all)+' in all)':''):'';
     var SI={};mStatuses.forEach(function(s,i){SI[s]=i;});
@@ -2351,6 +2373,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     x.font='700 38px Mulish, Arial, sans-serif';x.fillStyle='#5D6A80';x.fillText('About one minute. No account needed.',W/2,425);
     var n=q.getModuleCount(),cell=Math.floor(800/n),qs=cell*n,ox=(W-qs)/2,oy=480;x.fillStyle='#000';for(var r=0;r<n;r++)for(var cc=0;cc<n;cc++)if(q.isDark(r,cc))x.fillRect(ox+cc*cell,oy+r*cell,cell,cell);
     x.fillStyle='#13294B';x.font='800 60px Mulish, Arial, sans-serif';x.fillText('Scan to update',W/2,oy+qs+95);x.font='600 34px Mulish, Arial, sans-serif';x.fillStyle='#5D6A80';x.fillText(url.replace(/^https?:\/\//,''),W/2,oy+qs+150);return c;}
+  $('mgap').addEventListener('click',function(e){var b=e.target.closest('[data-gap]');if(!b)return;var k=b.getAttribute('data-gap');if(k==='share'){$('mshare').click();return;}
+    memK=memK==='m:'+k?'':'m:'+k;$('mst').value='';mPage=1;loadMembers();});
   $('mshare').addEventListener('click',function(){var go=function(){var c=updCanvas();if(!c){toast('QR maker did not load. Refresh the page.');return;}var url=location.origin+'/update/';
       var box=document.createElement('div');box.className='rvq';box.setAttribute('role','dialog');box.setAttribute('aria-label','Share the update form');
       box.innerHTML='<div class="rvq-box"><button type="button" class="rvq-x" data-q="x" aria-label="Close">&times;</button><img src="'+c.toDataURL('image/png')+'" alt="QR code for the update form">'+
