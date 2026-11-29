@@ -33,6 +33,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--navy);bo
 .rm{border:0;background:none;color:#B42318;font:800 14px Mulish,system-ui,sans-serif;cursor:pointer;padding:4px}
 .add{width:100%;height:50px;border:1.5px dashed #C9B98F;border-radius:14px;background:#fff;color:var(--navy);font:800 15.5px Mulish,system-ui,sans-serif;cursor:pointer;margin-bottom:8px}
 .add:hover{background:#FBF6EA}
+.cnt{display:flex;align-items:center;gap:14px;margin:0 0 18px}.cnt button{width:52px;height:52px;border-radius:50%;border:2px solid #D9D2C1;background:#fff;color:var(--navy);cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 6px rgba(19,41,75,.08);padding:0}.cnt button:hover{border-color:#C9A75A;background:#FFFBF2}.cnt button:active{transform:scale(.96)}.cnt button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round}
+.cnt b{min-width:64px;text-align:center;font:800 34px Mulish,system-ui,sans-serif;color:var(--navy)}.cnt span{color:var(--muted);font-size:14px;font-weight:700;line-height:1.3}
+.age{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.age button{min-height:48px;border:2px solid #D9D2C1;border-radius:14px;background:#fff;font:800 15px Mulish,system-ui,sans-serif;color:var(--navy);cursor:pointer;padding:6px 10px;line-height:1.25}.age button:hover{border-color:#C9A75A;background:#FFFBF2}.age button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.kidnote{background:#F3F6FB;border-radius:12px;padding:10px 12px;color:#33415C;font-size:14px;margin:0 0 14px}
 .hint{color:var(--muted);font-size:14px;margin:-8px 0 14px}
 .go{width:100%;height:56px;border:0;border-radius:40px;background:var(--gold);color:var(--navy);font:800 18px Mulish,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(138,100,32,.25);margin-top:10px}
 .go:hover{background:#d6a83f}.go[disabled]{opacity:.6;cursor:wait}
@@ -66,10 +70,11 @@ footer{text-align:center;font-size:14px;color:var(--muted);margin-top:22px}foote
         <div><label for="st">State</label><input type="text" id="st" autocomplete="address-level1" maxlength="40" value="TX"></div>
         <div><label for="zp">ZIP</label><input type="text" id="zp" autocomplete="postal-code" inputmode="numeric" maxlength="10"></div></div>
 
-      <h2>Others in your household</h2>
-      <p class="hint">Add your spouse, children or anyone else who lives with you at this address.</p>
+      <h2>Your household</h2>
+      <label id="cl">How many people live in your home, including you?</label>
+      <div class="cnt" role="group" aria-labelledby="cl"><button type="button" id="cm" aria-label="One fewer person"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><b id="cn" aria-live="polite">1</b><button type="button" id="cp" aria-label="One more person"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><span>Everyone shares the address above.</span></div>
       <div id="hh"></div>
-      <button type="button" class="add" id="add">+ Add someone in my household</button>
+      <button type="button" class="add hide" id="add">+ Add someone else</button>
 
       <h2>Anything else?</h2>
       <label for="nt">Note <small>(optional)</small></label><textarea id="nt" maxlength="600" placeholder="For example: a new baby, a change of address, or how we can pray for you"></textarea>
@@ -96,16 +101,27 @@ footer{text-align:center;font-size:14px;color:var(--muted);margin-top:22px}foote
     var mo='<option value="">Month</option>'+MONTHS.map(function(m,i){return '<option value="'+(i+1)+'">'+m+'</option>';}).join('');
     var dy='<option value="">Day</option>';for(var d=1;d<=31;d++)dy+='<option>'+d+'</option>';
     var el=document.createElement('div');el.className=me?'':'person';el.setAttribute('data-p',k);
-    el.innerHTML=(me?'':'<div class="hd"><b>Household member</b><button type="button" class="rm" data-rm="'+k+'">Remove</button></div>')+
+    el.innerHTML=(me?'':'<div class="hd"><b>Person '+(k)+'</b><button type="button" class="rm" data-rm="'+k+'">Remove</button></div><div class="age" role="group" aria-label="Adult or child"><button type="button" class="on" data-age="adult">Adult</button><button type="button" data-age="child">Child under 16</button></div>')+
       '<div class="row"><div><label for="'+id('fn')+'">First name</label><input type="text" id="'+id('fn')+'" autocomplete="'+(me?'given-name':'off')+'" maxlength="80"></div>'+
       '<div><label for="'+id('ln')+'">Last name</label><input type="text" id="'+id('ln')+'" autocomplete="'+(me?'family-name':'off')+'" maxlength="80"></div></div>'+
-      '<label for="'+id('ph')+'">Phone'+(me?'':' <small>(optional)</small>')+'</label><input type="tel" id="'+id('ph')+'" class="ph" autocomplete="'+(me?'tel':'off')+'" inputmode="tel" maxlength="20" placeholder="(817) 555-1234">'+
-      '<label for="'+id('em')+'">Email'+(me?'':' <small>(optional)</small>')+'</label><input type="email" id="'+id('em')+'" autocomplete="'+(me?'email':'off')+'" inputmode="email" maxlength="200">'+
+      '<div class="contact"><label for="'+id('ph')+'">Phone'+(me?'':' <small>(optional)</small>')+'</label><input type="tel" id="'+id('ph')+'" class="ph" autocomplete="'+(me?'tel':'off')+'" inputmode="tel" maxlength="20" placeholder="(817) 555-1234">'+
+      '<label for="'+id('em')+'">Email'+(me?'':' <small>(optional)</small>')+'</label><input type="email" id="'+id('em')+'" autocomplete="'+(me?'email':'off')+'" inputmode="email" maxlength="200"></div>'+(me?'':'<p class="kidnote hide">We will use your phone number and email for this child, so there is nothing to type.</p>')+
       '<label>Birthday <small>(optional)</small></label><div class="row3"><select id="'+id('bm')+'" aria-label="Birth month">'+mo+'</select><select id="'+id('bd')+'" aria-label="Birth day">'+dy+'</select></div>';
     return el;}
   $('me').appendChild(person(true));
-  $('add').onclick=function(){var p=person(false);$('hh').appendChild(p);p.querySelector('input').focus();};
-  $('hh').addEventListener('click',function(e){var b=e.target.closest('[data-rm]');if(!b)return;var p=b.closest('[data-p]');if(p)p.remove();});
+  var meLn=function(){var e=$('ln1');return e?e.value.trim():'';};
+  function cards(){return $('hh').querySelectorAll('[data-p]');}
+  function sync(){var c=cards().length+1;$('cn').textContent=c;$('cm').disabled=c<=1;$('cp').disabled=c>=12;$('add').classList.toggle('hide',c<2);
+    cards().forEach(function(p,i){var b=p.querySelector('.hd b');if(b)b.textContent='Person '+(i+2);});}
+  function addCard(focus){var p=person(false);p.setAttribute('data-auto','1');var l=p.querySelectorAll('input')[1];if(l)l.value=meLn();$('hh').appendChild(p);if(focus)p.querySelector('input').focus();}
+  function setCount(c){c=Math.max(1,Math.min(12,c));while(cards().length+1<c)addCard(false);while(cards().length+1>c)cards()[cards().length-1].remove();sync();}
+  $('cp').onclick=function(){var c=cards().length+2;addCard(false);sync();var l=cards()[cards().length-1];if(l)l.querySelector('input').focus({preventScroll:false});};
+  $('cm').onclick=function(){setCount(cards().length);};
+  $('add').onclick=function(){addCard(true);sync();};
+  $('hh').addEventListener('click',function(e){var r=e.target.closest('[data-rm]');if(r){var p=r.closest('[data-p]');if(p){p.remove();sync();}return;}
+    var a=e.target.closest('[data-age]');if(a){var q=a.closest('[data-p]'),kid=a.getAttribute('data-age')==='child';q.querySelectorAll('[data-age]').forEach(function(x){x.classList.toggle('on',x===a);x.setAttribute('aria-pressed',x===a);});q.setAttribute('data-kid',kid?'1':'');q.querySelector('.contact').classList.toggle('hide',kid);q.querySelector('.kidnote').classList.toggle('hide',!kid);}});
+  document.addEventListener('input',function(e){var t=e.target;if(t.id==='ln1'){cards().forEach(function(p){if(p.getAttribute('data-auto')==='1'){var l=p.querySelectorAll('input')[1];if(l)l.value=t.value;}});}
+    else if(t.closest&&t.closest('#hh')&&/^ln/.test(t.id)){var q=t.closest('[data-p]');if(q)q.setAttribute('data-auto','');}});
   document.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){conn=b.getAttribute('data-c');document.querySelectorAll('.seg button').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});};});
   document.addEventListener('input',function(e){var t=e.target;if(!t.classList||!t.classList.contains('ph'))return;var d=t.value.replace(/\D/g,'');if(d.length===11&&d[0]==='1')d=d.slice(1);if(d.length>10)return;
     t.value=d.length>6?'('+d.slice(0,3)+') '+d.slice(3,6)+'-'+d.slice(6):d.length>3?'('+d.slice(0,3)+') '+d.slice(3):d;});
@@ -113,7 +129,7 @@ footer{text-align:center;font-size:14px;color:var(--muted);margin-top:22px}foote
     if(m&&d){var mm=('0'+m).slice(-2),dd=('0'+d).slice(-2);b=mm+'-'+dd;}
     return {first_name:g('fn'),last_name:g('ln'),phone:g('ph'),email:g('em'),birthday:b};}
   $('f').addEventListener('submit',function(e){e.preventDefault();var err=$('err');err.textContent='';
-    var people=[read($('me').firstElementChild)];document.querySelectorAll('#hh [data-p]').forEach(function(p){var r=read(p);if(r.first_name||r.last_name)people.push(r);});
+    var people=[read($('me').firstElementChild)];var me0=people[0];document.querySelectorAll('#hh [data-p]').forEach(function(p){var r=read(p);if(p.getAttribute('data-kid')){r.phone=me0.phone;r.email=me0.email;}if(r.first_name||r.last_name)people.push(r);});
     var me=people[0];
     if(!me.first_name||!me.last_name){err.textContent='Please add your first and last name.';return;}
     if(!me.phone&&!me.email){err.textContent='Please add your phone number or email so we can reach you.';return;}
