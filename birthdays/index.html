@@ -2,42 +2,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Birthdays this month | Shekinah SDA Church</title><meta name="description" content="Celebrate this month's birthdays in the Shekinah Haitian SDA Church family."><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DBRNW7DHZH"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());var shkIn=false;try{shkIn=localStorage.getItem("shk_internal")==="1"}catch(e){}gtag("config","G-DBRNW7DHZH",shkIn?{traffic_type:"internal"}:{});</script>
 <style>
-:root{--navy:#13294B;--cream:#FAF6EE;--gold:#E2B85C;--line:#EDE5D3;--ink:#3D4554;--muted:#6B6F78}
+:root{--navy:#13294B;--navy2:#0E1F3A;--cream:#FAF6EE;--gold:#E2B85C;--gold2:#C9973A;--line:#EDE5D3;--ink:#3D4554;--muted:#6B6F78}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--navy) 0,var(--navy) 150px,var(--cream) 150px);color:var(--ink);font-family:'Mulish',system-ui,sans-serif;font-size:16px;line-height:1.5}
-header{display:flex;justify-content:center;padding:18px 20px 20px}header img{height:48px;width:auto;display:block}
-main{max-width:1120px;margin:0 auto;padding:0 16px 40px}
-.top{background:#fff;border-radius:20px;box-shadow:0 12px 32px rgba(19,41,75,.14);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-.kick{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);background:#F3E3BC;border-radius:40px;padding:4px 11px;margin-bottom:6px}
-h1{font-family:'Libre Baskerville',serif;color:var(--navy);font-size:clamp(22px,4vw,30px);line-height:1.2;margin:0}
-.top p{margin:0;color:var(--muted);font-size:15px}
+body{margin:0;min-height:100vh;background:var(--cream);color:var(--ink);font-family:'Mulish',system-ui,sans-serif;font-size:16px;line-height:1.5}
+.hero{position:relative;background:radial-gradient(ellipse at 50% 0,#1B3762 0,var(--navy) 55%,var(--navy2) 100%);height:170px;overflow:hidden}
+.hero .logo{position:relative;z-index:2;display:flex;justify-content:center;padding-top:24px}.hero img{height:56px;width:auto;display:block}
+.hero svg.deco{position:absolute;inset:0;width:100%;height:100%}
+.curve{display:block;width:100%;height:60px;margin-top:-60px;position:relative;z-index:1}
+main{max-width:1180px;margin:0 auto;padding:6px 18px 44px;text-align:center}
+.kick{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--navy);background:linear-gradient(90deg,#F3DFA9,#F7E7BE,#F3DFA9);border-radius:40px;padding:7px 18px;box-shadow:0 2px 8px rgba(201,151,58,.25)}
+.ttl{display:flex;align-items:center;justify-content:center;gap:22px;margin:16px 0 6px}
+.ttl:before,.ttl:after{content:'';flex:0 1 180px;height:2px;background:linear-gradient(90deg,transparent,var(--gold2),transparent)}
+h1{font-family:'Libre Baskerville',serif;color:var(--navy);font-size:clamp(30px,6vw,54px);line-height:1.1;margin:0;white-space:nowrap}
+.sub{margin:0 0 26px;color:var(--muted);font-size:clamp(16px,2.2vw,20px)}
 .count{font-weight:800;color:#8A6420}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.bc{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 4px 12px rgba(19,41,75,.06)}
-.day{flex:0 0 46px;height:46px;border-radius:12px;background:#FFF7E6;border:1.5px solid #F0DDB0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-.day b{font:800 18px Mulish,system-ui,sans-serif;color:var(--navy)}
-.day small{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#8A6420;margin-top:2px}
-.name{font-weight:800;color:var(--navy);font-size:16px;line-height:1.3}
-.when{font-size:13px;color:var(--muted)}
-.bc.today{border-color:var(--gold);background:#FFFBF2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px;text-align:center}
+.bc{position:relative;background:#fff;border-radius:18px;padding:18px 14px 20px;box-shadow:0 8px 22px rgba(19,41,75,.08);overflow:hidden;transition:transform .15s,box-shadow .15s}
+.bc:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(19,41,75,.13)}
+.bc .art{position:absolute;top:8px;right:8px;width:34px;height:34px;opacity:.9}
+.bc .conf{position:absolute;inset:0;pointer-events:none;opacity:.55}
+.day{position:relative;width:68px;height:62px;margin:0 auto 12px;border-radius:14px;background:#FFF7E6;border:1.5px solid #F0D9A4;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.day b{font:800 24px Mulish,system-ui,sans-serif;color:var(--navy)}
+.day small{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8A6420;margin-top:4px}
+.name{position:relative;font-weight:800;color:var(--navy);font-size:18px;line-height:1.3}
+.bc.today{box-shadow:0 0 0 2px var(--gold),0 10px 26px rgba(201,151,58,.25)}
 .bc.today .day{background:var(--gold);border-color:var(--gold)}
-.tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:var(--navy);border-radius:20px;padding:1px 8px;vertical-align:2px}
-.empty,.load{background:#fff;border-radius:16px;padding:28px;text-align:center;color:var(--muted)}
-.foot{text-align:center;margin-top:20px;font-size:15px;color:var(--muted)}
-.foot a{color:var(--navy);font-weight:800}
-@media (max-width:480px){.top{padding:16px 18px}.grid{grid-template-columns:1fr;gap:10px}}
+.tag{display:inline-block;margin-top:8px;font-size:12px;font-weight:800;color:#fff;background:var(--navy);border-radius:20px;padding:2px 10px}
+.empty,.load{background:#fff;border-radius:18px;padding:30px;text-align:center;color:var(--muted)}
+.foot{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:30px;font-size:17px;color:var(--muted)}
+.btn{display:inline-block;background:var(--navy);color:#fff;font-weight:800;text-decoration:none;border-radius:40px;padding:10px 24px;box-shadow:0 0 0 2px #E8CB86}
+.btn:hover{background:#1B3762}
+@media (max-width:560px){.hero{height:140px}.hero img{height:48px}.ttl{gap:10px}.ttl:before,.ttl:after{flex-basis:30px}.grid{grid-template-columns:repeat(2,1fr);gap:10px}.bc{padding:14px 8px 16px}.name{font-size:16px}.day{width:58px;height:54px}.day b{font-size:20px}}
+@media (max-width:340px){.grid{grid-template-columns:1fr}}
 </style></head><body>
-<header><a href="/"><img src="/assets/logo-dark.png?v=4" alt="Shekinah Haitian Seventh-day Adventist Church" width="191" height="52"></a></header>
+<div class="hero">
+<svg class="deco" viewBox="0 0 1200 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<g stroke="#E2B85C" stroke-width="1.2" opacity=".55" fill="none">
+<path d="M20 165 L150 20"/><path d="M10 150 L190 60"/><path d="M30 168 L110 5"/><path d="M0 125 L200 100"/>
+<path d="M1180 165 L1050 20"/><path d="M1190 150 L1010 60"/><path d="M1170 168 L1090 5"/><path d="M1200 125 L1000 100"/></g>
+<g fill="#F7E2A8"><path d="M240 62l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M272 92l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+<path d="M962 62l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/><path d="M930 92l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+<g transform="translate(320 40)"><ellipse cx="0" cy="0" rx="15" ry="19" fill="#E2B85C"/><path d="M0 19 l-3 5h6z" fill="#E2B85C"/><path d="M0 24 q6 14 -2 30" stroke="#E2B85C" fill="none" stroke-width="1.2"/><ellipse cx="-5" cy="-6" rx="4" ry="6" fill="#fff" opacity=".35"/></g>
+<g transform="translate(352 58)"><ellipse cx="0" cy="0" rx="12" ry="15" fill="#C94B5B"/><path d="M0 15 l-3 4h6z" fill="#C94B5B"/><path d="M0 19 q-6 12 2 26" stroke="#E2B85C" fill="none" stroke-width="1.2"/><ellipse cx="-4" cy="-5" rx="3" ry="5" fill="#fff" opacity=".35"/></g>
+<g transform="translate(880 40)"><ellipse cx="0" cy="0" rx="15" ry="19" fill="#4E8FD8"/><path d="M0 19 l-3 5h6z" fill="#4E8FD8"/><path d="M0 24 q-6 14 2 30" stroke="#E2B85C" fill="none" stroke-width="1.2"/><ellipse cx="-5" cy="-6" rx="4" ry="6" fill="#fff" opacity=".35"/></g>
+<g transform="translate(848 58)"><ellipse cx="0" cy="0" rx="12" ry="15" fill="#E2B85C"/><path d="M0 15 l-3 4h6z" fill="#E2B85C"/><path d="M0 19 q6 12 -2 26" stroke="#E2B85C" fill="none" stroke-width="1.2"/><ellipse cx="-4" cy="-5" rx="3" ry="5" fill="#fff" opacity=".35"/></g>
+</svg>
+<div class="logo"><a href="/"><img src="/assets/logo-dark.png?v=4" alt="Shekinah Haitian Seventh-day Adventist Church" width="206" height="56"></a></div>
+</div>
+<svg class="curve" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 L0 34 Q600 -14 1200 34 L1200 60 Z" fill="#FAF6EE"/><path d="M0 34 Q600 -14 1200 34" fill="none" stroke="#D9AE57" stroke-width="2.5"/></svg>
 <main>
-<div class="top"><div><span class="kick">Bòn fèt · Happy birthday</span><h1 id="t">Birthdays this month</h1></div><p id="sub">Let's celebrate our church family.</p></div>
+<span class="kick">Bòn fèt · Happy birthday</span>
+<div class="ttl"><h1 id="t">Birthdays</h1></div>
+<p class="sub" id="sub">Let's celebrate our church family.</p>
 <div id="list" class="load">Loading birthdays…</div>
-<p class="foot">Is your birthday missing or wrong? <a href="/update/">Update your information</a></p>
+<p class="foot">Is your birthday missing or wrong? <a class="btn" href="/update/">Update your information</a></p>
 </main>
 <script>
 (function(){
   var API='https://br-old-sea-b51wuht3-api.compute.c-7.us-east-2.aws.neon.tech/birthdays';
   var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  var SHORT=['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+  var ABBR=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var ART=[
+   '<svg class="art" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="20" width="26" height="14" rx="3" fill="#F3DFA9"/><rect x="7" y="20" width="26" height="5" rx="2" fill="#E2B85C"/><rect x="11" y="12" width="3" height="8" rx="1" fill="#4E8FD8"/><rect x="18.5" y="11" width="3" height="9" rx="1" fill="#C94B5B"/><rect x="26" y="12" width="3" height="8" rx="1" fill="#4E8FD8"/><path d="M12.5 8q2 2 0 4q-2-2 0-4zM20 7q2 2 0 4q-2-2 0-4zM27.5 8q2 2 0 4q-2-2 0-4z" fill="#F0A13A"/></svg>',
+   '<svg class="art" viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="15" cy="15" rx="8" ry="10" fill="#E2B85C"/><ellipse cx="26" cy="18" rx="7" ry="9" fill="#C94B5B"/><path d="M15 25q2 6-1 12M26 27q-2 5 1 10" stroke="#B8923F" fill="none" stroke-width="1.2"/><ellipse cx="12.5" cy="11" rx="2" ry="3" fill="#fff" opacity=".45"/></svg>',
+   '<svg class="art" viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="17" width="24" height="17" rx="2" fill="#4E8FD8"/><rect x="18" y="17" width="4" height="17" fill="#E2B85C"/><rect x="6" y="13" width="28" height="6" rx="2" fill="#5E9CE0"/><rect x="18" y="13" width="4" height="6" fill="#E2B85C"/><path d="M20 13q-8-9-10-3q0 3 10 3zM20 13q8-9 10-3q0 3-10 3z" fill="#E2B85C"/></svg>'];
+  var CONF='<svg class="conf" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><g><rect x="18" y="16" width="5" height="2.5" rx="1" fill="#E2B85C" transform="rotate(25 20 17)"/><circle cx="40" cy="30" r="1.8" fill="#C94B5B"/><rect x="160" y="110" width="5" height="2.5" rx="1" fill="#4E8FD8" transform="rotate(-30 162 111)"/><circle cx="182" cy="92" r="1.8" fill="#E2B85C"/><rect x="22" y="112" width="5" height="2.5" rx="1" fill="#C94B5B" transform="rotate(40 24 113)"/><circle cx="12" cy="70" r="1.6" fill="#4E8FD8"/></g></svg>';
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function chicagoDay(){try{return Number(new Date().toLocaleString('en-US',{timeZone:'America/Chicago',day:'numeric'}));}catch(e){return new Date().getDate();}}
   var box=document.getElementById('list');
@@ -48,8 +77,8 @@ h1{font-family:'Libre Baskerville',serif;color:var(--navy);font-size:clamp(22px,
     document.getElementById('sub').innerHTML=p.length?'<span class="count">'+p.length+(p.length===1?' birthday':' birthdays')+'</span> in our church family this month. Let\'s celebrate them.':'Let\'s celebrate our church family.';
     if(!p.length){box.className='empty';box.textContent='No birthdays on our list for '+name+' yet.';return;}
     box.className='';
-    box.innerHTML='<div class="grid">'+p.map(function(x){var t=x.day===today;
-      return '<div class="bc'+(t?' today':'')+'"><div class="day"><b>'+x.day+'</b><small>'+esc(SHORT[m]||'')+'</small></div><div><div class="name">'+esc(String(x.name).replace(/\s+/g,' '))+(t?'<span class="tag">Today</span>':'')+'</div><div class="when">'+esc(name)+' '+x.day+'</div></div></div>';}).join('')+'</div>';
+    box.innerHTML='<div class="grid">'+p.map(function(x,i){var t=x.day===today;
+      return '<div class="bc'+(t?' today':'')+'">'+CONF+ART[i%ART.length]+'<div class="day"><b>'+(x.day<10?'0':'')+x.day+'</b><small>'+esc(ABBR[m]||'')+'</small></div><div class="name">'+esc(String(x.name).replace(/\s+/g,' '))+'</div>'+(t?'<span class="tag">Today</span>':'')+'</div>';}).join('')+'</div>';
   }).catch(function(){box.className='empty';box.textContent='Sorry, the birthday list could not load. Please try again later.';});
 })();
 </script>
