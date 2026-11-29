@@ -559,17 +559,24 @@ async function memberList(me, b) {
     where.push(w + ')');
   }
   if (M_STATUSES.includes(b.status)) { params.push(b.status); where.push(`status = $${params.length}`); }
-  if (M_FILTERS[b.filter]) where.push(M_FILTERS[b.filter]);
+  // Birthdays show one calendar month at a time, this month unless the team picks another (Jimmy, Nov 28, 2026)
+  const curM = (await one(`SELECT extract(month FROM ${M_TODAY})::int AS m`)).m;
+  const bm = Math.min(12, Math.max(1, parseInt(b.bmonth, 10) || curM));
+  const BM = `(birthday IS NOT NULL AND extract(month FROM birthday)::int = ${bm})`;
+  const F = { ...M_FILTERS, bday: BM };
+  if (F[b.filter]) where.push(F[b.filter]);
   const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const order = M_SORTS[b.sort] || M_SORTS.name;
   const [list, tot, counts, bdays] = await Promise.all([
     rows(`SELECT ${M_COLS}, ${M_NEXTB} AS bday_in FROM members ${W} ORDER BY ${order} LIMIT ${per} OFFSET ${(page - 1) * per}`, params),
     one(`SELECT count(*)::int AS n FROM members ${W}`, params),
-    one(`SELECT count(*)::int AS "all", ${Object.entries(M_FILTERS).map(([k, f]) => `count(*) FILTER (WHERE ${f})::int AS ${k}`).join(', ')},
+    one(`SELECT count(*)::int AS "all", ${Object.entries(F).map(([k, f]) => `count(*) FILTER (WHERE ${f})::int AS ${k}`).join(', ')},
       coalesce((SELECT json_object_agg(status, n) FROM (SELECT status, count(*)::int AS n FROM members GROUP BY status) s), '{}'::json) AS by_status FROM members`),
-    b.page > 1 ? [] : rows(`SELECT id, first_name, last_name, phone, to_char(birthday, 'YYYY-MM-DD') AS birthday, ${M_NEXTB} AS bday_in FROM members WHERE ${M_FILTERS.bday} ORDER BY ${M_NEXTB}, lower(last_name) LIMIT 40`),
+    b.page > 1 ? [] : rows(`SELECT id, first_name, last_name, phone, to_char(birthday, 'YYYY-MM-DD') AS birthday, extract(day FROM birthday)::int AS bday_day,
+      ((birthday + make_interval(years => extract(year FROM ${M_TODAY})::int - extract(year FROM birthday)::int))::date - ${M_TODAY}) AS bday_in
+      FROM members WHERE ${BM} ORDER BY extract(day FROM birthday), lower(last_name), lower(first_name) LIMIT 200`),
   ]);
-  return { members: list, total: tot ? tot.n : 0, page, per, counts, birthdays: bdays, statuses: M_STATUSES, role: me.role,
+  return { members: list, total: tot ? tot.n : 0, page, per, counts, birthdays: bdays, bmonth: bm, bmonth_now: curM, statuses: M_STATUSES, role: me.role,
     can_edit: me.perms.members_edit, can_delete: me.perms.members_delete };
 }
 // Import check: which people on a list are already in Members (same email, phone or full name).

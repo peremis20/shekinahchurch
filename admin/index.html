@@ -863,6 +863,9 @@ body:has(#pjmodal:not(.hide)) #side,body:has(#pjbmodal:not(.hide)) #side,body:ha
 @media (max-width:900px){.mtop{grid-template-columns:minmax(0,1fr)}}
 .mtop h3{display:flex;align-items:center;gap:10px;margin:0 0 12px}.mtop h3 .i{width:22px;height:22px;color:#8A6420}
 .mt-sub{margin-left:auto;font-family:Mulish,system-ui,sans-serif;font-size:12.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#8A6420;background:#FCEFC7;padding:4px 11px;border-radius:20px}
+.mt-nav{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-family:Mulish,system-ui,sans-serif}.mt-nav b{min-width:96px;text-align:center;font-size:14px;font-weight:800;color:#8A6420;background:#FCEFC7;padding:5px 12px;border-radius:20px}
+.mt-nav button{width:30px;height:30px;border-radius:50%;border:1px solid #E4E0D4;background:#fff;color:#0B2152;display:inline-grid;place-items:center;cursor:pointer;padding:0}.mt-nav button:hover{background:#EEF3FD;border-color:#C9D6F2}
+.mt-cnt{font-size:13px;color:var(--muted);margin:-4px 0 10px;font-weight:700}.mt-past{opacity:.55}.mt-when.past{background:#F1F1EE;color:#6B7280}
 .mt-l>div{cursor:default;align-items:center}.mt-l .x small a{color:#1D5FE0;font-weight:700;text-decoration:none}.mt-l .x small a:hover{text-decoration:underline}
 .mt-when{font-size:13px;font-weight:800;color:#55607A;background:#F2F5FA;padding:5px 11px;border-radius:20px;white-space:nowrap}.mt-when.now{background:#0B2152;color:#fff}
 .mt-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media (max-width:520px){.mt-g{grid-template-columns:minmax(0,1fr)}}
@@ -1850,7 +1853,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
         K=[['','group',act.length,'People on the list'],['','userplus',subs.filter(function(x){return (new Date()-pdate(x.created_at))/86400000<=30;}).length,'Joined in last 30 days'],['','bell',L.filter(function(i){return i.status==='new';}).length,'New sign ups to welcome'],['','mail',(window.__bc||0),'Emails sent'],['','down',subs.filter(function(x){return x.unsubscribed;}).length,'Unsubscribed']];}
       else K=[['all','group',L.length,'Email sign ups'],['new','bell',st('new'),'New sign ups'],['recent','userplus',L.filter(function(i){return tabMatch(i,'recent');}).length,'Joined in last 30 days'],['closed','plus',all.filter(function(i){return tabMatch(i,'closed');}).length,'Welcomed or closed'],['in_progress','clock',st('in_progress'),'In progress']];}
     if(T==='mem'){var cnt=function(k){return nf(mCounts[k.slice(2)]||0);};
-      K=[['m:all','group',cnt('m:all'),'All contacts'],['m:mem','userplus',cnt('m:mem'),'Members'],['m:vis','pin',cnt('m:vis'),'Visitors'],['m:don','contacts',cnt('m:don'),'Donors'],['m:bday','cal',cnt('m:bday'),'Birthdays']];}
+      K=[['m:all','group',cnt('m:all'),'All contacts'],['m:mem','userplus',cnt('m:mem'),'Members'],['m:vis','pin',cnt('m:vis'),'Visitors'],['m:don','contacts',cnt('m:don'),'Donors'],['m:bday','cal',cnt('m:bday'),MONTHS[(window.__bm||new Date().getMonth()+1)-1]+' birthdays']];}
     if(T==='team'){var tl=(window.__team&&window.__team.admins)||[],rc=function(rs){return tl.filter(function(a){return rs.indexOf(a.title||a.role)>=0;}).length;};
       K=[['x','team',tl.length,'People on the team'],['x','gear',rc(['admin']),'Admins'],['x','contacts',rc(['pastor','elder','clerk','staff','editor']),'Pastors, elders and staff'],['x','userplus',rc(['leader','volunteer']),'Leaders and volunteers'],['x','pray',tl.filter(function(a){return a.can_see_private;}).length,'Can see private prayer'],['x','clock',tl.filter(function(a){return !a.last_login;}).length,'Not signed in yet']];}
     $('tkpis').classList.toggle('many',K.length>5);
@@ -2256,11 +2259,11 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
   function fmtBday(d){if(!d)return '';var p=String(d).slice(0,10).split('-');return p.length<3?'':MONTHS[+p[1]-1]+' '+(+p[2]);} // birthdays show month and day only (Jimmy, Nov 23, 2026)
   function nextBday(d){if(!d)return null;var p=String(d).slice(0,10).split('-'),now=new Date(),t=new Date(now.getFullYear(),now.getMonth(),now.getDate());var n=new Date(now.getFullYear(),+p[1]-1,+p[2]);if(n<t)n.setFullYear(n.getFullYear()+1);return Math.round((n-t)/86400000);}
-  var mTotal=0,mPage=1,mPer=100,mSeq=0,mCounts={},mOpen=null,mTimer=null;
+  var mTotal=0,mPage=1,mPer=100,mSeq=0,mCounts={},mOpen=null,mTimer=null,bMonth=0;
   function loadMembers(keep){if(!keep)mOpen=null;var my=++mSeq;if(!members.length)$('mlist').innerHTML='<div class="empty">Loading...</div>';
-    var body={q:$('mq').value.trim(),status:$('mst').value,filter:memK?memK.slice(2):'',sort:$('msort').value,page:mPage,per:mPer};
+    var body={q:$('mq').value.trim(),status:$('mst').value,filter:memK?memK.slice(2):'',sort:$('msort').value,page:mPage,per:mPer,bmonth:bMonth||undefined};
     return mapi('/members/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(j){if(my!==mSeq)return;
-      members=j.members||[];mTotal=j.total||0;if(!keep||j.page===1){setTimeout(loadHH,0);setTimeout(loadUpd,0);}mCounts=j.counts||{};mRole=j.role||'';if(j.page===1)window.__mbdays=j.birthdays||[];
+      members=j.members||[];mTotal=j.total||0;if(!keep||j.page===1){setTimeout(loadHH,0);setTimeout(loadUpd,0);}mCounts=j.counts||{};mRole=j.role||'';if(j.page===1){window.__mbdays=j.birthdays||[];window.__bm=j.bmonth;window.__bmNow=j.bmonth_now;}
       if(j.statuses&&$('mst').options.length<2){mStatuses=j.statuses;$('mst').innerHTML='<option value="">All statuses</option>'+mStatuses.map(function(s){return '<option>'+esc(s)+'</option>';}).join('');}
       if(!members.length&&mPage>1&&mTotal){mPage=Math.max(1,Math.ceil(mTotal/mPer));return loadMembers(keep);}
       renderMembers();})
@@ -2271,8 +2274,12 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function renderMembers(){setTimeout(renderTK,0);var P=(window.shkPhone||String);
     var up=window.__mbdays||[];
     var tint=function(d){return d===0?'background:#FCEFC7;color:#8A6420':d<=7?'background:#EEF3FD;color:#0B2152':'';};
-    $('mbday').innerHTML='<h3>'+I('cake')+'Birthdays<span class="mt-sub">Next 30 days</span></h3>'+(up.length?'<div class="tl mt-l">'+up.map(function(m){var p=String(m.birthday||'').slice(5).split('-'),tel=m.phone?String(m.phone).replace(/[^0-9+]/g,''):'';
-      return '<div><span class="d" style="'+tint(m.bday_in)+'">'+(p.length>1?MONTHS[+p[0]-1].slice(0,3):'')+'<b>'+(+p[1]||'')+'</b></span><div class="x"><b>'+esc(m.first_name+' '+m.last_name)+'</b><small>'+(tel?'<a href="tel:'+esc(tel)+'">'+esc(P(m.phone))+'</a>':'No phone on file')+'</small></div><span class="mt-when'+(m.bday_in===0?' now':'')+'">'+(m.bday_in===0?'Today':inDays(m.bday_in).replace(/^in /,'In '))+'</span></div>';}).join('')+'</div>':'<p class="meta" style="margin:0">No birthdays in the next 30 days.</p>');
+    var bm=window.__bm||new Date().getMonth()+1,isNow=bm===(window.__bmNow||bm),mn=MONTHS[bm-1];
+    var chev=function(d){return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="'+(d<0?'M15 6l-6 6 6 6':'M9 6l6 6-6 6')+'"/></svg>';};
+    var nav='<span class="mt-nav"><button type="button" data-bm="-1" aria-label="Previous month">'+chev(-1)+'</button><b>'+mn+'</b><button type="button" data-bm="1" aria-label="Next month">'+chev(1)+'</button></span>';
+    var pill=function(m){if(!isNow)return '';var d=m.bday_in;return d===0?'<span class="mt-when now">Today</span>':d>0?'<span class="mt-when">'+(d===1?'Tomorrow':'In '+d+' days')+'</span>':'<span class="mt-when past">Passed</span>';};
+    $('mbday').innerHTML='<h3>'+I('cake')+'Birthdays'+nav+'</h3>'+(up.length?'<div class="mt-cnt">'+up.length+(up.length===1?' birthday':' birthdays')+' in '+mn+'</div><div class="tl mt-l">'+up.map(function(m){var tel=m.phone?String(m.phone).replace(/[^0-9+]/g,''):'',past=isNow&&m.bday_in<0;
+      return '<div'+(past?' class="mt-past"':'')+'><span class="d" style="'+(isNow&&m.bday_in===0?'background:#FCEFC7;color:#8A6420':isNow&&m.bday_in>0&&m.bday_in<=7?'background:#EEF3FD;color:#0B2152':'')+'">'+mn.slice(0,3)+'<b>'+(m.bday_day||'')+'</b></span><div class="x"><b>'+esc(m.first_name+' '+m.last_name)+'</b><small>'+(tel?'<a href="tel:'+esc(tel)+'">'+esc(P(m.phone))+'</a>':'No phone on file')+'</small></div>'+pill(m)+'</div>';}).join('')+'</div>':'<p class="meta" style="margin:0">No birthdays in '+mn+'.</p>');
     var gc=mCounts||{},tot=gc.all||0,gaps=[['nophone','phone','No phone number'],['noemail','mail','No email'],['nobday','cake','No birthday'],['noaddr','pin','No home address']];
     $('mgap').innerHTML='<h3>'+I('idcard')+'Missing details<span class="mt-sub">'+nf(tot)+' people</span></h3><div class="mt-g">'+gaps.map(function(g){var n=gc[g[0]]||0,on=memK==='m:'+g[0];
       return '<button type="button" class="mt-gi'+(on?' on':'')+'" data-gap="'+g[0]+'" title="Show who is missing this"><span class="mt-ic">'+I(g[1])+'</span><span class="mt-t"><b>'+nf(n)+'</b>'+g[2]+'</span></button>';}).join('')+'</div>'+
@@ -2379,6 +2386,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     x.font='700 38px Mulish, Arial, sans-serif';x.fillStyle='#5D6A80';x.fillText('About one minute. No account needed.',W/2,425);
     var n=q.getModuleCount(),cell=Math.floor(800/n),qs=cell*n,ox=(W-qs)/2,oy=480;x.fillStyle='#000';for(var r=0;r<n;r++)for(var cc=0;cc<n;cc++)if(q.isDark(r,cc))x.fillRect(ox+cc*cell,oy+r*cell,cell,cell);
     x.fillStyle='#13294B';x.font='800 60px Mulish, Arial, sans-serif';x.fillText('Scan to update',W/2,oy+qs+95);x.font='600 34px Mulish, Arial, sans-serif';x.fillStyle='#5D6A80';x.fillText(url.replace(/^https?:\/\//,''),W/2,oy+qs+150);return c;}
+  $('mbday').addEventListener('click',function(e){var b=e.target.closest('[data-bm]');if(!b)return;var cur=window.__bm||new Date().getMonth()+1;bMonth=((cur-1+(+b.getAttribute('data-bm'))+12)%12)+1;mPage=1;loadMembers();});
   $('mgap').addEventListener('click',function(e){var b=e.target.closest('[data-gap]');if(!b)return;var k=b.getAttribute('data-gap');if(k==='share'){$('mshare').click();return;}
     memK=memK==='m:'+k?'':'m:'+k;$('mst').value='';mPage=1;loadMembers();});
   $('mshare').addEventListener('click',function(){var go=function(){var c=updCanvas();if(!c){toast('QR maker did not load. Refresh the page.');return;}var url=location.origin+'/update/';
