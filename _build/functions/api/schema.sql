@@ -76,3 +76,9 @@ ALTER TABLE rsvps ADD COLUMN IF NOT EXISTS coming boolean NOT NULL DEFAULT true;
 CREATE TABLE IF NOT EXISTS member_updates (id serial PRIMARY KEY, data jsonb NOT NULL, status text NOT NULL DEFAULT 'new',
   created_at timestamptz NOT NULL DEFAULT now(), reviewed_by text, reviewed_at timestamptz, result jsonb);
 CREATE INDEX IF NOT EXISTS member_updates_new_idx ON member_updates (created_at) WHERE status = 'new';
+
+-- Church programs: two months ahead and board approval (Nov 29, 2026)
+ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS is_program boolean NOT NULL DEFAULT false;
+ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS approval text NOT NULL DEFAULT '';   -- '', Waiting, Approved, Not approved
+ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS approval_by text;
+ALTER TABLE cal_events ADD COLUMN IF NOT EXISTS approval_on date;

@@ -812,7 +812,14 @@ async function memberDelete(me, b) {
 const CAL_KINDS = ['Worship', 'Youth', 'Outreach', 'Meeting', 'Fellowship', 'Health', 'Project', 'Other'];
 const CAL_COLORS = ['blue', 'navy', 'purple', 'pink', 'red', 'orange', 'gold', 'green', 'teal', 'brown', 'gray'];
 const EV_PUB = "id, title, to_char(starts_on, 'YYYY-MM-DD') AS starts_on, to_char(ends_on, 'YYYY-MM-DD') AS ends_on, start_time, end_time, location, details, category, color";
-const EV_COLS = EV_PUB + ", is_public, created_by, updated_by, updated_at, repeat, to_char(repeat_until, 'YYYY-MM-DD') AS repeat_until, invitees, remind";
+const EV_COLS = EV_PUB + ", is_public, created_by, updated_by, updated_at, repeat, to_char(repeat_until, 'YYYY-MM-DD') AS repeat_until, invitees, remind, is_program, approval, approval_by, to_char(approval_on, 'YYYY-MM-DD') AS approval_on";
+// Church programs (Jimmy, Nov 29, 2026): planned at least two months ahead so there is time to prepare, and approved by the board
+// (people who can manage the team) before they show on the website. Moving a program to an earlier date follows the same rule.
+const PG_APPROVAL = ['Waiting', 'Approved', 'Not approved'];
+const PG_LEAD = "((now() AT TIME ZONE 'America/Chicago')::date + interval '2 months')::date";
+const canApprove = (me) => !!me.perms.team_manage;
+const longDay = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const satOnOrAfter = (d) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + ((6 - x.getUTCDay() + 7) % 7)); return x.toISOString().slice(0, 10); };
 const REPEATS = ['none', 'weekly', 'monthly', 'yearly'];
 const REMIND_MIN = [30, 15, 5, 1]; // Jimmy, Nov 22, 2026: reminder emails 30, 15, 5 and 1 minute before, to everyone in the meeting
 const TZ = 'America/Chicago';
@@ -974,7 +981,7 @@ const dayOf = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(Date
 const timeOf = (v) => { const m = /^([01]?\d|2[0-3]):([0-5]\d)(:\d\d)?$/.exec(String(v || '').trim()); return m ? m[1].padStart(2, '0') + ':' + m[2] : null; };
 // Public: events marked "Show on the website", from today on, for the /events/ page.
 async function publicEvents() {
-  const list = await rows(`SELECT ${EV_PUB}, repeat, to_char(repeat_until, 'YYYY-MM-DD') AS repeat_until FROM cal_events WHERE is_public AND (coalesce(ends_on, starts_on) >= (now() AT TIME ZONE 'America/Chicago')::date - 1 OR repeat <> 'none')
+  const list = await rows(`SELECT ${EV_PUB}, repeat, to_char(repeat_until, 'YYYY-MM-DD') AS repeat_until FROM cal_events WHERE is_public AND (NOT is_program OR approval = 'Approved') AND (coalesce(ends_on, starts_on) >= (now() AT TIME ZONE 'America/Chicago')::date - 1 OR repeat <> 'none')
     AND starts_on <= (now() AT TIME ZONE 'America/Chicago')::date + 400 ORDER BY starts_on, start_time NULLS FIRST, id LIMIT 300`);
   const from = addDaysStr(new Date().toISOString().slice(0, 10), -1), to = addDaysStr(from, 180), out = [];
   for (const e of list) {
@@ -990,7 +997,8 @@ async function calendar(me) {
   return {
     events: await rows(`SELECT ${EV_COLS} FROM cal_events WHERE coalesce(ends_on, starts_on) >= current_date - 400 OR repeat <> 'none' ORDER BY starts_on, start_time NULLS FIRST, id`),
     tasks: await rows(`SELECT ${TK_COLS} FROM cal_tasks WHERE NOT done OR updated_at > now() - interval '30 days' ORDER BY done, due_on NULLS LAST, id`),
-    kinds: CAL_KINDS, can_edit: calEdit(me), team, me: me.email,
+    kinds: CAL_KINDS, can_edit: calEdit(me), can_approve: canApprove(me), team, me: me.email,
+    program_min: (await one(`SELECT to_char(${PG_LEAD}, 'YYYY-MM-DD') AS d`)).d,
   };
 }
 async function eventSave(me, b) {
@@ -1010,18 +1018,31 @@ async function eventSave(me, b) {
   const badInv = inv.find((x) => !EMAIL_RE.test(x)); need(!badInv, 400, '"' + badInv + '" is not a valid email address.');
   inv = [...new Set(inv)].slice(0, 50);
   const remind = 'remind' in e ? e.remind === true : old ? old.remind === true : false;
+  // Church program rules: two months ahead, then board approval.
+  const isProgram = 'is_program' in e ? e.is_program === true : old ? old.is_program === true : false;
+  need(!(old && old.is_program && !isProgram && !canApprove(me)), 403, 'Only the board can take an approved church program off the program list.');
+  let approval = old && old.is_program ? old.approval || 'Waiting' : 'Waiting', approvalBy = old ? old.approval_by : null, approvalOn = old ? old.approval_on : null;
+  if (isProgram && (!old || !old.is_program || start !== old.starts_on)) {
+    const min = (await one(`SELECT to_char(${PG_LEAD}, 'YYYY-MM-DD') AS d`)).d;
+    if (!old || !old.is_program || start < old.starts_on)
+      need(start >= min, 400, `Church programs need to be on the calendar at least two months ahead so there is time to prepare. The earliest Sabbath you can pick is ${longDay(satOnOrAfter(min))}.`);
+    if (old && old.is_program && start !== old.starts_on) { approval = 'Waiting'; approvalBy = null; approvalOn = null; } // a new date goes back to the board
+  }
+  if (!isProgram) { approval = ''; approvalBy = null; approvalOn = null; }
   const dup = await rows(`SELECT id FROM cal_events WHERE lower(regexp_replace(trim(title), '\\s+', ' ', 'g')) = lower(regexp_replace(trim($1), '\\s+', ' ', 'g'))
     AND starts_on = $2::date AND id <> $3 LIMIT 1`, [title, start, isEdit ? idOf(e.id) : -1]);
   need(!dup.length, 409, 'There is already an event called "' + title + '" on that day. Open that event to change it instead of adding it again.');
   let row;
   if (isEdit) {
     row = await wrote(`UPDATE cal_events SET title = $1, starts_on = $2::date, ends_on = $3::date, start_time = $4, end_time = $5, location = $6, details = $7, category = $8, updated_by = $9, is_public = $10::boolean, color = $11,
-      repeat = $13, repeat_until = $14::date, invitees = $15::jsonb, remind = $16::boolean, updated_at = now() WHERE id = $12 RETURNING *`, [...v, idOf(e.id), repeat, until, JSON.stringify(inv), remind], EV_COLS);
+      repeat = $13, repeat_until = $14::date, invitees = $15::jsonb, remind = $16::boolean, is_program = $17::boolean, approval = $18, approval_by = $19, approval_on = $20::date, updated_at = now() WHERE id = $12 RETURNING *`,
+      [...v, idOf(e.id), repeat, until, JSON.stringify(inv), remind, isProgram, approval, approvalBy, approvalOn], EV_COLS);
     need(row, 404, 'That event was not found.');
   } else {
-    row = await wrote(`INSERT INTO cal_events (title, starts_on, ends_on, start_time, end_time, location, details, category, created_by, updated_by, is_public, color, repeat, repeat_until, invitees, remind)
-      VALUES ($1, $2::date, $3::date, $4, $5, $6, $7, $8, $9, $9, $10::boolean, $11, $12, $13::date, $14::jsonb, $15::boolean) RETURNING *`, [...v, repeat, until, JSON.stringify(inv), remind], EV_COLS);
+    row = await wrote(`INSERT INTO cal_events (title, starts_on, ends_on, start_time, end_time, location, details, category, created_by, updated_by, is_public, color, repeat, repeat_until, invitees, remind, is_program, approval)
+      VALUES ($1, $2::date, $3::date, $4, $5, $6, $7, $8, $9, $9, $10::boolean, $11, $12, $13::date, $14::jsonb, $15::boolean, $16::boolean, $17) RETURNING *`, [...v, repeat, until, JSON.stringify(inv), remind, isProgram, approval], EV_COLS);
   }
+  if (isProgram && row.approval === 'Waiting' && (!old || old.approval !== 'Waiting')) await programAsk(row, me);
   const fresh = inv.filter((x) => x !== lower(me.email) && !(old ? inviteesOf(old).map(lower) : []).includes(x));
   if (fresh.length) await sendInvites(row, fresh, me);
   // People already invited hear about changes to the date, time, place or details.
@@ -1034,6 +1055,23 @@ async function eventSave(me, b) {
   if (old) await dropReminders([row.id]);
   if (row.remind) await planReminders(row.id);
   return { event: row, invited: fresh.length, updated };
+}
+// The board hears about each program waiting for approval.
+async function programAsk(e, me) {
+  const board = (await rows('SELECT email, role, title, perms FROM admins WHERE suspended_at IS NULL')).filter((a) => access(a).perms.team_manage && lower(a.email) !== lower(me.email));
+  const text = `A church program is waiting for board approval.\n\n${e.title}\n${longDay(e.starts_on)}${e.start_time ? ', ' + t12s(e.start_time) : ''}` + (e.location ? '\nWhere: ' + e.location : '') +
+    `\nAdded by: ${me.full_name || me.email}` + (e.details ? '\n\n' + e.details : '') + `\n\nApprove it or say no on the church calendar: ${SITE}/admin/`;
+  for (const a of board) await mail({ to: a.email, subject: 'Program waiting for approval: ' + e.title, tag: 'program-approval', text });
+}
+async function programApprove(me, b) {
+  need(canApprove(me), 403, 'Only the board can approve church programs.');
+  const a = PG_APPROVAL.includes(b.approval) ? b.approval : null;
+  need(a, 400, 'Please pick Approved, Not approved or Waiting.');
+  const old = await one('SELECT id, is_program FROM cal_events WHERE id = $1', [idOf(b.id)]);
+  need(old && old.is_program, 404, 'That program was not found.');
+  const row = await wrote(`UPDATE cal_events SET approval = $1, approval_by = CASE WHEN $1 = 'Waiting' THEN NULL ELSE $2 END,
+    approval_on = CASE WHEN $1 = 'Waiting' THEN NULL ELSE (now() AT TIME ZONE 'America/Chicago')::date END, updated_at = now() WHERE id = $3 RETURNING *`, [a, me.email, old.id], EV_COLS);
+  return { event: row };
 }
 // One click "Send invite again": everyone invited (or one person) gets the current invitation with the calendar file.
 async function eventResend(me, b) {
@@ -1303,7 +1341,7 @@ const ROUTES = {
   'POST /admin/update': update, 'POST /admin/assign': assign, 'POST /admin/reply': reply, 'POST /admin/create': create, 'POST /admin/edit': edit, 'POST /admin/delete': del, 'POST /admin/delete-many': delMany,
   'POST /admin/broadcast': broadcast, 'POST /admin/newsletters/save': newsQueueSave, 'POST /admin/newsletters/delete': newsQueueDelete, 'POST /admin/subscribers/edit': subEdit, 'POST /admin/content/save': contentSave,
   'POST /admin/admins/add': teamAdd, 'POST /admin/admins/update': teamUpdate, 'POST /admin/admins/remove': teamRemove, 'POST /admin/admins/name': teamName, 'POST /admin/admins/suspend': teamSuspend,
-  'POST /calendar/event': eventSave, 'POST /calendar/event/delete': eventDelete, 'POST /calendar/event/resend': eventResend, 'POST /calendar/task': taskSave, 'POST /calendar/task/done': taskDone, 'POST /calendar/task/delete': taskDelete,
+  'POST /calendar/event': eventSave, 'POST /calendar/event/approve': programApprove, 'POST /calendar/event/delete': eventDelete, 'POST /calendar/event/resend': eventResend, 'POST /calendar/task': taskSave, 'POST /calendar/task/done': taskDone, 'POST /calendar/task/delete': taskDelete,
   'POST /admin/reports/share/new': shareMake, 'POST /admin/reports/share/off': shareOff,
   'POST /members/updates': updatesList, 'POST /members/updates/approve': updatesApprove, 'POST /members/updates/dismiss': updatesDismiss,
   'POST /members/households': householdSuggest, 'POST /members/household': householdAnswer, 'POST /members/list': memberList, 'POST /members/find': memberFind, 'POST /members/save': memberSave, 'POST /members/delete': memberDelete, 'POST /members/merge': memberMerge, 'POST /members/read': memberRead, 'POST /members/import': memberImport,

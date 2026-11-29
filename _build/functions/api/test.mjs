@@ -404,6 +404,35 @@ r = await P('vol', '/members/import', { members: [{ first_name: 'X' }] }); ok(r.
 r = await call('POST', '/members/import', { token: O, body: { status: 'Visitor', members: [{ first_name: 'Marie', last_name: 'Joseph', phone: '817 555 0101', birthday: '1980-04-02' }, { first_name: '', last_name: 'Pierre' }, { last_name: '' }] } });
 ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' && r.j.members[0].birthday === '1980-04-02' && r.j.members[1].first_name === 'Pierre', 'import adds the list at once', r.j);
 
+// ---- church programs: two months ahead and board approval (Nov 29, 2026) ----
+{
+  const ch = (n) => { const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago' })); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const soon = ch(20), later = ch(75), later2 = ch(90);
+  await db.query('DELETE FROM admin_codes'); await db.query('DELETE FROM rate_events'); const ED = (await signIn('editor@x.org')).token; ok(!!ED, 'editor signs in for programs');
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { title: 'Youth day', starts_on: soon, category: 'Youth', is_program: true } } });
+  ok(r.status === 400 && /two months ahead/.test(r.j.error) && /Saturday/.test(r.j.error), 'program too soon is refused with a Sabbath', r.j);
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { title: 'Team training', starts_on: soon, category: 'Meeting', is_program: false } } });
+  ok(r.status === 200 && r.j.event.approval === '' && !r.j.event.is_program, 'a meeting is not a program', r.j);
+  const n0 = mails.length;
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { title: 'Youth day', starts_on: later, category: 'Youth', is_program: true, is_public: true } } });
+  const P = r.j.event; ok(r.status === 200 && P.is_program && P.approval === 'Waiting', 'program two months out waits for the board', r.j);
+  ok(mails.slice(n0).some((m) => m.tag === 'program-approval' && m.to === 'owner@x.org'), 'the board is emailed', mails.slice(n0).map((m) => m.to));
+  r = await call('GET', '/events'); ok(!r.j.events.some((e) => e.title === 'Youth day'), 'waiting program stays off the website');
+  r = await call('POST', '/calendar/event/approve', { token: ED, body: { id: P.id, approval: 'Approved' } }); ok(r.status === 403, 'only the board approves', r.status);
+  r = await call('POST', '/calendar/event/approve', { token: O, body: { id: P.id, approval: 'Approved' } }); ok(r.status === 200 && r.j.event.approval === 'Approved' && r.j.event.approval_by === 'owner@x.org', 'board approves', r.j);
+  r = await call('GET', '/events'); ok(r.j.events.some((e) => e.title === 'Youth day'), 'approved program shows on the website');
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { id: P.id, title: 'Youth day', starts_on: later, category: 'Youth', location: 'Main hall' } } });
+  ok(r.status === 200 && r.j.event.approval === 'Approved', 'small edits keep the approval', r.j);
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { id: P.id, title: 'Youth day', starts_on: soon, category: 'Youth' } } });
+  ok(r.status === 400, 'cannot move a program inside two months', r.j);
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { id: P.id, title: 'Youth day', starts_on: later2, category: 'Youth' } } });
+  ok(r.status === 200 && r.j.event.approval === 'Waiting', 'a new date goes back to the board', r.j);
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { id: P.id, title: 'Youth day', starts_on: later2, category: 'Youth', is_program: false } } });
+  ok(r.status === 403, 'only the board can take it off the program list', r.status);
+  r = await call('GET', '/calendar', { token: ED }); ok(r.j.program_min && r.j.can_approve === false, 'calendar sends the earliest program date', r.j.program_min);
+  await db.query("DELETE FROM cal_events WHERE title IN ('Youth day', 'Team training')");
+}
+
 // ---- meetings: repeat, invites, reminders ----
 {
   const fmt = (ms) => Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
