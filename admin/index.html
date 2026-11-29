@@ -1287,7 +1287,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     return api('/orders').then(function(j){OD.list=j.items||[];OD.can=!!j.can_edit;OD.admin=!!j.can_override;OD.min=j.program_min;OD.today=j.today;OD.review=j.review||0;OD.reader=j.reader||{};OD.defaults=j.defaults||{};
       if(OD.open&&!OD.list.some(function(i){return i.id===OD.open;}))OD.open=null;if(OD.open)return odOpen(OD.open);if(OD.view==='pay')return odPay();odRender();})
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
-  function odForm(i){var isNew=!i;i=i||{zelle:OD.defaults.zelle||'',cashapp:OD.defaults.cashapp||'',price_cents:''};
+  function odForm(i){var isNew=!i;i=i||{zelle:OD.defaults.zelle||'info@shekinahsda.org',cashapp:OD.defaults.cashapp||'',price_cents:''};
     return '<div class="rv-form" id="odform"><h3>'+(isNew?'New order':'Edit order')+'</h3><div class="rv-grid">'+
       '<label class="rv-f t">Name<input id="odt" maxlength="120" value="'+esc(i.title||'')+'" placeholder="Church T-shirt, fish fry plates, retreat"></label>'+
       '<label class="rv-f"><span>Price each <small>(0 if free)</small></span><input id="odp" inputmode="decimal" value="'+(i.price_cents===''?'':esc((i.price_cents/100).toFixed(2)))+'" placeholder="15.00"></label>'+
@@ -1297,7 +1297,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<label class="rv-f">Last day to order<input id="odd" type="date" value="'+esc(i.deadline||'')+'"'+(isNew?' min="'+esc(OD.today)+'"':'')+'></label>'+
       '<label class="rv-f"><span>Needed on <small>(earliest '+esc(rvDate(OD.min))+')</small></span><input id="odn" type="date" value="'+esc(i.needed_on||'')+'"></label>'+
       '<label class="rv-f"><span>Zelle <small>(email or phone)</small></span><input id="odz" maxlength="120" value="'+esc(i.zelle||'')+'" placeholder="info@shekinahsda.org"></label>'+
-      '<label class="rv-f"><span>Cash App <small>($cashtag)</small></span><input id="odc" maxlength="60" value="'+esc(i.cashapp||'')+'" placeholder="$ShekinahSDA"></label>'+
+      '<label class="rv-f"><span>Cash App <small>($cashtag)</small></span><input id="odc" maxlength="60" value="'+esc(i.cashapp||'')+'" placeholder="$cashtag"></label>'+
       '<label class="rv-f w"><span>Short description <small>(optional)</small></span><textarea id="odx" maxlength="1200" placeholder="What it is, what is included, where to pick up">'+esc(i.description||'')+'</textarea></label></div>'+
       '<div class="rv-acts" style="margin-top:12px"><label class="rv-chk" style="margin-right:8px"><input type="checkbox" id="oda"'+(i.ask_names?' checked':'')+'> Ask a question on each item:</label><input id="odnl" class="od-sel" style="width:220px;height:40px;margin-right:18px" maxlength="40" value="'+esc(i.name_label||'Name on it')+'" aria-label="Question" placeholder="Name on it">'+
       (isNew?'':'<label class="rv-chk" style="margin-right:18px"><input type="checkbox" id="odcl"'+(i.closed?' checked':'')+'> Stop taking orders</label>')+'</div>'+
