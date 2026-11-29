@@ -631,6 +631,17 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/orders/item/delete', { token: ED, body: { id: it.id } }); ok(r.status === 403, 'orders with payments: only admin deletes');
   await call('POST', '/orders/item', { token: ED, body: { ...base, id: it.id, deadline: day(50), needed_on: day(75), closed: true } });
   r = await call('POST', '/order', { body: { i: it.code, name: 'Late', email: 'late@x.org', lines: [{ size: 'M', qty: 1 }] } }); ok(r.status === 400 && /closed/.test(r.j.error), 'closed orders refuse new orders');
+  // any kind of order: named choices with their own prices, a renamed question, and a limit
+  r = await call('POST', '/orders/item', { token: ED, body: { title: 'Fish fry dinner', price: '12', sizes: 'Fish plate, Kids plate=6, Family pack = $40', choice_label: 'Meal', ask_names: true, name_label: 'Notes', stock: '5', deadline: day(50), needed_on: day(75), cashapp: '$ShekinahSDA' } });
+  const fd = r.j.item; ok(r.status === 200 && fd.choice_label === 'Meal' && fd.name_label === 'Notes' && fd.stock === 5 && fd.sizes === 'Fish plate, Kids plate=6, Family pack=40', 'flexible order saved', r.j);
+  r = await call('GET', '/order?i=' + fd.code); ok(r.j.item.left === 5 && r.j.item.choices[1].price_cents === 600 && r.j.item.choices[0].price_cents === null && r.j.item.choice_label === 'Meal', 'public page shows choices, prices and what is left', r.j);
+  r = await call('POST', '/order', { body: { i: fd.code, name: 'Rose D', email: 'rose@x.org', lines: [{ size: 'Fish plate', qty: 2 }, { size: 'Kids plate', label: 'No hot sauce', qty: 1 }, { size: 'Family pack', qty: 1 }] } });
+  ok(r.status === 200 && r.j.order.total_cents === 2 * 1200 + 600 + 4000 && r.j.order.code.startsWith('FF-'), 'each choice uses its own price', r.j);
+  r = await call('POST', '/order', { body: { i: fd.code, name: 'Too many', email: 'tm@x.org', lines: [{ size: 'Fish plate', qty: 2 }] } }); ok(r.status === 400 && /only 1 left/.test(r.j.error), 'limit stops overselling', r.j);
+  r = await call('POST', '/orders/item', { token: ED, body: { title: 'Free retreat sign up', price: '0', sizes: '', deadline: day(50), needed_on: day(75) } }); ok(r.status === 200, 'free sign ups need no payment info', r.j);
+  r = await call('POST', '/order', { body: { i: r.j.item.code, name: 'Free One', email: 'free@x.org', lines: [{ qty: 1 }] } }); ok(r.status === 200 && r.j.order.total_cents === 0 && mails.some((m) => m.to === 'free@x.org' && /signed up/.test(m.subject)), 'free sign up confirmed', r.j);
+  r = await call('POST', '/orders/item', { token: ED, body: { title: 'Mugs', price: '8', sizes: '', deadline: day(50), needed_on: day(75) } }); ok(r.status === 400 && /Zelle/.test(r.j.error), 'paid orders need Zelle or Cash App');
+  r = await call('POST', '/orders/item', { token: ED, body: { title: 'Mugs', price: '8', stock: 'lots', zelle: 'x', deadline: day(50), needed_on: day(75) } }); ok(r.status === 400 && /limit/.test(r.j.error), 'bad limit refused');
 }
 
 // ---- public birthdays page ----

@@ -1281,22 +1281,25 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function odUrl(i){return location.origin+'/order/?i='+i.code;}
   function odPost(p,o){return api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o||{})});}
   function odState(i){return i.closed?['c','Closed']:i.past?['p','Ordering ended']:['o','Open'];}
-  function odLines(o){return (o.lines||[]).map(function(l){return l.qty+' x '+(l.size||'One size')+(l.label?' ('+l.label+')':'');}).join(', ');}
+  function odLines(o){return (o.lines||[]).map(function(l){return l.qty+(l.size?' x '+l.size:'')+(l.label?' ('+l.label+')':'');}).join(', ');}
+  function odLeft(i){return i.stock?'<div><b>'+Math.max(0,i.stock-i.qty)+'</b><span>of '+i.stock+' left</span></div>':'';}
   function loadOrders(){var b=$('od');if(!OD.open&&OD.view==='list')b.innerHTML='<div class="rv-empty">Loading...</div>';
     return api('/orders').then(function(j){OD.list=j.items||[];OD.can=!!j.can_edit;OD.admin=!!j.can_override;OD.min=j.program_min;OD.today=j.today;OD.review=j.review||0;OD.reader=j.reader||{};OD.defaults=j.defaults||{};
       if(OD.open&&!OD.list.some(function(i){return i.id===OD.open;}))OD.open=null;if(OD.open)return odOpen(OD.open);if(OD.view==='pay')return odPay();odRender();})
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
   function odForm(i){var isNew=!i;i=i||{zelle:OD.defaults.zelle||'',cashapp:OD.defaults.cashapp||'',price_cents:''};
     return '<div class="rv-form" id="odform"><h3>'+(isNew?'New order':'Edit order')+'</h3><div class="rv-grid">'+
-      '<label class="rv-f t">Name<input id="odt" maxlength="120" value="'+esc(i.title||'')+'" placeholder="Church T-shirt 2027"></label>'+
-      '<label class="rv-f">Price each<input id="odp" inputmode="decimal" value="'+(i.price_cents===''?'':esc((i.price_cents/100).toFixed(2)))+'" placeholder="15.00"></label>'+
-      '<label class="rv-f"><span>Sizes <small>(comma between)</small></span><input id="ods" maxlength="300" value="'+esc(i.sizes==null?'S, M, L, XL, 2XL':i.sizes)+'" placeholder="Leave empty if one size"></label>'+
+      '<label class="rv-f t">Name<input id="odt" maxlength="120" value="'+esc(i.title||'')+'" placeholder="Church T-shirt, fish fry plates, retreat"></label>'+
+      '<label class="rv-f"><span>Price each <small>(0 if free)</small></span><input id="odp" inputmode="decimal" value="'+(i.price_cents===''?'':esc((i.price_cents/100).toFixed(2)))+'" placeholder="15.00"></label>'+
+      '<label class="rv-f"><span>Choice name <small>(Size, Color, Meal)</small></span><input id="odcn" maxlength="30" value="'+esc(i.choice_label||'Size')+'" placeholder="Size"></label>'+
+      '<label class="rv-f w2"><span>Choices <small>(comma between. Add =price if one costs more, like 2XL=18. Leave empty if there is only one kind)</small></span><input id="ods" maxlength="600" value="'+esc(i.sizes==null?'S, M, L, XL, 2XL':i.sizes)+'" placeholder="S, M, L, 2XL=18"></label>'+
+      '<label class="rv-f"><span>Limit <small>(optional, total items)</small></span><input id="odlim" type="number" min="1" max="100000" value="'+(i.stock?esc(i.stock):'')+'" placeholder="No limit"></label>'+
       '<label class="rv-f">Last day to order<input id="odd" type="date" value="'+esc(i.deadline||'')+'"'+(isNew?' min="'+esc(OD.today)+'"':'')+'></label>'+
       '<label class="rv-f"><span>Needed on <small>(earliest '+esc(rvDate(OD.min))+')</small></span><input id="odn" type="date" value="'+esc(i.needed_on||'')+'"></label>'+
       '<label class="rv-f"><span>Zelle <small>(email or phone)</small></span><input id="odz" maxlength="120" value="'+esc(i.zelle||'')+'" placeholder="info@shekinahsda.org"></label>'+
       '<label class="rv-f"><span>Cash App <small>($cashtag)</small></span><input id="odc" maxlength="60" value="'+esc(i.cashapp||'')+'" placeholder="$ShekinahSDA"></label>'+
-      '<label class="rv-f w"><span>Short description <small>(optional)</small></span><textarea id="odx" maxlength="1200" placeholder="Color, what is printed, where to pick up">'+esc(i.description||'')+'</textarea></label></div>'+
-      '<div class="rv-acts" style="margin-top:12px"><label class="rv-chk" style="margin-right:18px"><input type="checkbox" id="oda"'+(i.ask_names?' checked':'')+'> Ask for a name on each item</label>'+
+      '<label class="rv-f w"><span>Short description <small>(optional)</small></span><textarea id="odx" maxlength="1200" placeholder="What it is, what is included, where to pick up">'+esc(i.description||'')+'</textarea></label></div>'+
+      '<div class="rv-acts" style="margin-top:12px"><label class="rv-chk" style="margin-right:8px"><input type="checkbox" id="oda"'+(i.ask_names?' checked':'')+'> Ask a question on each item:</label><input id="odnl" class="od-sel" style="width:220px;height:40px;margin-right:18px" maxlength="40" value="'+esc(i.name_label||'Name on it')+'" aria-label="Question" placeholder="Name on it">'+
       (isNew?'':'<label class="rv-chk" style="margin-right:18px"><input type="checkbox" id="odcl"'+(i.closed?' checked':'')+'> Stop taking orders</label>')+'</div>'+
       (OD.admin?'<div class="od-ov"><label class="rv-chk"><input type="checkbox" id="odo"'+(i.lead_override?' checked':'')+'> Emergency: allow less than two months</label><label class="rv-f'+(i.lead_override?'':' hide')+'" id="odrw">Reason<input id="odr" maxlength="300" value="'+esc(i.override_reason||'')+'" placeholder="Why this cannot wait"></label></div>'
         :(i.lead_override?'<p class="od-note">An admin allowed this order with less than two months ('+esc(i.override_reason)+').</p>':'<p class="od-note">Orders follow the two month rule. For an emergency, ask an admin.</p>'))+
@@ -1312,13 +1315,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var f=OD.edit?odForm(OD.edit==='new'?null:OD.list.filter(function(i){return i.id===OD.edit;})[0]):'';
     var L=OD.list.length?'<div class="rv-list">'+OD.list.map(function(i){var s=odState(i);
       return '<article class="rv-ev"><div class="rv-h"><div class="rv-d"><i>'+esc(rvDate(i.deadline,{month:'short'}).toUpperCase())+'</i><b>'+esc(String(+i.deadline.slice(8)))+'</b></div><div style="min-width:0"><h4>'+esc(i.title)+'</h4><p>'+odUsd(i.price_cents)+' each &middot; order by '+esc(rvDate(i.deadline,{month:'short',day:'numeric'}))+' &middot; needed '+esc(rvDate(i.needed_on,{month:'short',day:'numeric'}))+'</p></div><span class="rv-st '+s[0]+'">'+s[1]+'</span></div>'+
-        '<div class="rv-n"><div><b>'+i.orders+'</b><span>Orders</span></div><div><b>'+i.qty+'</b><span>Items</span></div><div><b>'+odUsd(i.paid_cents)+'</b><span>of '+odUsd(i.total_cents)+' paid</span></div></div>'+
+        '<div class="rv-n"><div><b>'+i.orders+'</b><span>Orders</span></div><div><b>'+i.qty+'</b><span>Items</span></div><div><b>'+odUsd(i.paid_cents)+'</b><span>of '+odUsd(i.total_cents)+' paid</span></div>'+odLeft(i)+'</div>'+
         '<div class="rv-acts"><button type="button" class="rv-b pri" data-od="open" data-id="'+i.id+'">'+rvI('users')+'See orders</button><button type="button" class="rv-b sec" data-od="qr" data-id="'+i.id+'">'+rvI('qr')+'QR code</button><button type="button" class="rv-b" data-od="copy" data-id="'+i.id+'">'+rvI('link')+'Link</button>'+(OD.can?'<button type="button" class="rv-b" data-od="edit" data-id="'+i.id+'" title="Edit">'+rvI('edit')+'</button>':'')+'</div></article>';}).join('')+'</div>'
       :(OD.edit?'':'<div class="rv-empty">No orders yet. Click New order to start one, for example church T-shirts.</div>');
     b.innerHTML=odTop()+f+L;if(OD.edit&&$('odt'))$('odt').focus();}
   function odOpen(id){OD.open=id;OD.edit=null;OD.view='list';
     return odPost('/orders/list',{id:id}).then(function(j){OD.orders=j.orders||[];OD.totals=j.totals||[];OD.item=j.item;odDetail();}).catch(function(e){toast(e.message);OD.open=null;odRender();});}
-  function odDetail(){var i=OD.list.filter(function(x){return x.id===OD.open;})[0];if(!i){OD.open=null;odRender();return;}var s=odState(i),sz=(i.sizes||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
+  function odDetail(){var i=OD.list.filter(function(x){return x.id===OD.open;})[0];if(!i){OD.open=null;odRender();return;}var s=odState(i),sz=(i.sizes||'').split(',').map(function(x){return x.replace(/\s*=.*$/,'').trim();}).filter(Boolean);
     var vias=['Zelle','Cash App','Cash','Check'];
     var rows=OD.orders.length?'<div class="od-scroll"><table class="rv-tbl"><tr><th>Code</th><th>Name</th><th>Items</th><th>Total</th><th>Paid</th><th>Picked up</th>'+(OD.can?'<th></th>':'')+'</tr>'+OD.orders.map(function(o){var x=o.status==='cancelled',pd=o.status==='paid';
       return '<tr'+(x?' class="dec"':'')+'><td class="n">'+esc(o.code)+'</td><td><b>'+esc(o.name)+'</b>'+(o.email?'<br><small class="od-m">'+esc(o.email)+'</small>':'')+(o.phone?'<br><small class="od-m">'+esc(o.phone)+'</small>':'')+'</td><td>'+esc(odLines(o))+'</td><td><b>'+odUsd(o.total_cents)+'</b></td>'+
@@ -1328,13 +1331,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       :'<div class="rv-empty" style="margin-top:16px">No orders yet. Share the QR code or the link.</div>';
     var tot=OD.totals.length?'<div class="od-sz">'+OD.totals.map(function(t){return '<span><b>'+t.qty+'</b> '+esc(t.size)+'</span>';}).join('')+'</div>':'';
     var add=OD.can?'<div class="rv-add"><label class="rv-f">Add an order by hand<input id="odan" maxlength="120" placeholder="Name"></label><label class="rv-f">&nbsp;<input id="odae" type="email" maxlength="254" placeholder="Email (optional)"></label>'+
-      (sz.length?'<label class="rv-f s">Size<select id="odas" class="od-sel">'+sz.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></label>':'')+
-      (i.ask_names?'<label class="rv-f s" style="flex-basis:140px">Name on item<input id="odal" maxlength="40"></label>':'')+
+      (sz.length?'<label class="rv-f s" style="flex-basis:150px">'+esc(i.choice_label||'Size')+'<select id="odas" class="od-sel">'+sz.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></label>':'')+
+      (i.ask_names?'<label class="rv-f s" style="flex-basis:140px">'+esc(i.name_label||'Name on it')+'<input id="odal" maxlength="40"></label>':'')+
       '<label class="rv-f s">Qty<input id="odaq" type="number" min="1" max="50" value="1"></label><button type="button" class="rv-b" data-od="add">'+rvI('plus')+'Add</button></div>':'';
     $('od').innerHTML='<button type="button" class="rv-back" data-od="back">'+rvI('back').replace('<svg','<svg width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:2.4"')+'All orders</button>'+
       '<div class="rv-det"><div class="rv-dh"><div><div class="rv-h" style="margin-bottom:14px"><div class="rv-d"><i>'+esc(rvDate(i.deadline,{month:'short'}).toUpperCase())+'</i><b>'+esc(String(+i.deadline.slice(8)))+'</b></div><div><h4 style="font-size:21px">'+esc(i.title)+'</h4><p>'+odUsd(i.price_cents)+' each &middot; order by '+esc(rvDate(i.deadline,{weekday:'short',month:'long',day:'numeric'}))+' &middot; needed '+esc(rvDate(i.needed_on,{month:'long',day:'numeric',year:'numeric'}))+'</p></div><span class="rv-st '+s[0]+'">'+s[1]+'</span></div>'+
       (i.description?'<p style="margin:0 0 14px;color:#33415C">'+esc(i.description)+'</p>':'')+(i.lead_override?'<p class="od-note">Emergency order, allowed by '+esc(i.override_by||'an admin')+': '+esc(i.override_reason)+'</p>':'')+
-      '<div class="rv-n" style="max-width:620px"><div><b>'+i.orders+'</b><span>Orders</span></div><div><b>'+i.qty+'</b><span>Items</span></div><div><b>'+odUsd(i.paid_cents)+'</b><span>of '+odUsd(i.total_cents)+' paid</span></div><div><b>'+i.unpaid+'</b><span>Not paid yet</span></div></div>'+tot+
+      '<div class="rv-n" style="max-width:620px"><div><b>'+i.orders+'</b><span>Orders</span></div><div><b>'+i.qty+'</b><span>Items</span></div><div><b>'+odUsd(i.paid_cents)+'</b><span>of '+odUsd(i.total_cents)+' paid</span></div><div><b>'+i.unpaid+'</b><span>Not paid yet</span></div>'+odLeft(i)+'</div>'+tot+
       '<div class="rv-acts"><button type="button" class="rv-b sec" data-od="qr" data-id="'+i.id+'">'+rvI('qr')+'View QR code</button><button type="button" class="rv-b" data-od="copy" data-id="'+i.id+'">'+rvI('link')+'Copy link</button>'+(OD.orders.length?'<button type="button" class="rv-b" data-od="csv">'+rvI('dl')+'Download list</button>':'')+
       (OD.can?'<button type="button" class="rv-b" data-od="edit" data-id="'+i.id+'">'+rvI('edit')+'Edit</button><button type="button" class="rv-b del" data-od="del" data-id="'+i.id+'">'+rvI('trash')+'Delete</button>':'')+'</div></div>'+
       '<div class="rv-qr"><button type="button" class="q" data-od="qr" data-id="'+i.id+'" title="Open the QR code">'+odSvg(i)+'</button><small>Click to open</small></div></div>'+rows+add+'</div>';
@@ -1356,8 +1359,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       else if(k==='link')odCopy(i);else if(k==='dl'){var a=document.createElement('a');a.download='Order '+i.title.replace(/[^\w ]+/g,'').trim()+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();}});}
   function odCopy(i){var u=odUrl(i);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');},function(){window.prompt('Copy this link',u);});}
   function odCsv(){var i=OD.list.filter(function(x){return x.id===OD.open;})[0];var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-    var L=[['Code','Name','Email','Phone','Size','Name on item','Qty','Total','Status','Paid with','Picked up']];
-    OD.orders.forEach(function(o){(o.lines||[]).forEach(function(l,n){L.push([o.code,o.name,o.email,o.phone,l.size,l.label,l.qty,n?'':(o.total_cents/100).toFixed(2),o.status,o.paid_via,o.picked_up?'Yes':'']);});});
+    var L=[['Code','Name','Email','Phone',i.choice_label||'Size',i.name_label||'Name on it','Qty','Price','Order total','Status','Paid with','Picked up']];
+    OD.orders.forEach(function(o){(o.lines||[]).forEach(function(l,n){L.push([o.code,o.name,o.email,o.phone,l.size,l.label,l.qty,l.price!=null?(l.price/100).toFixed(2):'',n?'':(o.total_cents/100).toFixed(2),o.status,o.paid_via,o.picked_up?'Yes':'']);});});
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv'}));a.download=i.title.replace(/[^\w ]+/g,'').trim()+' orders.csv';document.body.appendChild(a);a.click();a.remove();}
   function odScript(key,url){return "// Shekinah orders: reads Chase Zelle and Cash App alerts in info@shekinahsda.org and sends them to the church website.\n"+
     "var KEY = '"+key+"';\nvar URL = '"+url+"';\n\n"+
@@ -1383,7 +1386,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       :'<div class="rv-empty">No payments to check. Payments with a matching code and the full amount are marked paid on their own.</div>';
     $('od').innerHTML='<button type="button" class="rv-back" data-od="back">'+rvI('back').replace('<svg','<svg width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:2.4"')+'All orders</button><div class="rv-det" style="margin-bottom:20px"><h3 style="margin:0 0 4px;font-size:19px;color:#0B2152">Payments to check</h3><p class="od-p">Payments without a code, with the wrong amount, or with a code we could not find wait here for a person.</p>'+L+'</div>'+setup;}
   function odSave(){var g=function(id){return $(id)?$(id).value.trim():'';},ex=OD.edit==='new'?null:OD.list.filter(function(i){return i.id===OD.edit;})[0];
-    var o={id:ex?ex.id:0,title:g('odt'),price:g('odp'),sizes:g('ods'),deadline:g('odd'),needed_on:g('odn'),zelle:g('odz'),cashapp:g('odc'),description:g('odx'),ask_names:!!($('oda')&&$('oda').checked),closed:!!($('odcl')&&$('odcl').checked)};
+    var o={id:ex?ex.id:0,title:g('odt'),price:g('odp'),sizes:g('ods'),deadline:g('odd'),needed_on:g('odn'),zelle:g('odz'),cashapp:g('odc'),description:g('odx'),choice_label:g('odcn'),name_label:g('odnl'),stock:g('odlim'),ask_names:!!($('oda')&&$('oda').checked),closed:!!($('odcl')&&$('odcl').checked)};
     if($('odo')){o.lead_override=$('odo').checked;o.override_reason=g('odr');}else if(ex){o.lead_override=ex.lead_override;o.override_reason=ex.override_reason;}
     odPost('/orders/item',o).then(function(j){toast(ex?'Saved':'Order created. Share the link or QR code.');OD.edit=null;if(!ex)OD.open=j.item.id;loadOrders();}).catch(function(e){toast(e.message);});}
   $('od').addEventListener('change',function(ev){var t=ev.target;
@@ -1428,7 +1431,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'proj',grp:'mng',label:'Projects',icon:'clip',title:'Church Projects',sub:'Add projects and their cost. The total updates as you add.'},
     {k:'team',grp:'ppl',label:'Team',icon:'team',title:'Team',sub:'Who can sign in and what they can do.',need:'team_manage'},
     {k:'rsvp',grp:'mng',label:'RSVP',icon:'ticket',title:'RSVP',sub:'Invite people with a QR code and see who is coming.'},
-    {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'T-shirts and other church orders: sizes, names, payments and pickup.',need:'calendar_edit',need2:'team_manage'},
+    {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'Any church order: shirts, meals, books, tickets, sign ups. Payments and pickup.',need:'calendar_edit',need2:'team_manage'},
     {k:'assets',grp:'mng',label:'Asset Library',icon:'image',title:'Asset Library',sub:'Mail card designs for our Lob campaigns. One place, always up to date.'},
     {k:'reports',grp:'mng',label:'Reports',icon:'chart',title:'Reports',sub:'How the website is serving people, by the numbers.',need:'messages_manage'},
     {k:'site',grp:'mng',label:'Settings',icon:'gear',title:'Settings',sub:'Edit website content: announcement, sermons, ministries and posts.',need:'site_edit'}

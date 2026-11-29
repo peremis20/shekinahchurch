@@ -31,7 +31,7 @@ input:focus,select:focus{outline:none;border-color:var(--gold2);box-shadow:0 0 0
 .done{text-align:center}.code{display:inline-block;font:800 34px Mulish,system-ui,sans-serif;letter-spacing:.06em;color:var(--navy);background:#FFF7E6;border:2px dashed var(--gold2);border-radius:16px;padding:8px 22px;margin:10px 0}
 .pay{display:grid;gap:12px;margin:18px 0 6px;text-align:left}.pay div{border:1.5px solid var(--line);border-radius:14px;padding:12px 16px}.pay b{display:block;color:var(--navy);font-size:18px;word-break:break-all}.pay small{font-weight:800;color:#8A6420;text-transform:uppercase;letter-spacing:.06em}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-@media (max-width:560px){.card{padding:20px 16px}.two{grid-template-columns:1fr}.line{grid-template-columns:1fr 1fr;padding-bottom:12px;border-bottom:1px solid var(--line)}.line .q{grid-column:1}.line .rm{grid-column:2;width:48px;justify-self:end}.line.plain .rm,.line.nosize .rm,.line.nolabel .rm{grid-column:auto}.line.nosize,.line.nolabel{grid-template-columns:1fr 80px 40px}}
+@media (max-width:560px){.card{padding:20px 16px}.two{grid-template-columns:1fr}.line,.line.nosize,.line.nolabel,.line.plain{grid-template-columns:1fr 48px;padding-bottom:12px;border-bottom:1px solid var(--line)}.line>div:not(.q){grid-column:1/-1}.line .q{grid-column:1}.line .rm{grid-column:2}}
 </style></head><body>
 <div class="hero"><a href="/"><img src="/assets/logo-dark.png?v=4" alt="Shekinah Haitian Seventh-day Adventist Church" width="198" height="54"></a></div>
 <svg class="curve" viewBox="0 0 1200 50" preserveAspectRatio="none" aria-hidden="true"><path d="M0 50V22C300 52 900 -8 1200 22V50Z" fill="#FAF6EE"/></svg>
@@ -46,33 +46,38 @@ input:focus,select:focus{outline:none;border-color:var(--gold2);box-shadow:0 0 0
   function msg(t){app.innerHTML='<h1 style="font-size:26px">'+esc(t)+'</h1><p class="note">Questions? <a href="/contact/">Contact the church</a>.</p>';}
   function lineHtml(l,n){var sz=IT.sizes.length,nm=IT.ask_names,cls=!sz&&!nm?'plain':!sz?'nosize':!nm?'nolabel':'';
     return '<div class="line '+cls+'" data-n="'+n+'">'+
-      (sz?'<div><label for="s'+n+'">Size</label><select id="s'+n+'" data-k="size"><option value="">Pick</option>'+IT.sizes.map(function(s){return '<option'+(l.size===s?' selected':'')+'>'+esc(s)+'</option>';}).join('')+'</select></div>':'')+
-      (nm?'<div><label for="l'+n+'">Name on it</label><input id="l'+n+'" data-k="label" maxlength="40" value="'+esc(l.label)+'"></div>':'')+
+      (sz?'<div><label for="s'+n+'">'+esc(IT.choice_label||'Size')+'</label><select id="s'+n+'" data-k="size"><option value="">Pick</option>'+IT.choices.map(function(c){return '<option value="'+esc(c.label)+'"'+(l.size===c.label?' selected':'')+'>'+esc(c.label)+(mixed()?' \u00b7 '+usd(cp(c)):'')+'</option>';}).join('')+'</select></div>':'')+
+      (nm?'<div><label for="l'+n+'">'+esc(IT.name_label||'Name on it')+'</label><input id="l'+n+'" data-k="label" maxlength="40" value="'+esc(l.label)+'"></div>':'')+
       '<div class="q"><label for="q'+n+'">Qty</label><input id="q'+n+'" data-k="qty" type="number" min="1" max="50" value="'+l.qty+'"></div>'+
       '<button type="button" class="rm" data-rm="'+n+'" aria-label="Remove"'+(LN.length<2?' style="visibility:hidden"':'')+'>&times;</button></div>';}
-  function total(){var q=LN.reduce(function(a,l){return a+(Math.max(0,Math.round(+l.qty)||0));},0);document.getElementById('tot').textContent=usd(q*IT.price_cents);}
+  function cp(c){return c&&c.price_cents!=null?c.price_cents:IT.price_cents;}
+  function mixed(){return IT.choices.some(function(c){return cp(c)!==IT.price_cents;});}
+  function lp(l){return cp(IT.choices.filter(function(c){return c.label===l.size;})[0]);}
+  function total(){var t=LN.reduce(function(a,l){return a+(Math.max(0,Math.round(+l.qty)||0))*lp(l);},0);document.getElementById('tot').textContent=t?usd(t):'Free';}
+  function priceTag(){if(!IT.choices.length||!mixed())return IT.price_cents?usd(IT.price_cents)+' each':'Free';return 'From '+usd(Math.min.apply(null,IT.choices.map(cp)));}
+  function free(){return !IT.price_cents&&IT.choices.every(function(c){return !c.price_cents;});}
   function lines(){document.getElementById('lines').innerHTML=LN.map(lineHtml).join('');total();}
-  function form(){var open=!IT.closed&&!IT.past;
-    app.innerHTML='<span class="kick">Order form</span><h1>'+esc(IT.title)+'</h1><div class="meta"><span>'+usd(IT.price_cents)+' each</span><span>'+(open?'Order by '+esc(day(IT.deadline)):'Ordering has ended')+'</span></div>'+(IT.description?'<p class="desc">'+esc(IT.description)+'</p>':'')+
-      (open?'<form id="f" novalidate><h2>Your items</h2><div id="lines"></div><button type="button" class="more" id="more">+ Add another</button>'+
+  function form(){var out=IT.left===0,open=!IT.closed&&!IT.past&&!out;
+    app.innerHTML='<span class="kick">Order form</span><h1>'+esc(IT.title)+'</h1><div class="meta"><span>'+priceTag()+'</span><span>'+(open?'Order by '+esc(day(IT.deadline)):out?'Sold out':'Ordering has ended')+'</span>'+(open&&IT.left!=null&&IT.left<=20?'<span>Only '+IT.left+' left</span>':'')+'</div>'+(IT.description?'<p class="desc">'+esc(IT.description)+'</p>':'')+
+      (open?'<form id="f" novalidate><h2>Your order</h2><div id="lines"></div><button type="button" class="more" id="more">+ Add another</button>'+
       '<h2>Your information</h2><div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="name" maxlength="120" required></div><div class="two"><div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email" maxlength="254" required></div><div class="f"><label for="ph">Phone (optional)</label><input id="ph" type="tel" autocomplete="tel" maxlength="40"></div></div>'+
       '<div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" tabindex="-1" autocomplete="off"></div>'+
-      '<div class="tot"><span>Total</span><span id="tot">$0</span></div><button class="go" id="go">Place order</button><p class="err" id="err" role="alert"></p><p class="note">After you order, you will get an order code. Pay with Zelle or Cash App and put the code in the memo.</p></form>'
-      :'<p class="note" style="margin-top:18px">This order is closed. Questions? <a href="/contact/">Contact the church</a>.</p>');
+      '<div class="tot"><span>Total</span><span id="tot">$0</span></div><button class="go" id="go">Place order</button><p class="err" id="err" role="alert"></p>'+(free()?'':'<p class="note">After you order, you will get an order code. Pay with Zelle or Cash App and put the code in the memo.</p>')+'</form>'
+      :'<p class="note" style="margin-top:18px">This is closed now. Questions? <a href="/contact/">Contact the church</a>.</p>');
     if(!open)return;lines();
     var f=document.getElementById('f');
-    f.addEventListener('input',function(e){var r=e.target.closest('[data-n]');if(!r)return;var k=e.target.getAttribute('data-k');LN[+r.getAttribute('data-n')][k]=e.target.value;if(k==='qty')total();});
-    f.addEventListener('change',function(e){var r=e.target.closest('[data-n]');if(r)LN[+r.getAttribute('data-n')][e.target.getAttribute('data-k')]=e.target.value;});
+    f.addEventListener('input',function(e){var r=e.target.closest('[data-n]');if(!r)return;var k=e.target.getAttribute('data-k');LN[+r.getAttribute('data-n')][k]=e.target.value;if(k!=='label')total();});
+    f.addEventListener('change',function(e){var r=e.target.closest('[data-n]');if(r){LN[+r.getAttribute('data-n')][e.target.getAttribute('data-k')]=e.target.value;total();}});
     f.addEventListener('click',function(e){var b=e.target.closest('[data-rm]');if(b){LN.splice(+b.getAttribute('data-rm'),1);lines();}});
     document.getElementById('more').onclick=function(){if(LN.length>=30)return;LN.push({size:'',label:'',qty:1});lines();};
     f.onsubmit=function(e){e.preventDefault();var err=document.getElementById('err'),go=document.getElementById('go');err.textContent='';
-      if(IT.sizes.length&&LN.some(function(l){return !l.size;})){err.textContent='Please pick a size for each item.';return;}
+      if(IT.sizes.length&&LN.some(function(l){return !l.size;})){err.textContent='Please pick a '+String(IT.choice_label||'size').toLowerCase()+' for each item.';return;}
       go.disabled=true;go.textContent='Sending...';
       fetch(API+'/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({i:code,name:document.getElementById('nm').value.trim(),email:document.getElementById('em').value.trim(),phone:document.getElementById('ph').value.trim(),website:document.getElementById('website').value,lines:LN.map(function(l){return {size:l.size,label:l.label,qty:+l.qty};})})})
         .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Please try again.');return j;});})
         .then(function(j){try{gtag('event','order_placed',{item:IT.title});}catch(x){}done(j);})
         .catch(function(x){err.textContent=x.message;go.disabled=false;go.textContent='Place order';});};}
-  function done(j){var p=j.pay||{};window.scrollTo(0,0);
+  function done(j){var p=j.pay||{};window.scrollTo(0,0);if(!j.order.total_cents){app.innerHTML='<div class="done"><span class="kick">Thank you</span><h1>You are signed up</h1><p class="note">Your confirmation code</p><div class="code">'+esc(j.order.code)+'</div><p style="margin:12px 0 0">We emailed you a copy.</p></div>';return;}
     app.innerHTML='<div class="done"><span class="kick">Thank you</span><h1>Your order is in</h1><p class="note">Your order code</p><div class="code">'+esc(j.order.code)+'</div><p style="font-weight:800;color:var(--navy);font-size:20px;margin:6px 0 0">Total: '+usd(j.order.total_cents)+'</p>'+
       '<div class="pay">'+(p.zelle?'<div><small>Zelle</small><b>'+esc(p.zelle)+'</b></div>':'')+(p.cashapp?'<div><small>Cash App</small><b>'+esc(p.cashapp)+'</b></div>':'')+'</div>'+
       '<p style="margin:12px 0 0">Please write <b>'+esc(j.order.code)+'</b> in the memo so we can match your payment. We emailed you a copy, and you will get another email when your payment is received.</p></div>';}

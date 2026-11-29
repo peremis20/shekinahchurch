@@ -1618,7 +1618,7 @@ async function rsvpPublicPost(req) {
 // info@shekinahsda.org forwards Chase Zelle and Cash App alert emails to POST /orders/payments/ingest with a
 // secret key; a payment with the right code and amount marks the order paid, anything else waits for review.
 // The "needed on" date follows the two month rule like church programs; an admin can override it for emergencies.
-const ORD_ITEM_COLS = `id, code, prefix, title, description, price_cents, sizes, ask_names, to_char(deadline, 'YYYY-MM-DD') AS deadline,
+const ORD_ITEM_COLS = `id, code, prefix, title, description, price_cents, sizes, ask_names, choice_label, name_label, stock, to_char(deadline, 'YYYY-MM-DD') AS deadline,
   to_char(needed_on, 'YYYY-MM-DD') AS needed_on, lead_override, override_reason, override_by, zelle, cashapp, closed, created_by, created_at`;
 const ORD_COLS = `id, item_id, code, name, email, phone, lines, qty, total_cents, paid_cents, status, paid_via, paid_at, picked_up, note, added_by, created_at, updated_at`;
 const ordEdit = (me) => !!(me.perms.calendar_edit || me.perms.team_manage);
@@ -1626,7 +1626,14 @@ const ordNeed = (me) => need(ordEdit(me), 403, 'You do not have permission to ma
 const ORD_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const cents = (v) => { const n = Math.round(Number(String(v == null ? '' : v).replace(/[$,\s]/g, '')) * 100); return isFinite(n) ? n : NaN; };
 const usd = (c) => '$' + (Number(c || 0) / 100).toFixed(2).replace(/\.00$/, '');
-const sizeList = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 20);
+// Choices (Dec 2026: any kind of order). "S, M, L, 2XL=18" means 2XL costs $18, the rest use the base price.
+const choiceList = (s) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 40).map((x) => {
+  const m = /^(.*?)\s*=\s*\$?\s*(\d+(?:\.\d{1,2})?)\s*$/.exec(x);
+  return m && m[1] ? { label: m[1].slice(0, 40), price_cents: Math.round(Number(m[2]) * 100) } : { label: x.slice(0, 40), price_cents: null };
+});
+const sizeList = (s) => choiceList(s).map((c) => c.label);
+const choiceText = (s) => choiceList(s).map((c) => c.price_cents == null ? c.label : c.label + '=' + (c.price_cents / 100).toFixed(2).replace(/\.00$/, '')).join(', ');
+const ordUsed = async (id) => Number((await one("SELECT coalesce(sum(qty), 0)::int AS n FROM orders WHERE item_id = $1 AND status <> 'cancelled'", [id])).n);
 const todayCt = async () => (await one("SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d")).d;
 function prefixOf(title) {
   const w = String(title).toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
@@ -1658,7 +1665,11 @@ async function ordersGet(me) {
 async function orderItemSave(me, b) {
   ordNeed(me);
   const id = Number(b && b.id) || 0, title = str(b && b.title, 120), description = str(b && b.description, 1200);
-  const price = cents(b && b.price), sizes = sizeList(b && b.sizes).join(', '), askNames = !!(b && b.ask_names);
+  const price = cents(b && b.price), sizes = choiceText(b && b.sizes), askNames = !!(b && b.ask_names);
+  const choiceLabel = str(b && b.choice_label, 30) || 'Size', nameLabel = str(b && b.name_label, 40) || 'Name on it';
+  const stockRaw = String(b && b.stock != null ? b.stock : '').trim(), stock = stockRaw === '' ? null : Math.round(Number(stockRaw));
+  need(stock === null || (isFinite(stock) && stock >= 1 && stock <= 100000), 400, 'The limit must be a number, or leave it empty for no limit.');
+  need(choiceList(sizes).every((c) => c.price_cents == null || c.price_cents <= 10000000), 400, 'A choice price is too high.');
   const deadline = str(b && b.deadline, 10), needed = str(b && b.needed_on, 10), closed = !!(b && b.closed);
   const zelle = str(b && b.zelle, 120), cashapp = str(b && b.cashapp, 60);
   let override = !!(b && b.lead_override); const reason = str(b && b.override_reason, 300);
@@ -1667,7 +1678,7 @@ async function orderItemSave(me, b) {
   need(ORD_DAY.test(deadline) && !isNaN(Date.parse(deadline)), 400, 'Please pick the last day to order.');
   need(ORD_DAY.test(needed) && !isNaN(Date.parse(needed)), 400, 'Please pick the date the items are needed.');
   need(deadline <= needed, 400, 'The last day to order must be on or before the date the items are needed.');
-  need(zelle || cashapp, 400, 'Please add the church Zelle or Cash App, so people know where to pay.');
+  need(zelle || cashapp || (price === 0 && choiceList(sizes).every((c) => !c.price_cents)), 400, 'Please add the church Zelle or Cash App, so people know where to pay.');
   const had = id ? await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [id]) : null;
   need(!id || had, 404, 'That order was not found.');
   const min = (await one(`SELECT to_char(${PG_LEAD}, 'YYYY-MM-DD') AS d`)).d;
@@ -1685,15 +1696,15 @@ async function orderItemSave(me, b) {
   const ob = override ? (had && had.lead_override && reason === had.override_reason ? had.override_by : me.email) : null;
   if (had) {
     return { item: await wrote(`UPDATE order_items SET title = $2, description = $3, price_cents = $4, sizes = $5, ask_names = $6, deadline = $7::date, needed_on = $8::date,
-      lead_override = $9, override_reason = $10, override_by = $11, zelle = $12, cashapp = $13, closed = $14, updated_at = now() WHERE id = $1 RETURNING ${ORD_ITEM_COLS}`,
-      [id, title, description, price, sizes, askNames, deadline, needed, override, override ? reason : '', ob, zelle, cashapp, closed]) };
+      lead_override = $9, override_reason = $10, override_by = $11, zelle = $12, cashapp = $13, closed = $14, choice_label = $15, name_label = $16, stock = $17, updated_at = now() WHERE id = $1 RETURNING ${ORD_ITEM_COLS}`,
+      [id, title, description, price, sizes, askNames, deadline, needed, override, override ? reason : '', ob, zelle, cashapp, closed, choiceLabel, nameLabel, stock]) };
   }
   for (let i = 0; i < 6; i++) {
     const code = randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 6);
     if (code.length < 6 || await one('SELECT 1 AS x FROM order_items WHERE code = $1', [code])) continue;
-    return { item: await wrote(`INSERT INTO order_items (code, prefix, title, description, price_cents, sizes, ask_names, deadline, needed_on, lead_override, override_reason, override_by, zelle, cashapp, closed, created_by)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9::date, $10, $11, $12, $13, $14, $15, $16) RETURNING ${ORD_ITEM_COLS}`,
-      [code, prefixOf(title), title, description, price, sizes, askNames, deadline, needed, override, override ? reason : '', ob, zelle, cashapp, closed, me.email]) };
+    return { item: await wrote(`INSERT INTO order_items (code, prefix, title, description, price_cents, sizes, ask_names, deadline, needed_on, lead_override, override_reason, override_by, zelle, cashapp, closed, created_by, choice_label, name_label, stock)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9::date, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19) RETURNING ${ORD_ITEM_COLS}`,
+      [code, prefixOf(title), title, description, price, sizes, askNames, deadline, needed, override, override ? reason : '', ob, zelle, cashapp, closed, me.email, choiceLabel, nameLabel, stock]) };
   }
   throw new Fail(500, 'Please try again.');
 }
@@ -1713,19 +1724,20 @@ async function orderList(me, b) {
   const list = await rows(`SELECT ${ORD_COLS} FROM orders WHERE item_id = $1 ORDER BY (status = 'cancelled'), created_at DESC, id DESC`, [id]);
   for (const o of list) if (typeof o.lines === 'string') { try { o.lines = JSON.parse(o.lines); } catch { o.lines = []; } }
   const sizes = {};
-  for (const o of list) if (o.status !== 'cancelled') for (const l of o.lines || []) { const k = l.size || 'One size'; sizes[k] = (sizes[k] || 0) + Number(l.qty || 0); }
+  for (const o of list) if (o.status !== 'cancelled') for (const l of o.lines || []) { const k = l.size || 'Total'; sizes[k] = (sizes[k] || 0) + Number(l.qty || 0); }
   const order = sizeList(item.sizes);
   const totals = Object.keys(sizes).sort((a, c) => (order.indexOf(a) + 1 || 99) - (order.indexOf(c) + 1 || 99)).map((k) => ({ size: k, qty: sizes[k] }));
   return { item, orders: list, totals };
 }
 function orderLines(item, lines) {
-  const sizes = sizeList(item.sizes), out = [];
+  const ch = choiceList(item.sizes), sizes = ch.map((c) => c.label), out = [];
   need(Array.isArray(lines) && lines.length >= 1 && lines.length <= 30, 400, 'Please add at least one item to your order.');
   for (const l of lines) {
     const qty = Math.round(Number(l && l.qty)), size = str(l && l.size, 30), label = item.ask_names ? str(l && l.label, 40) : '';
     need(isFinite(qty) && qty >= 1 && qty <= 50, 400, 'Please enter a quantity from 1 to 50.');
     need(!sizes.length || sizes.includes(size), 400, 'Please pick a size for each item.');
-    out.push({ size: sizes.length ? size : '', label, qty });
+    const c = ch.find((x) => x.label === size), price = c && c.price_cents != null ? c.price_cents : Number(item.price_cents || 0);
+    out.push({ size: sizes.length ? size : '', label, qty, price });
   }
   return out;
 }
@@ -1734,12 +1746,13 @@ async function orderPut(item, b, addedBy) {
   need(name, 400, 'Please add your name.');
   need(addedBy || EMAIL_RE.test(email), 400, 'Please enter a valid email address, so we can confirm your order and payment.');
   need(!email || EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
-  const lines = orderLines(item, b && b.lines), qty = lines.reduce((a, l) => a + l.qty, 0), total = qty * Number(item.price_cents || 0);
+  const lines = orderLines(item, b && b.lines), qty = lines.reduce((a, l) => a + l.qty, 0), total = lines.reduce((a, l) => a + l.qty * l.price, 0);
+  if (item.stock) { const left = Number(item.stock) - await ordUsed(item.id); need(qty <= left, 400, left > 0 ? `Sorry, only ${left} left.` : 'Sorry, this is sold out.'); }
   for (let i = 0; i < 8; i++) {
     const code = item.prefix + '-' + String(randomInt(1000, 10000));
     if (await one('SELECT 1 AS x FROM orders WHERE code = $1', [code])) continue;
-    const o = await wrote(`INSERT INTO orders (item_id, code, name, email, phone, lines, qty, total_cents, added_by) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9) RETURNING ${ORD_COLS}`,
-      [item.id, code, name, email, phone, JSON.stringify(lines), qty, total, addedBy || null]);
+    const o = await wrote(`INSERT INTO orders (item_id, code, name, email, phone, lines, qty, total_cents, added_by, status) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8, $9, $10) RETURNING ${ORD_COLS}`,
+      [item.id, code, name, email, phone, JSON.stringify(lines), qty, total, addedBy || null, total ? 'unpaid' : 'paid']);
     if (email && !addedBy) await orderMail(item, o, 'placed').catch(() => {});
     return { ok: true, order: { code: o.code, total_cents: o.total_cents, qty: o.qty }, pay: { zelle: item.zelle, cashapp: item.cashapp } };
   }
@@ -1774,23 +1787,26 @@ async function orderUpdate(me, b) {
 async function orderMail(item, o, kind) {
   const e = (s) => String(s).replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' })[c]);
   let lines = o.lines; if (typeof lines === 'string') { try { lines = JSON.parse(lines); } catch { lines = []; } }
-  const list = (lines || []).map((l) => `<li>${Number(l.qty)} x ${e(item.title)}${l.size ? ', size ' + e(l.size) : ''}${l.label ? ', name: ' + e(l.label) : ''}</li>`).join('');
+  const list = (lines || []).map((l) => `<li>${Number(l.qty)} x ${e(item.title)}${l.size ? ', ' + e(String(item.choice_label || 'Size').toLowerCase()) + ' ' + e(l.size) : ''}${l.label ? ', ' + e(String(item.name_label || 'Name').toLowerCase()) + ': ' + e(l.label) : ''}</li>`).join('');
   const pay = [item.zelle ? `Zelle: <b>${e(item.zelle)}</b>` : '', item.cashapp ? `Cash App: <b>${e(item.cashapp)}</b>` : ''].filter(Boolean).join('<br>');
   const first = e(String(o.name).split(' ')[0]);
-  const html = kind === 'paid'
+  const html = !Number(o.total_cents) ? `<p>Hello ${first},</p><p>You are signed up for <b>${e(item.title)}</b>. Your confirmation code is <b>${e(o.code)}</b>.</p><ul>${list}</ul><p>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>`
+    : kind === 'paid'
     ? `<p>Hello ${first},</p><p>We received your payment of <b>${usd(o.paid_cents || o.total_cents)}</b> for order <b>${e(o.code)}</b>. Thank you!</p><ul>${list}</ul><p>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>`
     : `<p>Hello ${first},</p><p>Thank you for your order. Your order code is <b>${e(o.code)}</b>.</p><ul>${list}</ul><p>Total: <b>${usd(o.total_cents)}</b></p><p>Please pay with ${pay}<br>and write <b>${e(o.code)}</b> in the memo so we can match your payment. You will get an email when it is received.</p><p>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>`;
-  return mail({ to: o.email, subject: kind === 'paid' ? `Payment received: ${item.title} (${o.code})` : `Your order: ${item.title} (${o.code})`, html, tag: 'order-' + kind });
+  return mail({ to: o.email, subject: !Number(o.total_cents) ? `You are signed up: ${item.title} (${o.code})` : kind === 'paid' ? `Payment received: ${item.title} (${o.code})` : `Your order: ${item.title} (${o.code})`, html, tag: 'order-' + kind });
 }
 
 // ---------- public order page ----------
 async function orderPublicGet(req) {
   const code = str(new URL(req.url).searchParams.get('i'), 12).toLowerCase();
   need(/^[a-z0-9]{4,12}$/.test(code), 404, 'This order link is not valid.');
-  const i = await one(`SELECT title, description, price_cents, sizes, ask_names, to_char(deadline, 'YYYY-MM-DD') AS deadline, zelle, cashapp, closed,
+  const i = await one(`SELECT id, title, description, price_cents, sizes, ask_names, choice_label, name_label, stock, to_char(deadline, 'YYYY-MM-DD') AS deadline, zelle, cashapp, closed,
     (deadline < (now() AT TIME ZONE 'America/Chicago')::date) AS past FROM order_items WHERE code = $1`, [code]);
   need(i, 404, 'This order link is not valid.');
-  return { item: { ...i, sizes: sizeList(i.sizes) } };
+  const left = i.stock ? Math.max(0, Number(i.stock) - await ordUsed(i.id)) : null;
+  delete i.id;
+  return { item: { ...i, choices: choiceList(i.sizes), sizes: sizeList(i.sizes), left } };
 }
 async function orderPublicPost(req) {
   const b = await body(req);

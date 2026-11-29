@@ -98,6 +98,10 @@ CREATE TABLE IF NOT EXISTS orders (
   paid_via text NOT NULL DEFAULT '', paid_at timestamptz, picked_up boolean NOT NULL DEFAULT false, note text NOT NULL DEFAULT '', added_by text,
   created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS orders_item_idx ON orders (item_id, created_at);
+-- Any kind of order (Nov 29, 2026): name the choice (Size, Color, Meal), rename the per item question, and an optional limit.
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS choice_label text NOT NULL DEFAULT 'Size';
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS name_label text NOT NULL DEFAULT 'Name on it';
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS stock int;
 -- Payment alerts read from info@shekinahsda.org (Chase Zelle and Cash App emails) by a Google Apps Script.
 CREATE TABLE IF NOT EXISTS order_payments (
   id serial PRIMARY KEY, msg_id text NOT NULL UNIQUE, source text NOT NULL, amount_cents int NOT NULL DEFAULT 0, payer text NOT NULL DEFAULT '',
