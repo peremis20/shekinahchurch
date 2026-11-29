@@ -378,7 +378,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .sec-h{font-size:19px;font-weight:800;margin:6px 0 0}
 .page{padding:20px}
 .wr-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:6px}
-.wr-k .kpi small{display:block;margin-top:4px;font-weight:800;font-size:13px}.up{color:#1D6A34}.down{color:#B42318}.flat{color:var(--muted)}
+.wr-k .kpi small{display:block;margin-top:4px;font-weight:800;font-size:13px}.wr-up{color:#1D6A34}.wr-down{color:#B42318}.wr-flat{color:var(--muted)}
 
 .wr-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;font-weight:700;color:var(--muted);margin:4px 0 6px}.wr-leg i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
 .wr-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px}
@@ -852,6 +852,12 @@ body:has(#pjmodal:not(.hide)) #side,body:has(#pjbmodal:not(.hide)) #side,body:ha
 #sbrows .tm-nm{min-width:34px;height:34px!important;display:inline-flex;align-items:center;justify-content:center;border-radius:8px}#sbrows .tm-nm:hover{background:#EEF3FD}
 .sb-new{background:#157A2F!important;font-size:11.5px!important}
 /* members birthdays, dashboard quick actions */
+/* website visitor tiles: show the full change line, nothing clipped (Nov 28, 2026) */
+#reports .wr-k,#rep .wr-k{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))!important;gap:12px!important;align-items:stretch}
+#reports .wr-k .kpi,#rep .wr-k .kpi{height:auto!important;min-height:0!important;max-width:none!important;overflow:visible!important;padding:14px 16px!important;border-radius:16px!important;display:flex;flex-direction:column;gap:2px}
+#reports .wr-k .kpi b,#rep .wr-k .kpi b{font-size:28px!important;line-height:1.1!important}
+#reports .wr-k .kpi span,#rep .wr-k .kpi span{font-size:14px!important;white-space:normal!important;overflow:visible!important}
+#reports .wr-k .kpi small,#rep .wr-k .kpi small{font-size:12.5px!important;line-height:1.3!important;margin-top:6px!important;white-space:normal!important;overflow:visible!important}
 /* members: birthdays and missing details side by side (Nov 28, 2026) */
 .mtop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px;align-items:stretch}.mtop>.panel{margin:0;min-width:0;padding:20px 22px}
 @media (max-width:900px){.mtop{grid-template-columns:minmax(0,1fr)}}
@@ -1166,7 +1172,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   </div>
 </div>
 <div id="toast" class="hide"></div>
-<script src="/assets/webreport.js?v=6"></script>
+<script src="/assets/webreport.js?v=7"></script>
 <script src="/assets/js/qrcode.min.js?v=1"></script>
 <script>
 (function(){
