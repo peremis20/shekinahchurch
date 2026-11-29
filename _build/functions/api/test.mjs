@@ -221,6 +221,15 @@ r = await call('POST', '/members/delete', { token: O, body: { id: r.j.member.id 
   r = await call('POST', '/members/list', { token: O, body: { filter: 'dup', q: 'dup' } }); ok(r.status === 200 && r.j.total === 6 && r.j.members[0].first_name === 'Dupa' && r.j.members[1].first_name.trim() === 'dupa', 'possible duplicates', r.j.total);
   r = await call('POST', '/members/list', { token: O, body: { filter: 'dup', q: 'fam' } }); ok(r.j.total === 0, 'family sharing phone and email is not a duplicate', r.j.total);
   r = await call('POST', '/members/list', { token: O, body: { filter: 'nolast', q: 'nolast' } }); ok(r.j.total === 1 && r.j.counts.nolast >= 1 && r.j.counts.dup >= 6 && r.j.counts.noreach >= 1, 'no last name and counts', [r.j.total, r.j.counts]);
+  r = await call('POST', '/members/list', { token: O, body: { filter: 'dup', q: 'dup' } });
+  { const g = r.j.members.map((m) => m.dup_group); ok(g[0] === g[1] && g[2] === g[3] && g[4] === g[5] && g[1] !== g[2] && g[3] !== g[4], 'duplicates come in groups', g); }
+  await db.query("UPDATE members SET city = 'Keene', notes = 'first note' WHERE first_name = 'Dupb' AND last_name = 'Other'");
+  await db.query("UPDATE members SET birthday = '1980-05-04', phone = '(817) 555-1111', notes = 'second note' WHERE first_name = 'Dupb' AND last_name = 'One'");
+  { const ids = (await db.query("SELECT id FROM members WHERE first_name = 'Dupb' ORDER BY id")).rows.map((x) => x.id);
+    r = await call('POST', '/members/merge', { token: O, body: { ids } }); const left = (await db.query("SELECT * FROM members WHERE first_name = 'Dupb'")).rows;
+    ok(r.status === 200 && r.j.removed === 1 && left.length === 1 && left[0].city === 'Keene' && left[0].phone === '(817) 555-1111' && left[0].last_name === 'One' && /first note/.test(left[0].notes) && /second note/.test(left[0].notes) && /Merged 2 records/.test(left[0].notes), 'merge keeps the fullest record and fills gaps', [r.status, r.j, left]);
+    r = await call('POST', '/members/merge', { token: O, body: { ids } }); ok(r.status === 404, 'merge twice is refused', r.status);
+    r = await call('POST', '/members/merge', { token: O, body: { ids: [ids[0]] } }); ok(r.status === 400, 'merge needs two records', r.status); }
   await db.query("DELETE FROM members WHERE first_name IN ('Dupa', 'dupa ', 'Dupb', 'Dupc', 'Kidd', 'Momm', 'Nolast')");
   r = await call('POST', '/members/list', { token: O, body: { q: 'zed%_' } }); ok(r.status === 200 && r.j.total === 0, 'search escapes wildcards', r.j.total);
   r = await call('POST', '/members/find', { token: O, body: { people: [{ email: 'P3@x.org' }, { phone: '1 817 555 0009' }, { first_name: 'p12', last_name: 'zed012' }, { first_name: 'No', last_name: 'One' }] } });

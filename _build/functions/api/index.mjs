@@ -537,6 +537,10 @@ async function members(me) {
 const M_TODAY = "(now() AT TIME ZONE 'America/Chicago')::date";
 const M_NEXTB = `(CASE WHEN birthday IS NULL THEN NULL ELSE (SELECT CASE WHEN x < ${M_TODAY} THEN (birthday + make_interval(years => extract(year FROM ${M_TODAY})::int + 1 - extract(year FROM birthday)::int))::date ELSE x END
   FROM (SELECT (birthday + make_interval(years => extract(year FROM ${M_TODAY})::int - extract(year FROM birthday)::int))::date AS x) y) - ${M_TODAY} END)`;
+const M_DUPC = `trim(members.first_name) <> '' AND lower(trim(d.first_name)) = lower(trim(members.first_name)) AND (
+    (trim(members.last_name) <> '' AND lower(trim(d.last_name)) = lower(trim(members.last_name)))
+    OR (coalesce(members.email, '') <> '' AND lower(d.email) = lower(members.email))
+    OR (length(regexp_replace(coalesce(members.phone, ''), '\\D', '', 'g')) >= 10 AND right(regexp_replace(coalesce(d.phone, ''), '\\D', '', 'g'), 10) = right(regexp_replace(members.phone, '\\D', '', 'g'), 10)))`;
 const M_FILTERS = {
   mem: "status IN ('Member', 'Baptized member')", bap: "(status = 'Baptized member' OR baptism_date IS NOT NULL)", reg: "status = 'Regular attender'",
   vis: "status = 'Visitor'", don: "status = 'Donor'", ina: "status IN ('Inactive', 'Transferred out')", bday: `${M_NEXTB} <= 30`,
@@ -545,11 +549,10 @@ const M_FILTERS = {
   // More checks and possible duplicates (Jimmy, Nov 29, 2026). A duplicate needs the same first name plus the same last name, email or phone,
   // because families share a phone and email (children use a parent's on the update form).
   nolast: "coalesce(trim(last_name), '') = ''", noreach: "coalesce(phone, '') = '' AND coalesce(email, '') = ''",
-  dup: `EXISTS (SELECT 1 FROM members d WHERE d.id <> members.id AND trim(members.first_name) <> '' AND lower(trim(d.first_name)) = lower(trim(members.first_name)) AND (
-    (trim(members.last_name) <> '' AND lower(trim(d.last_name)) = lower(trim(members.last_name)))
-    OR (coalesce(members.email, '') <> '' AND lower(d.email) = lower(members.email))
-    OR (length(regexp_replace(coalesce(members.phone, ''), '\\D', '', 'g')) >= 10 AND right(regexp_replace(coalesce(d.phone, ''), '\\D', '', 'g'), 10) = right(regexp_replace(members.phone, '\\D', '', 'g'), 10))))`,
+  dup: `EXISTS (SELECT 1 FROM members d WHERE d.id <> members.id AND ${M_DUPC})`,
 };
+// Possible duplicates are shown in groups so each group can be merged with one click (Nov 29, 2026)
+const M_DUPGRP = `(SELECT min(d.id) FROM members d WHERE d.id = members.id OR (${M_DUPC}))`;
 const M_SORTS = { name: 'lower(last_name), lower(first_name), id', recent: 'updated_at DESC NULLS LAST, id DESC', status: 'status, lower(last_name), lower(first_name), id', birthday: `${M_NEXTB} NULLS LAST, lower(last_name), id` };
 async function memberList(me, b) {
   allow(me, 'members_view');
@@ -573,9 +576,9 @@ async function memberList(me, b) {
   const F = { ...M_FILTERS, bday: BM };
   if (F[b.filter]) where.push(F[b.filter]);
   const W = where.length ? 'WHERE ' + where.join(' AND ') : '';
-  const order = b.filter === 'dup' ? 'lower(trim(first_name)), lower(trim(last_name)), id' : (M_SORTS[b.sort] || M_SORTS.name);
+  const isDup = b.filter === 'dup', order = isDup ? 'dup_group, id' : (M_SORTS[b.sort] || M_SORTS.name);
   const [list, tot, counts, bdays] = await Promise.all([
-    rows(`SELECT ${M_COLS}, ${M_NEXTB} AS bday_in FROM members ${W} ORDER BY ${order} LIMIT ${per} OFFSET ${(page - 1) * per}`, params),
+    rows(`SELECT ${M_COLS}, ${M_NEXTB} AS bday_in${isDup ? `, ${M_DUPGRP} AS dup_group` : ''} FROM members ${W} ORDER BY ${order} LIMIT ${per} OFFSET ${(page - 1) * per}`, params),
     one(`SELECT count(*)::int AS n FROM members ${W}`, params),
     one(`SELECT count(*)::int AS "all", ${Object.entries(F).map(([k, f]) => `count(*) FILTER (WHERE ${f})::int AS ${k}`).join(', ')},
       coalesce((SELECT json_object_agg(status, n) FROM (SELECT status, count(*)::int AS n FROM members GROUP BY status) s), '{}'::json) AS by_status FROM members`),
@@ -775,6 +778,29 @@ async function householdAnswer(me, b) {
   need(ids.length > 1, 400, 'Pick at least two people.');
   const r = await q('UPDATE members SET household = $1, updated_by = $2, updated_at = now() WHERE id = ANY($3::int[]) RETURNING id', [name, me.email, '{' + ids.join(',') + '}']);
   return { ok: true, updated: r.length };
+}
+// One click merge (Jimmy, Nov 29, 2026): keep the most complete record, fill its empty fields from the others,
+// join their notes, move any mailed cards over, then delete the extra records.
+async function memberMerge(me, b) {
+  allow(me, 'members_delete');
+  const ids = [...new Set((Array.isArray(b && b.ids) ? b.ids : []).map((x) => parseInt(x, 10)).filter((x) => x > 0))].slice(0, 10);
+  need(ids.length > 1, 400, 'Pick at least two records to merge.');
+  const F = [...M_TEXT, ...M_DATES].filter((k) => k !== 'notes');
+  const list = await rows(`SELECT id, ${M_TEXT.join(', ')}, ${M_DATES.map((d) => `to_char(${d}, 'YYYY-MM-DD') AS ${d}`).join(', ')}, status FROM members WHERE id = ANY($1::int[])`, ['{' + ids.join(',') + '}']);
+  need(list.length > 1, 404, 'Those records were already merged or deleted. Refresh the list.');
+  const has = (x, k) => x[k] != null && String(x[k]).trim() !== '';
+  list.sort((a, c) => F.filter((k) => has(c, k)).length - F.filter((k) => has(a, k)).length || a.id - c.id);
+  const keep = list[0], rest = list.slice(1), v = {};
+  for (const k of F) { const src = has(keep, k) ? keep : rest.find((x) => has(x, k)); v[k] = src ? src[k] : (M_DATES.includes(k) ? null : ''); }
+  const notes = [...new Set(list.map((x) => String(x.notes || '').trim()).filter(Boolean))];
+  notes.push(`Merged ${rest.length + 1} records into one on ${new Date().toLocaleDateString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric' })}.`);
+  const sets = F.map((k, i) => `${k} = $${i + 2}${M_DATES.includes(k) ? '::date' : ''}`).join(', ');
+  await wrote(`UPDATE members SET ${sets}, notes = $${F.length + 2}, updated_by = $${F.length + 3}, updated_at = now() WHERE id = $1 RETURNING id`,
+    [keep.id, ...F.map((k) => v[k]), notes.join('\n'), me.email]);
+  const gone = '{' + rest.map((x) => x.id).join(',') + '}';
+  await q('UPDATE lob_mail l SET member_id = $1 WHERE member_id = ANY($2::int[]) AND NOT EXISTS (SELECT 1 FROM lob_mail k WHERE k.member_id = $1 AND k.card = l.card AND k.period = l.period)', [keep.id, gone]);
+  await q('DELETE FROM members WHERE id = ANY($1::int[])', [gone]);
+  return { ok: true, kept: keep.id, name: `${v.first_name} ${v.last_name}`.trim(), removed: rest.length };
 }
 async function memberDelete(me, b) {
   allow(me, 'members_delete');
@@ -1280,7 +1306,7 @@ const ROUTES = {
   'POST /calendar/event': eventSave, 'POST /calendar/event/delete': eventDelete, 'POST /calendar/event/resend': eventResend, 'POST /calendar/task': taskSave, 'POST /calendar/task/done': taskDone, 'POST /calendar/task/delete': taskDelete,
   'POST /admin/reports/share/new': shareMake, 'POST /admin/reports/share/off': shareOff,
   'POST /members/updates': updatesList, 'POST /members/updates/approve': updatesApprove, 'POST /members/updates/dismiss': updatesDismiss,
-  'POST /members/households': householdSuggest, 'POST /members/household': householdAnswer, 'POST /members/list': memberList, 'POST /members/find': memberFind, 'POST /members/save': memberSave, 'POST /members/delete': memberDelete, 'POST /members/read': memberRead, 'POST /members/import': memberImport,
+  'POST /members/households': householdSuggest, 'POST /members/household': householdAnswer, 'POST /members/list': memberList, 'POST /members/find': memberFind, 'POST /members/save': memberSave, 'POST /members/delete': memberDelete, 'POST /members/merge': memberMerge, 'POST /members/read': memberRead, 'POST /members/import': memberImport,
   'POST /admin/cards/save': cardsSave, 'POST /admin/cards/key': cardsKey, 'POST /admin/cards/preview': cardsPreview,
   'POST /rsvp/event': rsvpEventSave, 'POST /rsvp/event/delete': rsvpEventDelete, 'POST /rsvp/responses': rsvpResponses, 'POST /rsvp/response/delete': rsvpResponseDelete, 'POST /rsvp/response/add': rsvpResponseAdd, 'POST /rsvp/response/update': rsvpResponseUpdate,
   'POST /projects/save': projectSave, 'POST /projects/delete': projectDelete, 'POST /projects/approve': projectApprove, 'POST /projects/budget': projectBudget,

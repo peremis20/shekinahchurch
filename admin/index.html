@@ -872,6 +872,7 @@ body:has(#pjmodal:not(.hide)) #side,body:has(#pjbmodal:not(.hide)) #side,body:ha
 .mt-gi{display:flex;gap:12px;align-items:center;text-align:left;background:#F8FAFD;border:1.5px solid #E6EBF3;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:#0E1B3D;transition:border-color .15s,background .15s}
 .mt-dup{display:flex;gap:12px;align-items:center;width:100%;margin-top:10px;text-align:left;background:#FFF8EC;border:1.5px solid #F0DDB5;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:#0E1B3D}.mt-dup:hover{border-color:#8A6420;background:#fff}.mt-dup.on{border-color:#0B2152;background:#EEF3FD;box-shadow:inset 0 0 0 1px #0B2152}
 .mt-dup .mt-go{margin-left:auto;font-weight:800;font-size:13.5px;color:#8A6420;white-space:nowrap}
+.mgrp td{background:#FFF8EC!important;border-top:2px solid #F0DDB5;padding:10px 14px!important}.mgrp td>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14.5px;color:#5C4415}.mgrp b{color:#0E1B3D}.mgrp .pbtn{padding:8px 16px;font-size:14px}
 .mfilt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#0B2152;color:#fff;border-radius:14px;padding:12px 16px;margin:0 0 14px;scroll-margin-top:16px;font-size:15px}.mfilt b{font-weight:800}.mfilt .sbtn{background:#fff;color:#0B2152;border-color:#fff}
 .mt-gi:hover{border-color:#0B2152;background:#fff}.mt-gi.on{border-color:#0B2152;background:#EEF3FD;box-shadow:inset 0 0 0 1px #0B2152}
 .mt-ic{flex:none;width:38px;height:38px;border-radius:11px;background:#FCEFC7;color:#8A6420;display:flex;align-items:center;justify-content:center}.mt-ic .i{width:19px;height:19px}
@@ -2293,13 +2294,15 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<button type="button" class="mt-dup'+(memK==='m:dup'?' on':'')+'" data-gap="dup"><span class="mt-ic">'+I('copy')+'</span><span class="mt-t"><b>'+nf(gc.dup||0)+'</b>Possible duplicates</span><span class="mt-go">'+(gc.dup?'See them':'None found')+'</span></button>'+
       '<div class="mt-f"><span>Send them the update form so they can fill it in.</span><button type="button" class="pbtn" data-gap="share">Share the form</button></div>';
     var FL={nophone:'with no phone number',noemail:'with no email',noreach:'with no phone and no email',nolast:'with no last name',nobday:'with no birthday',noaddr:'with no home address',dup:'who may be duplicates',bday:'with a birthday in '+MONTHS[(window.__bm||new Date().getMonth()+1)-1],mem:'who are members',vis:'who are visitors',don:'who are donors'},fk=memK?memK.slice(2):'';
-    $('mfilt').innerHTML=FL[fk]?'<div class="mfilt"><span>Showing <b>'+nf(mTotal)+'</b> '+(mTotal===1?'person':'people')+' '+FL[fk]+(fk==='dup'?'. Matching names sit next to each other, so you can open each one and delete the extra.':'.')+'</span><button type="button" class="sbtn" data-clear="1">Show everyone</button></div>':'';
+    $('mfilt').innerHTML=FL[fk]?'<div class="mfilt"><span>Showing <b>'+nf(mTotal)+'</b> '+(mTotal===1?'person':'people')+' '+FL[fk]+(fk==='dup'?'. Each group below has a Merge into one button.':'.')+'</span><button type="button" class="sbtn" data-clear="1">Show everyone</button></div>':'';
     var from=mTotal?(mPage-1)*mPer+1:0,to=Math.min(mTotal,mPage*mPer),filt=$('mq').value.trim()||$('mst').value||memK;
     $('mcount').textContent=mTotal?'Showing '+nf(from)+' to '+nf(to)+' of '+nf(mTotal)+(filt?' matching':'')+' '+(mTotal===1?'person':'people')+(filt?' ('+nf(mCounts.all)+' in all)':''):'';
     var SI={};mStatuses.forEach(function(s,i){SI[s]=i;});
     $('mlist').innerHTML=members.length?'<div class="mtwrap"><table class="mtable"><thead><tr><th>Name</th><th>Phone</th><th class="c-email">Email</th><th class="c-city">City</th><th>Status</th><th class="c-bday">Birthday</th><th class="ma"></th></tr></thead><tbody>'+
-      members.map(function(m){var nm=((m.title?m.title+' ':'')+m.first_name+' '+m.last_name).trim(),ini=((m.first_name||'')[0]||'')+((m.last_name||'')[0]||''),op=mOpen==m.id;
-        return '<tr class="mrow'+(op?' open':'')+'" data-m="open" data-id="'+m.id+'"><td><div class="mn"><span class="mav">'+esc(ini.toUpperCase()||'?')+'</span><div><b>'+esc(nm)+'</b>'+(m.household?'<small>'+esc(m.household)+'</small>':'')+'</div></div></td>'+
+      members.map(function(m,i){var nm=((m.title?m.title+' ':'')+m.first_name+' '+m.last_name).trim(),ini=((m.first_name||'')[0]||'')+((m.last_name||'')[0]||''),op=mOpen==m.id;
+        var gh='';if(memK==='m:dup'&&m.dup_group!=null&&(!i||members[i-1].dup_group!==m.dup_group)){var gp=members.filter(function(x){return x.dup_group===m.dup_group;});
+          gh='<tr class="mgrp"><td colspan="7"><div><span><b>'+gp.length+' records</b> look like the same person: '+esc((m.first_name+' '+m.last_name).trim())+'</span>'+(can('members_delete')&&gp.length>1?'<button type="button" class="pbtn" data-m="merge" data-ids="'+gp.map(function(x){return x.id;}).join(',')+'">Merge into one</button>':'')+'</div></td></tr>';}
+        return gh+'<tr class="mrow'+(op?' open':'')+'" data-m="open" data-id="'+m.id+'"><td><div class="mn"><span class="mav">'+esc(ini.toUpperCase()||'?')+'</span><div><b>'+esc(nm)+'</b>'+(m.household?'<small>'+esc(m.household)+'</small>':'')+'</div></div></td>'+
           '<td>'+(m.phone?'<a href="tel:'+esc(m.phone.replace(/[^0-9+]/g,''))+'">'+esc(P(m.phone))+'</a>':'')+'</td>'+
           '<td class="c-email">'+(m.email?'<a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a>':'')+'</td>'+
           '<td class="c-city">'+esc(m.city||'')+'</td><td><span class="mpill s'+(SI[m.status]==null?9:SI[m.status])+'">'+esc(m.status)+'</span></td>'+
@@ -2326,6 +2329,10 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function onMem(e){if(e.target.closest('a'))return;var b=e.target.closest('[data-m]');if(!b)return;var a=b.getAttribute('data-m'),id=+b.getAttribute('data-id')||0;
     if(a==='open'){mOpen=mOpen==id?null:id;renderMembers();return;}
     if(a==='edit')memberForm(members.filter(function(x){return x.id==id;})[0]);
+    else if(a==='merge'){var ids=(b.getAttribute('data-ids')||'').split(',').map(Number).filter(Boolean),gm=members.filter(function(x){return ids.indexOf(x.id)>=0;});
+      if(ids.length<2||!confirm('Merge these '+ids.length+' records into one?\n\n'+gm.map(function(x){return (x.first_name+' '+x.last_name).trim()+(x.phone?', '+x.phone:'')+(x.email?', '+x.email:'');}).join('\n')+'\n\nWe keep the most complete record, fill in anything missing from the others, keep all notes, and delete the extra records. This cannot be undone.'))return;
+      b.disabled=true;b.textContent='Merging...';
+      mapi('/members/merge',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:ids})}).then(function(j){toast('Merged into one record for '+(j.name||'this person'));mOpen=null;loadMembers(true);}).catch(function(err){b.disabled=false;b.textContent='Merge into one';alert(err.message);});}
     else if(a==='cancel')mCloseForm(true);
     else if(a==='del'){var m=members.filter(function(x){return x.id==id;})[0];if(!m||!confirm('Delete '+m.first_name+' '+m.last_name+'? This cannot be undone.'))return;
       mapi('/members/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).then(function(){mOpen=null;loadMembers(true);}).catch(function(err){alert(err.message);});}
