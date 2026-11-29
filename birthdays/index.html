@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Birthdays this month | Shekinah SDA Church</title><meta name="description" content="Celebrate this month's birthdays in the Shekinah Haitian SDA Church family."><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DBRNW7DHZH"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());var shkIn=false;try{shkIn=localStorage.getItem("shk_internal")==="1"}catch(e){}gtag("config","G-DBRNW7DHZH",shkIn?{traffic_type:"internal"}:{});</script>
+<style>
+:root{--navy:#13294B;--cream:#FAF6EE;--gold:#E2B85C;--line:#EDE5D3;--ink:#3D4554;--muted:#6B6F78}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--navy) 0,var(--navy) 250px,var(--cream) 250px);color:var(--ink);font-family:'Mulish',system-ui,sans-serif;font-size:17px;line-height:1.6}
+header{display:flex;justify-content:center;padding:22px 20px 26px}header img{height:52px;width:auto;display:block}
+main{max-width:680px;margin:0 auto;padding:0 16px 48px}
+.card{background:#fff;border-radius:24px;box-shadow:0 18px 48px rgba(19,41,75,.16);overflow:hidden}
+.top{padding:30px 28px 24px;border-bottom:1px solid var(--line);text-align:center}
+.kick{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--navy);background:#F3E3BC;border-radius:40px;padding:5px 12px;margin-bottom:12px}
+h1{font-family:'Libre Baskerville',serif;color:var(--navy);font-size:clamp(26px,7vw,36px);line-height:1.2;margin:0 0 8px}
+.top p{margin:0;color:var(--muted)}
+.count{font-weight:800;color:#8A6420}
+ul{list-style:none;margin:0;padding:10px 18px 22px}
+li{display:flex;align-items:center;gap:16px;padding:12px 10px;border-bottom:1px solid var(--line)}
+li:last-child{border-bottom:0}
+.day{flex:0 0 58px;height:58px;border-radius:16px;background:#FFF7E6;border:1.5px solid #F0DDB0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.day b{font:800 22px Mulish,system-ui,sans-serif;color:var(--navy)}
+.day small{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8A6420;margin-top:3px}
+.name{font-weight:800;color:var(--navy);font-size:18px}
+.when{font-size:14px;color:var(--muted)}
+li.today{background:#FFFBF2;border-radius:16px}
+li.today .day{background:var(--gold);border-color:var(--gold)}
+.tag{display:inline-block;margin-left:8px;font-size:12px;font-weight:800;color:#fff;background:var(--navy);border-radius:20px;padding:2px 9px;vertical-align:2px}
+.empty,.load{padding:34px 28px;text-align:center;color:var(--muted)}
+.foot{text-align:center;margin-top:22px;font-size:15px;color:var(--muted)}
+.foot a{color:var(--navy);font-weight:800}
+@media (max-width:480px){.top{padding:26px 20px 20px}ul{padding:6px 8px 16px}li{gap:12px}.day{flex-basis:52px;height:52px}.name{font-size:17px}}
+</style></head><body>
+<header><a href="/"><img src="/assets/logo-dark.png?v=4" alt="Shekinah Haitian Seventh-day Adventist Church" width="191" height="52"></a></header>
+<main><div class="card">
+<div class="top"><span class="kick">Bòn fèt · Happy birthday</span><h1 id="t">Birthdays this month</h1><p id="sub">Let's celebrate our church family.</p></div>
+<div id="list" class="load">Loading birthdays…</div>
+</div>
+<p class="foot">Is your birthday missing or wrong? <a href="/update/">Update your information</a></p>
+</main>
+<script>
+(function(){
+  var API='https://br-old-sea-b51wuht3-api.compute.c-7.us-east-2.aws.neon.tech/birthdays';
+  var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var SHORT=['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'];
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function chicagoDay(){try{return Number(new Date().toLocaleString('en-US',{timeZone:'America/Chicago',day:'numeric'}));}catch(e){return new Date().getDate();}}
+  var box=document.getElementById('list');
+  fetch(API).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+    var m=j.month-1, name=MONTHS[m]||'', p=j.people||[], today=chicagoDay();
+    document.getElementById('t').textContent=name+' birthdays';
+    document.title=name+' birthdays | Shekinah SDA Church';
+    document.getElementById('sub').innerHTML=p.length?'<span class="count">'+p.length+(p.length===1?' birthday':' birthdays')+'</span> in our church family this month. Let\'s celebrate them.':'Let\'s celebrate our church family.';
+    if(!p.length){box.className='empty';box.textContent='No birthdays on our list for '+name+' yet.';return;}
+    box.className='';
+    box.innerHTML='<ul>'+p.map(function(x){var t=x.day===today;
+      return '<li'+(t?' class="today"':'')+'><div class="day"><b>'+x.day+'</b><small>'+esc(SHORT[m]||'')+'</small></div><div><div class="name">'+esc(String(x.name).replace(/\s+/g,' '))+(t?'<span class="tag">Today</span>':'')+'</div><div class="when">'+esc(name)+' '+x.day+'</div></div></li>';}).join('')+'</ul>';
+  }).catch(function(){box.className='empty';box.textContent='Sorry, the birthday list could not load. Please try again later.';});
+})();
+</script>
+</body></html>

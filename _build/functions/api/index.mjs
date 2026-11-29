@@ -979,6 +979,20 @@ const TK_COLS = "id, title, to_char(due_on, 'YYYY-MM-DD') AS due_on, assigned_to
 const calEdit = (me) => !!me.perms.calendar_edit; // Jimmy, Nov 11, 2026: the whole team can view; only people with "Edit the calendar" can add, edit or delete
 const dayOf = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(Date.parse(String(v))) ? String(v) : null);
 const timeOf = (v) => { const m = /^([01]?\d|2[0-3]):([0-5]\d)(:\d\d)?$/.exec(String(v || '').trim()); return m ? m[1].padStart(2, '0') + ':' + m[2] : null; };
+// Public: this month's birthdays for the /birthdays/ page (Jimmy, Nov 29, 2026). Everyone in the contacts with a
+// birthday, children included, except people who left (Inactive, Transferred out, Donor). Only the name and day go out,
+// never the year, age or any contact detail. The month follows Chicago time, so the page turns over on its own.
+async function publicBirthdays() {
+  const cur = await one(`SELECT extract(month FROM (now() AT TIME ZONE 'America/Chicago'))::int AS m, extract(year FROM (now() AT TIME ZONE 'America/Chicago'))::int AS y`);
+  const list = await rows(`SELECT DISTINCT ON (lower(trim(first_name)), lower(trim(coalesce(last_name, ''))), extract(day FROM birthday))
+      trim(first_name) AS first, trim(coalesce(last_name, '')) AS last, extract(day FROM birthday)::int AS day
+    FROM members WHERE birthday IS NOT NULL AND extract(month FROM birthday)::int = $1 AND trim(coalesce(first_name, '')) <> ''
+      AND status NOT IN ('Inactive', 'Transferred out', 'Donor')
+    ORDER BY lower(trim(first_name)), lower(trim(coalesce(last_name, ''))), extract(day FROM birthday), id`, [cur.m]);
+  const people = list.map((r) => ({ name: (r.first + ' ' + r.last).replace(/\s+/g, ' ').trim(), day: Number(r.day) }))
+    .sort((a, b) => a.day - b.day || a.name.localeCompare(b.name));
+  return { month: cur.m, year: cur.y, people };
+}
 // Public: events marked "Show on the website", from today on, for the /events/ page.
 async function publicEvents() {
   const list = await rows(`SELECT ${EV_PUB}, repeat, to_char(repeat_until, 'YYYY-MM-DD') AS repeat_until FROM cal_events WHERE is_public AND (NOT is_program OR approval = 'Approved') AND (coalesce(ends_on, starts_on) >= (now() AT TIME ZONE 'America/Chicago')::date - 1 OR repeat <> 'none')
@@ -1625,6 +1639,7 @@ async function route(req, path) {
   if (key === 'POST /submit') return submit(req);
   if (key === 'GET /content') return publicContent();
   if (key === 'GET /events') return publicEvents();
+  if (key === 'GET /birthdays') return publicBirthdays();
   if (key === 'GET /likes') return likesGet(req);
   if (key === 'POST /likes') return likesPost(req);
   if (key === 'GET /rsvp') return rsvpPublicGet(req);

@@ -580,6 +580,18 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/members/updates'); ok(r.status === 401, 'review list needs sign in');
 }
 
+// ---- public birthdays page ----
+{ const m = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'numeric' })), mm = String(m).padStart(2, '0'), om = String(m % 12 + 1).padStart(2, '0');
+  await db.query(`INSERT INTO members (first_name, last_name, email, phone, status, birthday) VALUES
+    ('Bday', 'Late', 'secret@x.org', '(817) 555-9191', 'Member', '1980-${mm}-20'), ('Bday', 'Early', '', '', 'Visitor', '2015-${mm}-02'),
+    ('bday ', 'late', '', '', 'Member', '1980-${mm}-20'), ('Bday', 'Gone', '', '', 'Transferred out', '1970-${mm}-05'),
+    ('Bday', 'Next', '', '', 'Member', '1990-${om}-01')`);
+  r = await call('GET', '/birthdays'); const bp = r.j.people.filter((x) => /^bday /i.test(x.name));
+  ok(r.status === 200 && r.j.month === m, 'birthdays for this month', r.j.month);
+  ok(bp.map((x) => x.name + ':' + x.day).join(',') === 'Bday Early:2,Bday Late:20', 'sorted by day, children in, duplicates and people who left out', bp);
+  ok(!JSON.stringify(r.j).includes('secret@x.org') && !JSON.stringify(r.j).includes('1980') && !JSON.stringify(r.j).includes('555-9191'), 'no email, phone or birth year goes out');
+}
+
 // ---- sign out everywhere ----
 r = await call('POST', '/admin/logout-all', { token: O }); ok(r.status === 200 && r.j.ended >= 1, 'sign out of all devices', r.j);
 r = await call('GET', '/admin/check', { token: O }); ok(r.status === 401, 'all sessions ended', r.status);
