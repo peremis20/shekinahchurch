@@ -338,6 +338,9 @@ r = await call('POST', '/projects/save', { token: O, body: { project: { id: PJ.i
 r = await call('GET', '/projects', { token: T.leader }); ok(r.j.projects.length === 2 && r.j.projects[0].status === 'Planned' && r.j.projects.reduce((a, p) => a + p.cost, 0) === 1500, 'total adds up', r.j.projects);
 r = await call('POST', '/projects/delete', { token: T.leader, body: { id: PJ2.id } }); ok(r.status === 403, 'cannot delete someone else\'s project');
 r = await call('POST', '/projects/save', { token: T.leader, body: { project: { name: 'Carpet', dept: 'Building Development', cost: 8000, actual_cost: '', status: 'Completed', progress: 20 } } }); ok(r.status === 200 && r.j.project.progress === 100 && r.j.project.actual_cost === 0 && r.j.project.status === 'Completed', 'completed means 100 percent', r.j);
+ok(r.j.project.money_type === 'Expense', 'projects are expenses by default', r.j);
+r = await call('POST', '/projects/save', { token: T.leader, body: { project: { name: 'Bake sale', dept: 'Youth', cost: 450, money_type: 'Income' } } }); ok(r.status === 200 && r.j.project.money_type === 'Income' && r.j.project.cost === 450, 'a project can be income', r.j);
+r = await call('POST', '/projects/save', { token: T.leader, body: { project: { name: 'Odd', cost: 1, money_type: 'Gift' } } }); ok(r.status === 200 && r.j.project.money_type === 'Expense', 'unknown type falls back to expense', r.j);
 r = await call('POST', '/projects/budget', { token: T.leader, body: { budget: 5 } }); ok(r.status === 403, 'only managers set the budget');
 r = await call('POST', '/projects/budget', { token: O, body: { budget: '20,000' } }); ok(r.status === 200 && r.j.budget === 20000, 'set budget', r.j);
 r = await call('GET', '/projects', { token: T.leader }); ok(r.j.budget === 20000 && r.j.statuses.length === 4, 'budget shows for everyone', r.j.budget);

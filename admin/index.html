@@ -322,8 +322,9 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pj-empty{padding:40px 16px;text-align:center;color:#5D6A80;font-weight:600}
 .pj-foot{margin:-6px 0 0;text-align:right}
 .pj-modal{position:fixed;inset:0;background:rgba(10,20,45,.45);z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px}.pj-modal.hide{display:none}
-.pj-dt{white-space:nowrap}.pj-dt small{display:block;color:#6B7A93;font-weight:600;font-size:12.5px}.pj-dt span{color:#6B7A93;font-weight:600}.pj-late{display:block;font-style:normal;font-size:12px;font-weight:800;color:#B42318;margin-top:2px}
+.pj-mty{display:block;color:#B4232F;font-weight:700;font-size:12px}.pj-mty.in{color:#157A2F}.pj-dt{white-space:nowrap}.pj-dt small{display:block;color:#6B7A93;font-weight:600;font-size:12.5px}.pj-dt span{color:#6B7A93;font-weight:600}.pj-late{display:block;font-style:normal;font-size:12px;font-weight:800;color:#B42318;margin-top:2px}
 .pj-dlg{background:#fff;border-radius:18px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.pj-dlg.sm{max-width:420px}.pj-dlg h3{margin:0 0 14px;font:800 21px Mulish,system-ui,sans-serif;color:#0E1B3D}
+.pj-mt{grid-column:span 2;display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px;color:#33415C}.pj-mt .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pj-mt .seg button{border:1px solid #D5DCE8;background:#fff;border-radius:10px;padding:10px 8px;font:800 14px Mulish,system-ui,sans-serif;color:#33415C;cursor:pointer}.pj-mt .seg button.on[data-mt=Expense]{background:#FDE7EA;border-color:#E5A3AC;color:#B4232F}.pj-mt .seg button.on[data-mt=Income]{background:#E3F6E8;border-color:#9ED3AC;color:#157A2F}
 .pj-f{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.pj-f label{grid-column:span 2}.pj-f label.h{grid-column:span 3}.pj-f .w{grid-column:1/-1}.pj-f label{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px;color:#33415C;min-width:0}
 .pj-f input,.pj-f select,.pj-f textarea{border:1.5px solid #D3DBE8;border-radius:10px;padding:0 12px;height:46px;font-size:16px;color:#0E1B3D;background:#fff;width:100%;min-width:0;font-family:inherit}.pj-f textarea{height:auto;padding:10px 12px}
 .pj-files{display:flex;flex-direction:column;gap:8px}.pj-fh{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:700;font-size:14px;color:#33415C}
@@ -1156,10 +1157,10 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
               <label class="w">Project name<input data-p="name" type="text" maxlength="200" placeholder="Example: New carpet"></label>
               <label>Department<select id="pjdsel"></select><input data-p="dept" id="pjdnew" aria-label="New department name" class="hide" type="text" maxlength="100" placeholder="Type your own category"></label>
               <label>Status<select data-p="status"></select></label>
-              <label>Progress (%)<input data-p="progress" type="number" min="0" max="100" step="5" placeholder="0"></label>
+              <div class="pj-mt"><span>Type</span><div class="seg" role="group" aria-label="Expenses or Income"><button type="button" data-mt="Expense">Expenses</button><button type="button" data-mt="Income">Income</button></div><input data-p="money_type" type="hidden"></div>
               <label class="h">Start date<input data-p="start_on" type="date"></label>
               <label class="h">End date<input data-p="end_on" type="date"></label>
-              <label class="h">Cost ($)<input data-p="cost" type="text" inputmode="decimal" placeholder="0.00"></label>
+              <label class="h">Amount ($)<input data-p="cost" type="text" inputmode="decimal" placeholder="0.00"></label>
               <label class="w">Purpose of the project<textarea data-p="purpose" rows="3" maxlength="2000" placeholder="What is it for?"></textarea></label>
               <div class="w pj-files"><div class="pj-fh"><span>Attachments</span><label class="pj-fadd">+ Add files<input type="file" id="pjfile" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.heic,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></label></div>
                 <div class="pj-fl" id="pjflist"></div><span class="pj-fnote">Quotes, receipts, photos or documents. PDF, photo, Word, Excel or PowerPoint, up to 4 MB each. Large photos are made smaller for you.</span></div>
@@ -1570,7 +1571,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'visit',grp:'com',label:'Visit Requests',icon:'cal',title:'Visit Requests',sub:'Welcome families who plan to visit.',area:['visit']},
     {k:'newsletter',grp:'ppl',label:'Email Sign Ups',icon:'mail',title:'Email Sign Ups',sub:'Send updates to everyone on the email list.',area:['newsletter'],orPerm:'email_list'},
     {k:'mem',grp:'ppl',label:'Members',icon:'group',title:'Members',sub:'Church family records, birthdays and households.',need:'members_view'},
-    {k:'proj',grp:'mng',label:'Projects',icon:'clip',title:'Church Projects',sub:'Add projects and their cost. The total updates as you add.'},
+    {k:'proj',grp:'mng',label:'Projects',icon:'clip',title:'Church Projects',sub:'Add each project as an expense or income. The totals update as you add.'},
     {k:'team',grp:'ppl',label:'Team',icon:'team',title:'Team',sub:'Who can sign in and what they can do.',need:'team_manage'},
     {k:'rsvp',grp:'mng',label:'RSVP',icon:'ticket',title:'RSVP',sub:'Invite people with a QR code and see who is coming.'},
     {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'Any church order: shirts, meals, books, tickets, sign ups. Payments and pickup.',need:'calendar_edit',need2:'team_manage'},
@@ -3052,13 +3053,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else $('pjlist').innerHTML='<div class="pj-empty">Could not load projects. '+esc(e.message)+'</div>';});}
   function pjDepts(){var all=PJ.depts.slice();PJ.list.forEach(function(p){if(p.dept&&all.indexOf(p.dept)<0)all.push(p.dept);});return all;}
   function renderProj(){
-    var L=PJ.list,total=L.reduce(function(a,p){return a+Number(p.cost||0);},0),by={},cnt={};
-    L.forEach(function(p){var d=p.dept||'Other';by[d]=(by[d]||0)+Number(p.cost||0);cnt[p.status]=(cnt[p.status]||0)+1;});
+    var L=PJ.list,isIn=function(p){return p.money_type==='Income';},total=L.reduce(function(a,p){return a+(isIn(p)?0:Number(p.cost||0));},0),income=L.reduce(function(a,p){return a+(isIn(p)?Number(p.cost||0):0);},0),net=income-total,by={},cnt={};
+    L.forEach(function(p){var d=p.dept||'Other';if(!isIn(p))by[d]=(by[d]||0)+Number(p.cost||0);cnt[p.status]=(cnt[p.status]||0)+1;});
     var deps=Object.keys(by).sort(function(a,b){return by[b]-by[a];});
-    var k='<div class="pj-kpi main"><div class="ic">'+pjI('layers')+'</div><div style="min-width:0"><b>'+usd(total)+'</b><span>Total Project Cost</span></div></div>'+
+    var k='<div class="pj-kpi main"><div class="ic">'+pjI('layers')+'</div><div style="min-width:0"><b>'+usd(total)+'</b><span>Total Expenses</span></div></div>'+
+      '<div class="pj-kpi"><div class="ic" style="background:#E3F6E8;color:#157A2F">'+pjI('coins')+'</div><div style="min-width:0"><b style="color:#157A2F">'+usd(income)+'</b><span>Total Income</span></div></div>'+
+      '<div class="pj-kpi"><div class="ic" style="background:#F1E8FF;color:#7C3AED">'+pjI('target')+'</div><div style="min-width:0"><b'+(net<0?' style="color:#B42318"':'')+'>'+(net<0?'-':'')+usd(Math.abs(net))+'</b><span>Net balance</span></div></div>'+
       '<div class="pj-kpi"><div class="ic" style="background:#E3EDFF;color:#1D5FE0">'+pjI('clip')+'</div><div><b>'+L.length+'</b><span>Total Projects</span></div></div>';
-    deps.slice(0,2).forEach(function(d){var m=pjDep(d);k+='<div class="pj-kpi"><div class="ic" style="background:'+m[2]+';color:'+m[1]+'">'+pjI(m[0])+'</div><div style="min-width:0"><b>'+usd(by[d])+'</b><span>'+esc(d)+'</span></div></div>';});
-    for(var z=deps.length;z<2;z++)k+='<div class="pj-kpi"><div class="ic" style="background:#EEF1F6;color:#475467">'+pjI('tag')+'</div><div><b>$0.00</b><span>No department yet</span></div></div>';
     $('pjkpis').innerHTML=k;
     // status donut
     var order=['In Progress','Planned','Not Started','Completed'],C=2*Math.PI*42,off=0,arcs='';
@@ -3084,11 +3085,11 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var ss=$('pjst'),cs=ss.value;ss.innerHTML='<option value="">All Statuses</option>'+PJ.statuses.map(function(x){return '<option'+(x===cs?' selected':'')+'>'+esc(x)+'</option>';}).join('');
     var q=$('pjq').value.trim().toLowerCase(),dv=sd.value,sv=ss.value;
     var list=L.filter(function(p){return (!dv||(p.dept||'Other')===dv)&&(!sv||p.status===sv)&&(!q||[p.name,p.dept,p.purpose,p.status].join(' ').toLowerCase().indexOf(q)>=0);});
-    $('pjlist').innerHTML=list.length?'<table><thead><tr><th>Project Name</th><th>Department</th><th>Cost</th><th>Status</th><th>Board</th><th>Dates</th><th>Actions</th></tr></thead><tbody>'+list.map(function(p){
+    $('pjlist').innerHTML=list.length?'<table><thead><tr><th>Project Name</th><th>Department</th><th>Amount</th><th>Status</th><th>Board</th><th>Dates</th><th>Actions</th></tr></thead><tbody>'+list.map(function(p){
       var m=pjDep(p.dept||'Other'),st=PJ_ST[p.status]||PJ_ST.Planned,pr=Math.max(0,Math.min(100,+p.progress||0));
       return '<tr><td class="nm"><b>'+esc(p.name)+'</b>'+(p.purpose?'<span>'+esc(p.purpose)+'</span>':'')+((p.files||[]).length?'<div class="pj-clips">'+p.files.map(function(f){return '<button type="button" data-pjf="'+f.id+'" title="Download '+esc(f.name)+'">'+pjI('file')+' '+esc(f.name)+'</button>';}).join('')+'</div>':'')+'</td>'+
         '<td data-l="Department">'+(p.dept?'<span class="pj-chip" style="background:'+m[2]+';color:'+m[1]+'">'+pjI(m[0])+'<span>'+esc(p.dept)+'</span></span>':'')+'</td>'+
-        '<td class="m" data-l="Cost">'+usd(p.cost)+'</td>'+
+        '<td class="m" data-l="Amount">'+(isIn(p)?'<span style="color:#157A2F">+'+usd(p.cost)+'</span><small class="pj-mty in">Income</small>':usd(p.cost)+'<small class="pj-mty">Expense</small>')+'</td>'+
         '<td data-l="Status"><span class="pj-st" style="background:'+st[2]+';color:'+st[3]+'"><span style="color:'+st[1]+';display:grid">'+pjI(st[0])+'</span>'+esc(p.status)+'</span></td>'+
         '<td data-l="Board">'+pjAppr(p)+'</td>'+
         '<td class="m pj-dt" data-l="Dates">'+(p.start_on||p.end_on?esc(p.start_on?pjDay(p.start_on):'Start not set')+'<small>to '+esc(p.end_on?pjDay(p.end_on):'not set')+'</small>':'<span>Added '+esc(fmtDate(p.added_on))+'</span>')+
@@ -3103,7 +3104,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function pjSide(){var L=PJ.list,today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+60*864e5).toISOString().slice(0,10),need=[];
     L.forEach(function(p){if(p.status==='Completed')return;
       if(p.end_on&&p.end_on<today)need.push([0,p,'Past due since '+pjDay(p.end_on),'#B4232F']);
-      if(!Number(p.cost))need.push([2,p,'No cost yet','#8A5A00']);
+      if(!Number(p.cost))need.push([2,p,'No amount yet','#8A5A00']);
       if((p.approval||'Waiting')==='Waiting')need.push([3,p,'Waiting for board approval','#8A5A00']);
       if(!p.start_on&&!p.end_on)need.push([4,p,'No start or end date','#5D6A80']);});
     need.sort(function(a,b){return a[0]-b[0];});
@@ -3151,7 +3152,10 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     $('pjform').querySelector('[data-p="status"]').innerHTML=PJ.statuses.map(function(x){return '<option>'+esc(x)+'</option>';}).join('');
     $('pjform').querySelectorAll('[data-p]').forEach(function(el){var k=el.getAttribute('data-p');
       el.value=p?((k==='cost'||k==='actual_cost')?Number(p[k]||0).toFixed(2):(p[k]==null?'':p[k])):(k==='status'?'Planned':'');});
+    pjMt(p&&p.money_type==='Income'?'Income':'Expense');
     pjDeptSel(p?p.dept||'':'');pjFiles=p&&p.files?p.files.slice():[];pjQueue=[];pjFRender();$('pjfile').value='';$('pjmsg').textContent='';$('pjmodal').classList.remove('hide');$('pjform').querySelector('[data-p="name"]').focus();}
+  function pjMt(v){$('pjform').querySelector('[data-p="money_type"]').value=v;$('pjform').querySelectorAll('[data-mt]').forEach(function(b){var on=b.getAttribute('data-mt')===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');});}
+  $('pjform').addEventListener('click',function(e){var b=e.target.closest('[data-mt]');if(b)pjMt(b.getAttribute('data-mt'));});
   function pjDeptSel(v){var all=pjDepts(),sl=$('pjdsel'),ni=$('pjdnew');if(v&&all.indexOf(v)<0)all.push(v);all.sort(function(x,y){if(x==='Other')return 1;if(y==='Other')return -1;return x.localeCompare(y,undefined,{sensitivity:'base'});});
     sl.innerHTML='<option value="">Choose one</option>'+all.map(function(d){return '<option'+(d===v?' selected':'')+'>'+esc(d)+'</option>';}).join('')+'<option value="__new">+ Add your own</option>';
     ni.value=v;ni.classList.add('hide');}
@@ -3166,7 +3170,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(!o.name){$('pjmsg').textContent='Please add the project name.';return;}
     var ok=function(v){var n=Number(String(v||'0').replace(/[$,\s]/g,''));return isFinite(n)&&n>=0;};
     if(!o.dept&&$('pjdsel').value==='__new'){$('pjmsg').textContent='Please type the new department name.';return;}
-    if(o.cost==='')o.cost='0';if(!ok(o.cost)){$('pjmsg').textContent='Please enter the cost as a number.';return;}
+    if(o.cost==='')o.cost='0';if(!ok(o.cost)){$('pjmsg').textContent='Please enter the amount as a number.';return;}
     o.actual_cost=o.cost;
     if(o.start_on&&o.end_on&&o.end_on<o.start_on){$('pjmsg').textContent='The end date cannot be before the start date.';return;}
     $('pjmsg').textContent='Saving...';
@@ -3181,9 +3185,9 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       .then(function(){PJ.list=PJ.list.filter(function(x){return String(x.id)!==id;});renderProj();}).catch(function(err){alert(err.message);});});
   $('pjq').addEventListener('input',renderProj);$('pjdept').addEventListener('change',renderProj);$('pjst').addEventListener('change',renderProj);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'){pjClose();$('pjbmodal').classList.add('hide');}});
-  $('pjcsv').onclick=function(){var cols=['name','dept','purpose','cost','status','approval','approval_on','progress','start_on','end_on','added_on','created_by'],head=['Project','Department','Purpose','Cost','Status','Board','Board decision on','Progress %','Start','End','Added on','Added by'];
-    var t=function(k){return PJ.list.reduce(function(a,p){return a+Number(p[k]||0);},0).toFixed(2);};
-    var csv=[head.join(',')].concat(PJ.list.map(function(p){return cols.map(function(c){return '"'+String(p[c]==null?'':p[c]).replace(/"/g,'""')+'"';}).join(',');})).concat(['"Total","","",'+t('cost')+',"","","","","","","",""']).join('\r\n');
+  $('pjcsv').onclick=function(){var cols=['name','dept','purpose','money_type','cost','status','approval','approval_on','start_on','end_on','added_on','created_by'],head=['Project','Department','Purpose','Type','Amount','Status','Board','Board decision on','Start','End','Added on','Added by'];
+    var t=function(ty){return PJ.list.reduce(function(a,p){return a+((p.money_type==='Income')===(ty==='Income')?Number(p.cost||0):0);},0).toFixed(2);};
+    var csv=[head.join(',')].concat(PJ.list.map(function(p){return cols.map(function(c){return '"'+String(p[c]==null?'':p[c]).replace(/"/g,'""')+'"';}).join(',');})).concat(['"Total expenses","","","Expense",'+t('Expense')+',"","","","","","",""','"Total income","","","Income",'+t('Income')+',"","","","","","",""']).join('\r\n');
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='shekinah-projects.csv';document.body.appendChild(a);a.click();a.remove();};
   $('mq').addEventListener('input',function(){clearTimeout(mTimer);mTimer=setTimeout(function(){mPage=1;loadMembers();},300);});
   $('mst').addEventListener('change',function(){mPage=1;loadMembers();});$('msort').addEventListener('change',function(){mPage=1;loadMembers();});
