@@ -30,6 +30,8 @@ input:focus,select:focus{outline:none;border-color:var(--gold2);box-shadow:0 0 0
 .note{color:var(--muted);font-size:14px;margin:10px 0 0}
 .done{text-align:center}.code{display:inline-block;font:800 34px Mulish,system-ui,sans-serif;letter-spacing:.06em;color:var(--navy);background:#FFF7E6;border:2px dashed var(--gold2);border-radius:16px;padding:8px 22px;margin:10px 0}
 .pay{display:grid;gap:12px;margin:18px 0 6px;text-align:left}.pay div{border:1.5px solid var(--line);border-radius:14px;padding:12px 16px}.pay b{display:block;color:var(--navy);font-size:18px;word-break:break-all}.pay small{font-weight:800;color:#8A6420;text-transform:uppercase;letter-spacing:.06em}
+.amts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.amts button{height:48px;border:1.5px solid #D9DFE9;background:#fff;border-radius:12px;font:800 17px Mulish,system-ui,sans-serif;color:var(--navy);cursor:pointer}.amts button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.bar{height:12px;background:#EFE7D6;border-radius:20px;overflow:hidden;margin:14px 0 6px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#C9973A,#E2B85C);border-radius:20px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 @media (max-width:560px){.card{padding:20px 16px}.two{grid-template-columns:1fr}.line,.line.nosize,.line.nolabel,.line.plain{grid-template-columns:1fr 48px;padding-bottom:12px;border-bottom:1px solid var(--line)}.line>div:not(.q){grid-column:1/-1}.line .q{grid-column:1}.line .rm{grid-column:2}}
 </style></head><body>
@@ -57,7 +59,28 @@ input:focus,select:focus{outline:none;border-color:var(--gold2);box-shadow:0 0 0
   function priceTag(){if(!IT.choices.length||!mixed())return IT.price_cents?usd(IT.price_cents)+' each':'Free';return 'From '+usd(Math.min.apply(null,IT.choices.map(cp)));}
   function free(){return !IT.price_cents&&IT.choices.every(function(c){return !c.price_cents;});}
   function lines(){document.getElementById('lines').innerHTML=LN.map(lineHtml).join('');total();}
-  function form(){var out=IT.left===0,open=!IT.closed&&!IT.past&&!out;
+  function giftForm(){var open=!IT.closed;
+    app.innerHTML='<span class="kick">Give to a cause</span><h1>'+esc(IT.title)+'</h1>'+(IT.description?'<p class="desc">'+esc(IT.description)+'</p>':'')+
+      (open?'<form id="f" novalidate><h2>Your gift</h2><div class="amts">'+[25,50,100,250].map(function(v){return '<button type="button" data-a="'+v+'">$'+v+'</button>';}).join('')+'</div>'+
+      '<div class="f"><label for="am">Amount (USD)</label><input id="am" inputmode="decimal" placeholder="Other amount" maxlength="12"></div>'+
+      '<h2>Your information</h2><div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="name" maxlength="120" required></div><div class="two"><div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email" maxlength="254" required></div><div class="f"><label for="ph">Phone (optional)</label><input id="ph" type="tel" autocomplete="tel" maxlength="40"></div></div>'+
+      '<div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" tabindex="-1" autocomplete="off"></div>'+
+      '<button class="go" id="go">Continue</button><p class="err" id="err" role="alert"></p><p class="note">Next you get a short gift code. Send your gift with Zelle or Cash App and put the code in the memo, so it goes to this cause. Every dollar goes to this cause.</p></form>'
+      :'<p class="note" style="margin-top:18px">This cause is not taking gifts right now. <a href="/give/causes/">See other causes</a>.</p>');
+    if(!open)return;var am=document.getElementById('am'),f=document.getElementById('f');
+    f.addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;am.value=b.getAttribute('data-a');f.querySelectorAll('[data-a]').forEach(function(x){x.classList.toggle('on',x===b);});});
+    am.addEventListener('input',function(){f.querySelectorAll('[data-a]').forEach(function(x){x.classList.toggle('on',x.getAttribute('data-a')===am.value.trim());});});
+    f.onsubmit=function(e){e.preventDefault();var err=document.getElementById('err'),go=document.getElementById('go'),v=Number(am.value.replace(/[$,\s]/g,''));err.textContent='';
+      if(!(v>=1)){err.textContent='Please choose or type the amount you would like to give.';return;}
+      go.disabled=true;go.textContent='Sending...';
+      fetch(API+'/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({i:code,amount:String(v),name:document.getElementById('nm').value.trim(),email:document.getElementById('em').value.trim(),phone:document.getElementById('ph').value.trim(),website:document.getElementById('website').value})})
+        .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Please try again.');return j;});})
+        .then(function(j){try{gtag('event','gift_started',{cause:IT.title,value:v,currency:'USD'});}catch(x){}var p=j.pay||{};window.scrollTo(0,0);
+          app.innerHTML='<div class="done"><span class="kick">Thank you</span><h1>One more step</h1><p class="note">Your gift code</p><div class="code">'+esc(j.order.code)+'</div><p style="font-weight:800;color:var(--navy);font-size:20px;margin:6px 0 0">'+usd(j.order.total_cents)+' for '+esc(IT.title)+'</p>'+
+            '<div class="pay">'+(p.zelle?'<div><small>Zelle</small><b>'+esc(p.zelle)+'</b></div>':'')+(p.cashapp?'<div><small>Cash App</small><b>'+esc(p.cashapp)+'</b></div>':'')+'</div>'+
+            '<p style="margin:12px 0 0">Please send your gift and write <b>'+esc(j.order.code)+'</b> in the memo, so it goes to the right cause. We emailed you these steps, and you will get a thank you email when it arrives.</p><p class="note"><a href="/give/causes/">See other causes</a></p></div>';})
+        .catch(function(x){err.textContent=x.message;go.disabled=false;go.textContent='Continue';});};}
+  function form(){if(IT.kind==='gift')return giftForm();var out=IT.left===0,open=!IT.closed&&!IT.past&&!out;
     app.innerHTML='<span class="kick">Order form</span><h1>'+esc(IT.title)+'</h1><div class="meta"><span>'+priceTag()+'</span><span>'+(open?'Order by '+esc(day(IT.deadline)):out?'Sold out':'Ordering has ended')+'</span>'+(open&&IT.left!=null&&IT.left<=20?'<span>Only '+IT.left+' left</span>':'')+'</div>'+(IT.description?'<p class="desc">'+esc(IT.description)+'</p>':'')+
       (open?'<form id="f" novalidate><h2>Your order</h2><div id="lines"></div><button type="button" class="more" id="more">+ Add another</button>'+
       '<h2>Your information</h2><div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="name" maxlength="120" required></div><div class="two"><div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email" maxlength="254" required></div><div class="f"><label for="ph">Phone (optional)</label><input id="ph" type="tel" autocomplete="tel" maxlength="40"></div></div>'+

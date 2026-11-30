@@ -638,6 +638,27 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/orders/item/delete', { token: ED, body: { id: it.id } }); ok(r.status === 403, 'orders with payments: only admin deletes');
   await call('POST', '/orders/item', { token: ED, body: { ...base, id: it.id, deadline: day(50), needed_on: day(75), closed: true } });
   r = await call('POST', '/order', { body: { i: it.code, name: 'Late', email: 'late@x.org', lines: [{ size: 'M', qty: 1 }] } }); ok(r.status === 400 && /closed/.test(r.j.error), 'closed orders refuse new orders');
+  // giving causes (Nov 30, 2026)
+  r = await call('POST', '/orders/item', { token: ED, body: { kind: 'gift', title: 'Haiti Orphan Schools', description: 'School fees and meals', goal: '5000', zelle: 'info@shekinahsda.org' } });
+  ok(r.status === 200 && r.j.item.kind === 'gift' && r.j.item.goal_cents === 500000 && r.j.item.prefix === 'HO', 'a giving cause has no deadline or two month rule', r.j);
+  const gc = r.j.item;
+  r = await call('POST', '/orders/item', { token: ED, body: { kind: 'gift', title: 'Church Home', goal_projects: true, sort: -1, cashapp: '$shekinahdfw' } }); const gh = r.j.item; ok(r.status === 200, 'second cause');
+  r = await call('POST', '/orders/item', { token: ED, body: { kind: 'gift', title: 'No pay', zelle: '', cashapp: '' } }); ok(r.status === 400, 'a cause needs Zelle or Cash App');
+  r = await call('POST', '/order', { body: { i: gc.code, name: 'Rose Pierre', email: 'rose@x.org', amount: '0.5' } }); ok(r.status === 400 && /at least/.test(r.j.error), 'gift needs an amount');
+  mails.length = 0;
+  r = await call('POST', '/order', { body: { i: gc.code, name: 'Rose Pierre', email: 'rose@x.org', amount: '$75' } }); ok(r.status === 200 && r.j.order.total_cents === 7500 && /^HO-\d{4}$/.test(r.j.order.code), 'giver picks the amount and gets a code', r.j);
+  ok(mails.some((m) => m.to === 'rose@x.org' && /Your gift to Haiti Orphan Schools/.test(m.subject)), 'gift email sent');
+  const gcode = r.j.order.code;
+  r = await call('POST', '/orders/payments/ingest', { body: { messages: [{ id: 'g1', from: 'Chase <no.reply.alerts@chase.com>', subject: 'You received money with Zelle(R)', text: 'Rose Pierre sent you $75.00\nMemo: ' + gcode }] }, extra: { 'x-orders-key': KEY } });
+  ok(r.j.matched === 1 && mails.some((m) => m.to === 'rose@x.org' && /Thank you for your gift/.test(m.subject)), 'gift payment matches by code and sends thanks', r.j);
+  await db.query("INSERT INTO projects (name, cost, approval, status, money_type) VALUES ('Carpet', 8000, 'Approved', 'Planned', 'Expense'), ('Drums', 2500, 'Waiting', 'Planned', 'Expense'), ('Bake sale', 400, 'Approved', 'Planned', 'Income')");
+  r = await call('GET', '/give/causes'); const hub = r.j.causes;
+  ok(r.status === 200 && hub[0].code === gh.code && hub[0].goal_cents === 800000 && hub[0].projects.length === 1 && hub[0].projects[0].name === 'Carpet', 'church home goal comes from approved expense projects only', hub);
+  const ho = hub.find((c) => c.code === gc.code); ok(ho.raised_cents === 7500 && ho.gifts === 1 && ho.goal_cents === 500000 && !('id' in ho), 'hub shows what came in', ho);
+  r = await call('GET', '/order?i=' + gc.code); ok(r.j.item.kind === 'gift', 'gift page knows it is a gift');
+  await call('POST', '/orders/item', { token: ED, body: { kind: 'gift', id: gc.id, title: 'Haiti Orphan Schools', zelle: 'info@shekinahsda.org', closed: true } });
+  r = await call('GET', '/give/causes'); ok(!r.j.causes.some((c) => c.code === gc.code), 'a hidden cause leaves the hub');
+  r = await call('POST', '/orders/item', { token: ED, body: { ...base, id: gc.id, deadline: day(50), needed_on: day(75) } }); ok(r.status === 404, 'a cause cannot be saved as an order');
   // any kind of order: named choices with their own prices, a renamed question, and a limit
   r = await call('POST', '/orders/item', { token: ED, body: { title: 'Fish fry dinner', price: '12', sizes: 'Fish plate, Kids plate=6, Family pack = $40', choice_label: 'Meal', ask_names: true, name_label: 'Notes', stock: '5', deadline: day(50), needed_on: day(75), cashapp: '$ShekinahSDA' } });
   const fd = r.j.item; ok(r.status === 200 && fd.choice_label === 'Meal' && fd.name_label === 'Notes' && fd.stock === 5 && fd.sizes === 'Fish plate, Kids plate=6, Family pack=40', 'flexible order saved', r.j);

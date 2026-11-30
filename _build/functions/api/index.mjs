@@ -1681,7 +1681,7 @@ async function rsvpPublicPost(req) {
 // info@shekinahsda.org forwards Chase Zelle and Cash App alert emails to POST /orders/payments/ingest with a
 // secret key; a payment with the right code and amount marks the order paid, anything else waits for review.
 // The "needed on" date follows the two month rule like church programs; an admin can override it for emergencies.
-const ORD_ITEM_COLS = `id, code, prefix, title, description, price_cents, sizes, ask_names, choice_label, name_label, stock, to_char(deadline, 'YYYY-MM-DD') AS deadline,
+const ORD_ITEM_COLS = `id, code, prefix, kind, goal_cents, goal_projects, sort, title, description, price_cents, sizes, ask_names, choice_label, name_label, stock, to_char(deadline, 'YYYY-MM-DD') AS deadline,
   to_char(needed_on, 'YYYY-MM-DD') AS needed_on, lead_override, override_reason, override_by, zelle, cashapp, closed, created_by, created_at`;
 const ORD_COLS = `id, item_id, code, name, email, phone, lines, qty, total_cents, paid_cents, status, paid_via, paid_at, picked_up, note, added_by, created_at, updated_at`;
 const ordEdit = (me) => !!(me.perms.calendar_edit || me.perms.team_manage);
@@ -1727,6 +1727,7 @@ async function ordersGet(me) {
 
 async function orderItemSave(me, b) {
   ordNeed(me);
+  if (b && b.kind === 'gift') return giftCauseSave(me, b);
   const id = Number(b && b.id) || 0, title = str(b && b.title, 120), description = str(b && b.description, 1200);
   const price = cents(b && b.price), sizes = choiceText(b && b.sizes), askNames = !!(b && b.ask_names);
   const choiceLabel = str(b && b.choice_label, 30) || 'Size', nameLabel = str(b && b.name_label, 40) || 'Name on it';
@@ -1743,7 +1744,7 @@ async function orderItemSave(me, b) {
   need(deadline <= needed, 400, 'The last day to order must be on or before the date the items are needed.');
   need(zelle || cashapp || (price === 0 && choiceList(sizes).every((c) => !c.price_cents)), 400, 'Please add the church Zelle or Cash App, so people know where to pay.');
   const had = id ? await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [id]) : null;
-  need(!id || had, 404, 'That order was not found.');
+  need(!id || (had && had.kind !== 'gift'), 404, 'That order was not found.');
   const min = (await one(`SELECT to_char(${PG_LEAD}, 'YYYY-MM-DD') AS d`)).d;
   // Two month rule (same as church programs). Checked when a date is new or moved earlier.
   const checkLead = !had || needed < had.needed_on;
@@ -1770,6 +1771,45 @@ async function orderItemSave(me, b) {
       [code, prefixOf(title), title, description, price, sizes, askNames, deadline, needed, override, override ? reason : '', ob, zelle, cashapp, closed, me.email, choiceLabel, nameLabel, stock]) };
   }
   throw new Fail(500, 'Please try again.');
+}
+// A giving cause: no price, no deadline, no two month rule. The giver chooses the amount.
+async function giftCauseSave(me, b) {
+  const id = Number(b && b.id) || 0, title = str(b && b.title, 120), description = str(b && b.description, 1200);
+  const goalRaw = String(b && b.goal != null ? b.goal : '').trim(), goal = goalRaw === '' ? null : cents(goalRaw);
+  const zelle = str(b && b.zelle, 120), cashapp = str(b && b.cashapp, 60), closed = !!(b && b.closed), gp = !!(b && b.goal_projects);
+  let sort = Math.round(Number(b && b.sort)); if (!isFinite(sort)) sort = 0; sort = Math.max(-1000, Math.min(1000, sort));
+  need(title, 400, 'Please add a name for this cause.');
+  need(goal === null || (isFinite(goal) && goal >= 100 && goal <= 100000000), 400, 'Please enter the goal as a number, like 5000, or leave it empty.');
+  need(zelle || cashapp, 400, 'Please add the church Zelle or Cash App, so people know where to give.');
+  const had = id ? await one(`SELECT ${ORD_ITEM_COLS} FROM order_items WHERE id = $1`, [id]) : null;
+  need(!id || (had && had.kind === 'gift'), 404, 'That cause was not found.');
+  if (had) {
+    return { item: await wrote(`UPDATE order_items SET title = $2, description = $3, goal_cents = $4, goal_projects = $5, sort = $6, zelle = $7, cashapp = $8, closed = $9, updated_at = now()
+      WHERE id = $1 RETURNING ${ORD_ITEM_COLS}`, [id, title, description, goal, gp, sort, zelle, cashapp, closed]) };
+  }
+  for (let i = 0; i < 6; i++) {
+    const code = randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 6);
+    if (code.length < 6 || await one('SELECT 1 AS x FROM order_items WHERE code = $1', [code])) continue;
+    return { item: await wrote(`INSERT INTO order_items (code, prefix, kind, title, description, goal_cents, goal_projects, sort, price_cents, sizes, ask_names, deadline, needed_on, zelle, cashapp, closed, created_by)
+      VALUES ($1, $2, 'gift', $3, $4, $5, $6, $7, 0, '', false, '2099-12-31', '2099-12-31', $8, $9, $10, $11) RETURNING ${ORD_ITEM_COLS}`,
+      [code, prefixOf(title), title, description, goal, gp, sort, zelle, cashapp, closed, me.email]) };
+  }
+  throw new Fail(500, 'Please try again.');
+}
+// Public list for the giving hub: each open cause with what has come in so far.
+async function giveCauses() {
+  const list = await rows(`SELECT i.id, i.code, i.title, i.description, i.goal_cents, i.goal_projects,
+      (SELECT coalesce(sum(paid_cents), 0) FROM orders o WHERE o.item_id = i.id AND o.status <> 'cancelled')::bigint AS raised_cents,
+      (SELECT count(*) FROM orders o WHERE o.item_id = i.id AND o.paid_cents > 0 AND o.status <> 'cancelled')::int AS gifts
+    FROM order_items i WHERE i.kind = 'gift' AND NOT i.closed ORDER BY i.sort, i.id`);
+  // Only projects the board approved are shown to the public.
+  const pj = list.some((c) => c.goal_projects) ? await rows(`SELECT name, cost::float8 AS cost FROM projects
+      WHERE money_type = 'Expense' AND approval = 'Approved' AND status <> 'Completed' AND cost > 0 ORDER BY start_on NULLS LAST, cost DESC`) : [];
+  return { causes: list.map((c) => {
+    const out = { code: c.code, title: c.title, description: c.description, raised_cents: Number(c.raised_cents), gifts: c.gifts, goal_cents: c.goal_cents == null ? null : Number(c.goal_cents) };
+    if (c.goal_projects) { out.projects = pj.map((p) => ({ name: p.name, cost_cents: Math.round(p.cost * 100) })); const g = out.projects.reduce((a, p) => a + p.cost_cents, 0); if (g) out.goal_cents = g; }
+    return out;
+  }) };
 }
 async function orderItemDelete(me, b) {
   ordNeed(me);
@@ -1804,12 +1844,17 @@ function orderLines(item, lines) {
   }
   return out;
 }
+function giftLines(b) {
+  const a = cents(b && b.amount);
+  need(isFinite(a) && a >= 100 && a <= 10000000, 400, 'Please enter the amount you would like to give, at least $1.');
+  return [{ size: '', label: '', qty: 1, price: a }];
+}
 async function orderPut(item, b, addedBy) {
   const name = str(b && b.name, 120), email = str(b && b.email, 254).toLowerCase(), phone = str(b && b.phone, 40);
   need(name, 400, 'Please add your name.');
   need(addedBy || EMAIL_RE.test(email), 400, 'Please enter a valid email address, so we can confirm your order and payment.');
   need(!email || EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
-  const lines = orderLines(item, b && b.lines), qty = lines.reduce((a, l) => a + l.qty, 0), total = lines.reduce((a, l) => a + l.qty * l.price, 0);
+  const lines = item.kind === 'gift' ? giftLines(b) : orderLines(item, b && b.lines), qty = lines.reduce((a, l) => a + l.qty, 0), total = lines.reduce((a, l) => a + l.qty * l.price, 0);
   if (item.stock) { const left = Number(item.stock) - await ordUsed(item.id); need(qty <= left, 400, left > 0 ? `Sorry, only ${left} left.` : 'Sorry, this is sold out.'); }
   for (let i = 0; i < 8; i++) {
     const code = item.prefix + '-' + String(randomInt(1000, 10000));
@@ -1853,6 +1898,13 @@ async function orderMail(item, o, kind) {
   const list = (lines || []).map((l) => `<li>${Number(l.qty)} x ${e(item.title)}${l.size ? ', ' + e(String(item.choice_label || 'Size').toLowerCase()) + ' ' + e(l.size) : ''}${l.label ? ', ' + e(String(item.name_label || 'Name').toLowerCase()) + ': ' + e(l.label) : ''}</li>`).join('');
   const pay = [item.zelle ? `Zelle: <b>${e(item.zelle)}</b>` : '', item.cashapp ? `Cash App: <b>${e(item.cashapp)}</b>` : ''].filter(Boolean).join('<br>');
   const first = e(String(o.name).split(' ')[0]);
+  if (item.kind === 'gift') {
+    const sign = '<p>With gratitude,<br>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>';
+    const gh = kind === 'paid'
+      ? `<p>Hello ${first},</p><p>We received your gift of <b>${usd(o.paid_cents || o.total_cents)}</b> for <b>${e(item.title)}</b> (code ${e(o.code)}). Thank you for your generosity. Every dollar goes to this cause.</p><p>Please keep this email for your records.</p>${sign}`
+      : `<p>Hello ${first},</p><p>Thank you for choosing to give <b>${usd(o.total_cents)}</b> to <b>${e(item.title)}</b>. Your gift code is <b>${e(o.code)}</b>.</p><p>Please send it with ${pay}<br>and write <b>${e(o.code)}</b> in the memo, so your gift goes to the right cause. You will get a thank you email when it arrives.</p>${sign}`;
+    return mail({ to: o.email, subject: kind === 'paid' ? `Thank you for your gift: ${item.title}` : `Your gift to ${item.title} (${o.code})`, html: gh, tag: 'gift-' + kind });
+  }
   const html = !Number(o.total_cents) ? `<p>Hello ${first},</p><p>You are signed up for <b>${e(item.title)}</b>. Your confirmation code is <b>${e(o.code)}</b>.</p><ul>${list}</ul><p>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>`
     : kind === 'paid'
     ? `<p>Hello ${first},</p><p>We received your payment of <b>${usd(o.paid_cents || o.total_cents)}</b> for order <b>${e(o.code)}</b>. Thank you!</p><ul>${list}</ul><p>Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, TX 76009</p>`
@@ -1864,7 +1916,7 @@ async function orderMail(item, o, kind) {
 async function orderPublicGet(req) {
   const code = str(new URL(req.url).searchParams.get('i'), 12).toLowerCase();
   need(/^[a-z0-9]{4,12}$/.test(code), 404, 'This order link is not valid.');
-  const i = await one(`SELECT id, title, description, price_cents, sizes, ask_names, choice_label, name_label, stock, to_char(deadline, 'YYYY-MM-DD') AS deadline, zelle, cashapp, closed,
+  const i = await one(`SELECT id, kind, goal_cents, title, description, price_cents, sizes, ask_names, choice_label, name_label, stock, to_char(deadline, 'YYYY-MM-DD') AS deadline, zelle, cashapp, closed,
     (deadline < (now() AT TIME ZONE 'America/Chicago')::date) AS past FROM order_items WHERE code = $1`, [code]);
   need(i, 404, 'This order link is not valid.');
   const left = i.stock ? Math.max(0, Number(i.stock) - await ordUsed(i.id)) : null;
@@ -2143,6 +2195,7 @@ async function route(req, path) {
   if (key === 'GET /events') return publicEvents();
   if (key === 'GET /birthdays') return publicBirthdays();
   if (key === 'GET /order') return orderPublicGet(req);
+  if (key === 'GET /give/causes') return giveCauses();
   if (key === 'POST /order') return orderPublicPost(req);
   if (key === 'POST /orders/payments/ingest') return payIngest(req);
   if (key === 'GET /likes') return likesGet(req);

@@ -322,6 +322,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pj-empty{padding:40px 16px;text-align:center;color:#5D6A80;font-weight:600}
 .pj-foot{margin:-6px 0 0;text-align:right}
 .pj-modal{position:fixed;inset:0;background:rgba(10,20,45,.45);z-index:9500;display:flex;align-items:center;justify-content:center;padding:16px}.pj-modal.hide{display:none}
+.gv-bar{height:10px;background:#EEF1F6;border-radius:20px;overflow:hidden;margin:2px 0 12px}.gv-bar i{display:block;height:100%;background:linear-gradient(90deg,#1E9B3B,#3CC067);border-radius:20px}
 .pj-mty{display:block;color:#B4232F;font-weight:700;font-size:12px}.pj-mty.in{color:#157A2F}.pj-dt{white-space:nowrap}.pj-dt small{display:block;color:#6B7A93;font-weight:600;font-size:12.5px}.pj-dt span{color:#6B7A93;font-weight:600}.pj-late{display:block;font-style:normal;font-size:12px;font-weight:800;color:#B42318;margin-top:2px}
 .pj-dlg{background:#fff;border-radius:18px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.pj-dlg.sm{max-width:420px}.pj-dlg h3{margin:0 0 14px;font:800 21px Mulish,system-ui,sans-serif;color:#0E1B3D}
 .pj-mt{grid-column:span 2;display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px;color:#33415C}.pj-mt .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.pj-mt .seg button{border:1px solid #D5DCE8;background:#fff;border-radius:10px;padding:10px 8px;font:800 14px Mulish,system-ui,sans-serif;color:#33415C;cursor:pointer}.pj-mt .seg button.on[data-mt=Expense]{background:#FDE7EA;border-color:#E5A3AC;color:#B4232F}.pj-mt .seg button.on[data-mt=Income]{background:#E3F6E8;border-color:#9ED3AC;color:#157A2F}
@@ -1197,6 +1198,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
 
         <section id="rsvp" class="hide"><div class="rv" id="rv"></div></section>
         <section id="orders" class="hide"><div class="rv" id="od"></div></section>
+        <section id="giving" class="hide"><div class="rv" id="gv"></div></section>
         <section id="meetings" class="hide"><div class="rv" id="mt"></div></section>
 
         <section id="assets" class="hide"><div class="al">
@@ -1307,7 +1309,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function odLines(o){return (o.lines||[]).map(function(l){return l.qty+(l.size?' x '+l.size:'')+(l.label?' ('+l.label+')':'');}).join(', ');}
   function odLeft(i){return i.stock?'<div><b>'+Math.max(0,i.stock-i.qty)+'</b><span>of '+i.stock+' left</span></div>':'';}
   function loadOrders(){var b=$('od');if(!OD.open&&OD.view==='list')b.innerHTML='<div class="rv-empty">Loading...</div>';
-    return api('/orders').then(function(j){OD.list=j.items||[];OD.can=!!j.can_edit;OD.admin=!!j.can_override;OD.min=j.program_min;OD.today=j.today;OD.review=j.review||0;OD.reader=j.reader||{};OD.defaults=j.defaults||{};
+    return api('/orders').then(function(j){OD.list=(j.items||[]).filter(function(i){return i.kind!=='gift';});OD.can=!!j.can_edit;OD.admin=!!j.can_override;OD.min=j.program_min;OD.today=j.today;OD.review=j.review||0;OD.reader=j.reader||{};OD.defaults=j.defaults||{};
       if(OD.open&&!OD.list.some(function(i){return i.id===OD.open;}))OD.open=null;if(OD.open)return odOpen(OD.open);if(OD.view==='pay')return odPay();odRender();})
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
   function odForm(i){var isNew=!i;i=i||{zelle:OD.defaults.zelle||'info@shekinahsda.org',cashapp:OD.defaults.cashapp||'$shekinahdfw',price_cents:''};
@@ -1442,11 +1444,74 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   setInterval(function(){if(cur!=='orders'||document.hidden||OD.edit||OD.key)return;var f=document.activeElement;if(f&&$('od').contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName))return;loadOrders();},30000);
   // Keep every open admin screen in step (Nov 29, 2026): Orders, Meetings and Projects reload on their own every 30 seconds
   // and when the tab comes back into view, but never while someone is typing or has a form or popup open.
+
+  // ---------- giving causes (Nov 30, 2026): the public hub at /give/causes/, built on the orders system ----------
+  var GV={list:[],open:null,edit:null,gifts:[],can:false,defaults:{}};
+  function gvUrl(i){return location.origin+'/order/?i='+i.code;}
+  function loadGiving(){var b=$('gv');if(!GV.open)b.innerHTML='<div class="rv-empty">Loading...</div>';
+    return api('/orders').then(function(j){GV.list=(j.items||[]).filter(function(i){return i.kind==='gift';}).sort(function(a,c){return (a.sort-c.sort)||(a.id-c.id);});GV.can=!!j.can_edit;GV.defaults=j.defaults||{};
+      if(GV.open&&!GV.list.some(function(i){return i.id===GV.open;}))GV.open=null;if(GV.open)return gvOpen(GV.open);gvRender();})
+    .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
+  function gvForm(i){var isNew=!i;i=i||{zelle:GV.defaults.zelle||'info@shekinahsda.org',cashapp:GV.defaults.cashapp||'$shekinahdfw',sort:GV.list.length+1};
+    return '<div class="rv-form" id="gvform"><h3>'+(isNew?'New cause':'Edit cause')+'</h3><div class="rv-grid">'+
+      '<label class="rv-f t">Name<input id="gvt" maxlength="120" value="'+esc(i.title||'')+'" placeholder="Orphan schools in Haiti"></label>'+
+      '<label class="rv-f"><span>Goal <small>(optional, $)</small></span><input id="gvg" inputmode="decimal" value="'+(i.goal_cents?esc(String(i.goal_cents/100)):'')+'" placeholder="Ongoing, no goal"></label>'+
+      '<label class="rv-f"><span>Order on the page <small>(1 shows first)</small></span><input id="gvs" type="number" min="-1000" max="1000" value="'+esc(String(i.sort||0))+'"></label>'+
+      '<label class="rv-f"><span>Zelle</span><input id="gvz" maxlength="120" value="'+esc(i.zelle||'')+'"></label>'+
+      '<label class="rv-f"><span>Cash App</span><input id="gvc" maxlength="60" value="'+esc(i.cashapp||'')+'"></label>'+
+      '<label class="rv-f w"><span>Who it helps and why it matters <small>(shown to givers. No names or photos without permission)</small></span><textarea id="gvx" maxlength="1200" placeholder="What the money does, in two or three sentences">'+esc(i.description||'')+'</textarea></label></div>'+
+      '<div class="rv-acts" style="margin-top:12px"><label class="rv-chk" style="margin-right:18px"><input type="checkbox" id="gvp"'+(i.goal_projects?' checked':'')+'> Goal is the board approved expense projects (from Projects)</label>'+
+      '<label class="rv-chk" style="margin-right:18px"><input type="checkbox" id="gvh"'+(i.closed?' checked':'')+'> Hide from the giving page</label></div>'+
+      '<div class="rv-acts"><span style="margin-right:auto"></span><button type="button" class="rv-b" data-gv="cancel">Cancel</button><button type="button" class="rv-b pri" data-gv="save">'+(isNew?'Create cause':'Save changes')+'</button></div></div>';}
+  function gvRender(){var b=$('gv'),tot=0,n=0,wait=0;GV.list.forEach(function(i){tot+=i.paid_cents;n+=i.orders;wait+=i.unpaid;});
+    var top='<div class="rv-top">'+
+      '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+I('money')+'</div><div><b>'+odUsd(tot)+'</b><span>Given</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#E3EDFF;color:#1D5FE0">'+rvI('users')+'</div><div><b>'+n+'</b><span>Gifts</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('cal')+'</div><div><b>'+wait+'</b><span>Waiting for the money</span></div></div>'+
+      '<a class="rv-k od-kb" href="/give/causes/" target="_blank" rel="noopener" style="text-decoration:none"><div class="ic" style="background:#EEF1F6;color:#5D6A80">'+rvI('link')+'</div><div><b>'+GV.list.filter(function(i){return !i.closed;}).length+'</b><span>Open the giving page</span></div></a>'+
+      (GV.can?'<button type="button" class="rv-new" data-gv="new">'+rvI('plus')+'New cause</button>':'')+'</div>';
+    var f=GV.edit?gvForm(GV.edit==='new'?null:GV.list.filter(function(i){return i.id===GV.edit;})[0]):'';
+    var L=GV.list.length?'<div class="rv-list">'+GV.list.map(function(i){var g=i.goal_cents,pct=g?Math.min(100,Math.round(i.paid_cents/g*100)):0;
+      return '<article class="rv-ev"><div class="rv-h"><div style="min-width:0"><h4>'+esc(i.title)+'</h4><p>'+(i.goal_projects?'Goal from approved projects':g?'Goal '+odUsd(g):'Ongoing, no goal')+'</p></div><span class="rv-st '+(i.closed?'c':'o')+'">'+(i.closed?'Hidden':'On the page')+'</span></div>'+
+        (g?'<div class="gv-bar"><i style="width:'+pct+'%"></i></div>':'')+
+        '<div class="rv-n"><div><b>'+odUsd(i.paid_cents)+'</b><span>Given</span></div><div><b>'+i.orders+'</b><span>Gifts</span></div><div><b>'+i.unpaid+'</b><span>Waiting</span></div></div>'+
+        '<div class="rv-acts"><button type="button" class="rv-b pri" data-gv="open" data-id="'+i.id+'">'+rvI('users')+'See gifts</button><button type="button" class="rv-b" data-gv="copy" data-id="'+i.id+'">'+rvI('link')+'Link</button>'+(GV.can?'<button type="button" class="rv-b" data-gv="edit" data-id="'+i.id+'" aria-label="Edit '+esc(i.title)+'">'+rvI('edit')+'</button><button type="button" class="rv-b del" data-gv="del" data-id="'+i.id+'" aria-label="Delete '+esc(i.title)+'">'+rvI('trash')+'</button>':'')+'</div></article>';}).join('')+'</div>'
+      :(GV.edit?'':'<div class="rv-empty">No causes yet. Click New cause to add one.</div>');
+    b.innerHTML=top+'<p class="od-note" style="margin:0 0 14px">Gifts with the code in the memo are marked received on their own. Gifts without a code wait in Orders, under Payments to check.</p>'+f+L;if(GV.edit&&$('gvt'))$('gvt').focus();}
+  function gvOpen(id){GV.open=id;GV.edit=null;return odPost('/orders/list',{id:id}).then(function(j){GV.gifts=j.orders||[];gvDetail();}).catch(function(e){toast(e.message);GV.open=null;gvRender();});}
+  function gvDetail(){var i=GV.list.filter(function(x){return x.id===GV.open;})[0];if(!i){GV.open=null;gvRender();return;}var vias=['Zelle','Cash App','Cash','Check'];
+    var rows=GV.gifts.length?'<div class="od-scroll"><table class="rv-tbl"><tr><th>Code</th><th>Name</th><th>Amount</th><th>Received</th><th>Date</th>'+(GV.can?'<th></th>':'')+'</tr>'+GV.gifts.map(function(o){var x=o.status==='cancelled',pd=o.status==='paid';
+      return '<tr'+(x?' class="dec"':'')+'><td class="n">'+esc(o.code)+'</td><td><b>'+esc(o.name)+'</b>'+(o.email?'<br><small class="od-m">'+esc(o.email)+'</small>':'')+'</td><td><b>'+odUsd(o.total_cents)+'</b></td>'+
+        '<td>'+(x?'<span class="rv-ans no">Cancelled</span>':pd?'<span class="rv-ans yes">Received'+(o.paid_via?' &middot; '+esc(o.paid_via):'')+'</span>':(GV.can?'<select class="od-via" data-gvia="'+o.id+'" aria-label="Mark received"><option value="">Mark received...</option>'+vias.map(function(v){return '<option>'+v+'</option>';}).join('')+'</select>':'<span class="rv-ans no">Waiting</span>'))+'</td>'+
+        '<td>'+esc(new Date(o.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}))+'</td>'+
+        (GV.can?'<td class="ra">'+(x?'':(pd?'<button type="button" class="t" data-gv="unpaid" data-id="'+o.id+'">Undo</button>':'')+'<button type="button" class="x" data-gv="cxl" data-id="'+o.id+'">Cancel</button>')+'</td>':'')+'</tr>';}).join('')+'</table></div>'
+      :'<div class="rv-empty" style="margin-top:16px">No gifts yet.</div>';
+    $('gv').innerHTML='<button type="button" class="rv-back" data-gv="back">'+rvI('back').replace('<svg','<svg width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:2.4"')+'All causes</button>'+
+      '<div class="rv-det"><h4 style="font-size:21px;margin:0 0 6px;color:#0B2152">'+esc(i.title)+'</h4>'+(i.description?'<p style="margin:0 0 14px;color:#33415C;white-space:pre-line">'+esc(i.description)+'</p>':'')+
+      '<div class="rv-n" style="max-width:520px"><div><b>'+odUsd(i.paid_cents)+'</b><span>Given</span></div><div><b>'+i.orders+'</b><span>Gifts</span></div><div><b>'+i.unpaid+'</b><span>Waiting</span></div></div>'+
+      '<div class="rv-acts"><button type="button" class="rv-b" data-gv="copy" data-id="'+i.id+'">'+rvI('link')+'Copy link</button>'+(GV.gifts.length?'<button type="button" class="rv-b" data-gv="csv">'+rvI('dl')+'Download list</button>':'')+(GV.can?'<button type="button" class="rv-b" data-gv="edit" data-id="'+i.id+'">'+rvI('edit')+'Edit</button>':'')+'</div>'+rows+'</div>';
+    if(GV.edit===i.id)$('gv').insertAdjacentHTML('afterbegin',gvForm(i));}
+  function gvSave(){var g=function(id){return $(id)?$(id).value.trim():'';},ex=GV.edit==='new'?null:GV.list.filter(function(i){return i.id===GV.edit;})[0];
+    var o={kind:'gift',id:ex?ex.id:0,title:g('gvt'),goal:g('gvg'),sort:g('gvs'),zelle:g('gvz'),cashapp:g('gvc'),description:g('gvx'),goal_projects:$('gvp').checked,closed:$('gvh').checked};
+    odPost('/orders/item',o).then(function(){toast(ex?'Saved':'Cause created. It is on the giving page.');GV.edit=null;loadGiving();}).catch(function(e){toast(e.message);});}
+  function gvCsv(){var i=GV.list.filter(function(x){return x.id===GV.open;})[0];var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+    var L=[['Code','Name','Email','Phone','Amount','Status','Received with','Date']];GV.gifts.forEach(function(o){L.push([o.code,o.name,o.email,o.phone,(o.total_cents/100).toFixed(2),o.status==='paid'?'Received':o.status,o.paid_via,String(o.created_at).slice(0,10)]);});
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.map(function(r){return r.map(q).join(',');}).join('\n')],{type:'text/csv'}));a.download=i.title.replace(/[^\w ]+/g,'').trim()+' gifts.csv';document.body.appendChild(a);a.click();a.remove();}
+  $('gv').addEventListener('change',function(ev){var t=ev.target,v=t.getAttribute('data-gvia');if(v&&t.value)odPost('/orders/update',{id:+v,status:'paid',paid_via:t.value}).then(function(){toast('Marked received. A thank you email was sent.');loadGiving();}).catch(function(e){toast(e.message);});});
+  $('gv').addEventListener('click',function(ev){var b=ev.target.closest('[data-gv]');if(!b)return;var k=b.getAttribute('data-gv'),id=+b.getAttribute('data-id'),it=GV.list.filter(function(i){return i.id===id;})[0];
+    if(k==='new'){GV.edit='new';GV.open=null;gvRender();}else if(k==='cancel'){GV.edit=null;GV.open?gvDetail():gvRender();}else if(k==='save')gvSave();
+    else if(k==='edit'){GV.edit=id;GV.open?gvDetail():gvRender();}else if(k==='open')gvOpen(id);else if(k==='back'){GV.open=null;GV.edit=null;loadGiving();}
+    else if(k==='copy'&&it){var u=gvUrl(it);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');},function(){window.prompt('Copy this link',u);});}
+    else if(k==='csv')gvCsv();
+    else if(k==='del'&&it){if(!window.confirm('Delete "'+it.title+'" and its gift list? This cannot be undone.'))return;odPost('/orders/item/delete',{id:id}).then(function(){toast('Deleted');GV.open=null;loadGiving();}).catch(function(e){toast(e.message);});}
+    else if(k==='cxl'){if(!window.confirm('Cancel this gift?'))return;odPost('/orders/update',{id:id,status:'cancelled'}).then(function(){toast('Gift cancelled');loadGiving();}).catch(function(e){toast(e.message);});}
+    else if(k==='unpaid')odPost('/orders/update',{id:id,status:'unpaid'}).then(function(){toast('Marked not received');loadGiving();}).catch(function(e){toast(e.message);});});
   function liveBusy(box){var f=document.activeElement;return document.hidden||!!(f&&box&&box.contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName));}
   function liveTick(){
     if(cur==='meetings'&&!MT.edit&&!liveBusy($('mt'))&&!document.querySelector('.rvq'))loadMeetings();
     else if(cur==='proj'&&$('pjmodal').classList.contains('hide')&&$('pjbmodal').classList.contains('hide')&&!liveBusy(document.getElementById('proj')))loadProj(true);
-    else if(cur==='orders'&&!OD.edit&&!OD.key&&!liveBusy($('od'))&&!document.querySelector('.rvq'))loadOrders();}
+    else if(cur==='orders'&&!OD.edit&&!OD.key&&!liveBusy($('od'))&&!document.querySelector('.rvq'))loadOrders();
+    else if(cur==='giving'&&!GV.edit&&!liveBusy($('gv')))loadGiving();}
   setInterval(function(){if(cur!=='orders')liveTick();},30000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)liveTick();});
 
@@ -1575,12 +1640,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'team',grp:'ppl',label:'Team',icon:'team',title:'Team',sub:'Who can sign in and what they can do.',need:'team_manage'},
     {k:'rsvp',grp:'mng',label:'RSVP',icon:'ticket',title:'RSVP',sub:'Invite people with a QR code and see who is coming.'},
     {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'Any church order: shirts, meals, books, tickets, sign ups. Payments and pickup.',need:'calendar_edit',need2:'team_manage'},
+    {k:'giving',grp:'mng',label:'Giving',icon:'money',title:'Giving Causes',sub:'The causes on the public giving page, what came in for each, and who gave.',need:'calendar_edit',need2:'team_manage'},
     {k:'meetings',grp:'mng',label:'Meetings',icon:'clip',title:'Meetings',sub:'Business and board meetings: agenda, votes, action items and minutes.',need:'meetings'},
     {k:'assets',grp:'mng',label:'Asset Library',icon:'image',title:'Asset Library',sub:'Mail card designs for our Lob campaigns. One place, always up to date.'},
     {k:'reports',grp:'mng',label:'Reports',icon:'chart',title:'Reports',sub:'How the website is serving people, by the numbers.',need:'messages_manage'},
     {k:'site',grp:'mng',label:'Settings',icon:'gear',title:'Settings',sub:'Edit website content: announcement, sermons, ministries and posts.',need:'site_edit'}
   ];
-  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','orders','meetings'];
+  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','orders','giving','meetings'];
   function navItem(k){return NAV.filter(function(n){return n.k===k;})[0];}
   var NAVG={com:'Communications',ppl:'People',mng:'Manage'}, navShut={};
   try{navShut=JSON.parse(localStorage.getItem('shk_navgrp')||'{}')||{};}catch(x){}
@@ -1634,6 +1700,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(sec==='rsvp')loadRsvp();
     if(sec==='meetings'){MT.open=null;MT.data=null;MT.edit=null;MT.search=null;MT.draft={};loadMeetings();}
     if(sec==='orders'){OD.open=null;OD.edit=null;OD.key=null;OD.view='list';loadOrders();}
+    if(sec==='giving'){GV.open=null;GV.edit=null;loadGiving();}
     renderStats();
     window.scrollTo(0,0);
   }

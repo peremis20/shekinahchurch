@@ -92,6 +92,12 @@ CREATE TABLE IF NOT EXISTS order_items (
   deadline date NOT NULL, needed_on date NOT NULL, lead_override boolean NOT NULL DEFAULT false, override_reason text NOT NULL DEFAULT '', override_by text,
   zelle text NOT NULL DEFAULT '', cashapp text NOT NULL DEFAULT '', closed boolean NOT NULL DEFAULT false,
   created_by text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+-- Giving causes (Jimmy, Nov 30, 2026: a hub with many giving projects). A cause is an order_items row with kind 'gift':
+-- the giver picks the amount, gets a code for the Zelle or Cash App memo, and payments match the same way as orders.
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'order';
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS goal_cents bigint;
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS goal_projects boolean NOT NULL DEFAULT false; -- goal = approved expense projects not completed
+ALTER TABLE order_items ADD COLUMN IF NOT EXISTS sort integer NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS orders (
   id serial PRIMARY KEY, item_id int NOT NULL REFERENCES order_items(id) ON DELETE CASCADE, code text NOT NULL UNIQUE,
   name text NOT NULL, email text NOT NULL DEFAULT '', phone text NOT NULL DEFAULT '', lines jsonb NOT NULL DEFAULT '[]', qty int NOT NULL DEFAULT 0,
