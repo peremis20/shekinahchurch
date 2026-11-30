@@ -1279,6 +1279,9 @@ function money(v) {
 async function pjBudget() { const r = await q("SELECT value FROM automation_status WHERE key = 'projects_budget'"); return r[0] ? Number(r[0].value) || 0 : 0; }
 async function projects(me) {
   const list = await rows(`SELECT ${PJ_COLS} FROM projects ORDER BY created_at DESC, id DESC`);
+  const files = await rows(`SELECT id, project_id, name, type, size, added_by, to_char(created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS added_on FROM project_files ORDER BY id`);
+  const byP = {}; files.forEach((f) => { (byP[f.project_id] = byP[f.project_id] || []).push(f); });
+  list.forEach((p) => { p.files = byP[p.id] || []; });
   return { projects: list, depts: PJ_DEPTS, statuses: PJ_STATUS, budget: await pjBudget(), me: me.email, can_manage: !!me.perms.team_manage };
 }
 async function projectSave(me, b) {
@@ -1325,6 +1328,43 @@ async function pjCal(id, me) {
     await q('UPDATE projects SET cal_event_id = $1 WHERE id = $2', [n.id, p.id]);
   }
 }
+// Attachments (Nov 29, 2026): quotes, receipts, photos and documents on a project. Kept in the database, 4 MB each, 20 per project.
+// Only safe types; the admin page downloads them (never opens HTML or SVG).
+const PF_TYPES = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', txt: 'text/plain', csv: 'text/csv' };
+const PF_MAX = 4 * 1024 * 1024, PF_COUNT = 20;
+async function projectFileAdd(me, b) {
+  const p = await one('SELECT id, created_by FROM projects WHERE id = $1', [idOf(b.project_id)]);
+  need(p, 404, 'That project was not found.');
+  need(pjMine(me, p), 403, 'Only the person who added this project or an admin can add files.');
+  const name = str(b.name, 160).replace(/[\\/:*?"<>|]+/g, '_');
+  const ext = (name.split('.').pop() || '').toLowerCase();
+  need(name && PF_TYPES[ext] && name.includes('.'), 400, 'That kind of file is not allowed. Use PDF, a photo, Word, Excel, PowerPoint, or a text file.');
+  const data = String(b.data || '').replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+  need(data && /^[A-Za-z0-9+/]+=*$/.test(data), 400, 'Could not read that file.');
+  const size = Math.floor(data.length * 3 / 4) - (data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0);
+  need(size > 0 && size <= PF_MAX, 413, 'That file is too large. The limit is 4 MB.');
+  const n = await one('SELECT count(*)::int AS n FROM project_files WHERE project_id = $1', [p.id]);
+  need(n.n < PF_COUNT, 400, 'A project can have up to ' + PF_COUNT + ' files. Remove one first.');
+  const f = await wrote(`INSERT INTO project_files (project_id, name, type, size, data, added_by) VALUES ($1, $2, $3, $4, decode($5, 'base64'), $6)
+    RETURNING id, project_id, name, type, size, added_by, to_char(created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS added_on`, [p.id, name, PF_TYPES[ext], size, data, me.email]);
+  return { file: f };
+}
+async function projectFileGet(me, b) {
+  const f = await one(`SELECT id, name, type, size, encode(data, 'base64') AS data FROM project_files WHERE id = $1`, [idOf(b.id)]);
+  need(f, 404, 'That file was not found.');
+  f.data = String(f.data).replace(/\s+/g, '');
+  return { file: f };
+}
+async function projectFileDelete(me, b) {
+  const f = await one('SELECT f.id, p.created_by FROM project_files f JOIN projects p ON p.id = f.project_id WHERE f.id = $1', [idOf(b.id)]);
+  need(f, 404, 'That file was not found.');
+  need(pjMine(me, f), 403, 'Only the person who added this project or an admin can remove files.');
+  await q('DELETE FROM project_files WHERE id = $1', [f.id]);
+  return { ok: true };
+}
 async function projectApprove(me, b) {
   allow(me, 'team_manage');
   const a = PJ_APPROVAL.includes(b.approval) ? b.approval : null;
@@ -1366,6 +1406,7 @@ const ROUTES = {
   'POST /meetings/action': actionSave, 'POST /meetings/action/delete': actionDelete, 'POST /meetings/search': meetingSearch,
   'POST /orders/payments': payList, 'POST /orders/payments/resolve': payResolve, 'POST /orders/payments/key': payKeyNew,
   'POST /projects/save': projectSave, 'POST /projects/delete': projectDelete, 'POST /projects/approve': projectApprove, 'POST /projects/budget': projectBudget,
+  'POST /projects/file/add': projectFileAdd, 'POST /projects/file/get': projectFileGet, 'POST /projects/file/delete': projectFileDelete,
 };
 const GETS = {
   'GET /admin/list': list, 'GET /admin/subscribers': subscribers, 'GET /admin/admins': team, 'GET /members': members, 'GET /calendar': calendar, 'GET /admin/reports': reportsGet, 'GET /admin/reports/share': shareGet, 'GET /projects': projects, 'GET /admin/newsletters': newsQueue,

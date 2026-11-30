@@ -644,6 +644,19 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/orders/item', { token: ED, body: { title: 'Mugs', price: '8', stock: 'lots', zelle: 'x', deadline: day(50), needed_on: day(75) } }); ok(r.status === 400 && /limit/.test(r.j.error), 'bad limit refused');
 }
 
+// ---- project attachments ----
+{ r = await call('POST', '/projects/save', { token: T.leader, body: { project: { name: 'Camera', cost: '3500' } } }); const pj = r.j.project;
+  const pdf = Buffer.from('%PDF-1.4 quote for camera').toString('base64');
+  r = await call('POST', '/projects/file/add', { token: T.leader, body: { project_id: pj.id, name: 'Quote.pdf', data: 'data:application/pdf;base64,' + pdf } }); const f1 = r.j.file;
+  ok(r.status === 200 && f1.type === 'application/pdf' && f1.size === 25, 'project file added', r.j);
+  r = await call('POST', '/projects/file/add', { token: T.leader, body: { project_id: pj.id, name: 'evil.html', data: pdf } }); ok(r.status === 400 && /not allowed/.test(r.j.error), 'html file refused');
+  r = await call('POST', '/projects/file/add', { token: T.leader, body: { project_id: pj.id, name: 'big.pdf', data: 'A'.repeat(5600000) } }); ok(r.status === 413, 'file over 4 MB refused', r.status);
+  r = await call('GET', '/projects', { token: T.leader }); ok(r.j.projects.find((p) => p.id === pj.id).files.length === 1, 'files listed with the project', r.j);
+  r = await call('POST', '/projects/file/get', { token: T.leader, body: { id: f1.id } }); ok(Buffer.from(r.j.file.data, 'base64').toString() === '%PDF-1.4 quote for camera', 'file downloads intact', r.j);
+  r = await call('POST', '/projects/file/delete', { token: T.leader, body: { id: f1.id } }); ok(r.status === 200, 'file removed');
+  await call('POST', '/projects/delete', { token: T.leader, body: { id: pj.id } });
+}
+
 // ---- meetings (business and board) ----
 { await db.query('DELETE FROM admin_codes'); await db.query('DELETE FROM rate_events');
   const ED = (await signIn('editor@x.org')).token, CL = (await signIn('clerk@x.org')).token;

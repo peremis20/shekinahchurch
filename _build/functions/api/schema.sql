@@ -126,3 +126,9 @@ CREATE TABLE IF NOT EXISTS meeting_actions (
   id serial PRIMARY KEY, meeting_id int NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, task text NOT NULL, owner text NOT NULL DEFAULT '',
   due_on date, done boolean NOT NULL DEFAULT false, done_at timestamptz, done_by text, created_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS meeting_actions_idx ON meeting_actions (meeting_id, done);
+
+-- Project attachments (Nov 29, 2026): quotes, receipts, photos. 4 MB each, 20 per project, removed with the project.
+CREATE TABLE IF NOT EXISTS project_files (
+  id bigserial PRIMARY KEY, project_id bigint NOT NULL REFERENCES projects(id) ON DELETE CASCADE, name text NOT NULL, type text NOT NULL,
+  size int NOT NULL, data bytea NOT NULL, added_by text, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS project_files_idx ON project_files (project_id);
