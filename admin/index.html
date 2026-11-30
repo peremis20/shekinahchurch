@@ -1438,6 +1438,15 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     else if(k==='copykey'){var t=$('odkey');(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){toast('Script copied');},function(){t.select();toast('Press Ctrl+C to copy');});}
   });
   setInterval(function(){if(cur!=='orders'||document.hidden||OD.edit||OD.key)return;var f=document.activeElement;if(f&&$('od').contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName))return;loadOrders();},30000);
+  // Keep every open admin screen in step (Nov 29, 2026): Orders, Meetings and Projects reload on their own every 30 seconds
+  // and when the tab comes back into view, but never while someone is typing or has a form or popup open.
+  function liveBusy(box){var f=document.activeElement;return document.hidden||!!(f&&box&&box.contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName));}
+  function liveTick(){
+    if(cur==='meetings'&&!MT.edit&&!liveBusy($('mt'))&&!document.querySelector('.rvq'))loadMeetings();
+    else if(cur==='proj'&&$('pjmodal').classList.contains('hide')&&$('pjbmodal').classList.contains('hide')&&!liveBusy(document.getElementById('proj')))loadProj(true);
+    else if(cur==='orders'&&!OD.edit&&!OD.key&&!liveBusy($('od'))&&!document.querySelector('.rvq'))loadOrders();}
+  setInterval(function(){if(cur!=='orders')liveTick();},30000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)liveTick();});
 
   // ---------- meetings (Nov 29, 2026): business meetings and church board meetings ----------
   var MT={draft:{},list:[],actions:[],open:null,data:null,edit:null,filter:'all',search:null,q:'',today:'',del:false,passed:0};
@@ -3032,7 +3041,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       return (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Template code copied. Paste it in Lob under Creative, HTML Templates.');});
     }).catch(function(){window.open(b.getAttribute('data-code'),'_blank');toast('Could not copy. The template opened in a new tab.');});});
 
-  function loadProj(){$('pjlist').innerHTML='<div class="pj-empty">Loading...</div>';
+  function loadProj(quiet){if(!quiet)$('pjlist').innerHTML='<div class="pj-empty">Loading...</div>';
     mapi('/projects').then(function(j){PJ.list=j.projects||[];PJ.depts=j.depts||[];PJ.statuses=j.statuses||PJ.statuses;PJ.budget=+j.budget||0;PJ.me=j.me||'';PJ.manage=!!j.can_manage;renderProj();})
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else $('pjlist').innerHTML='<div class="pj-empty">Could not load projects. '+esc(e.message)+'</div>';});}
   function pjDepts(){var all=PJ.depts.slice();PJ.list.forEach(function(p){if(p.dept&&all.indexOf(p.dept)<0)all.push(p.dept);});return all;}
