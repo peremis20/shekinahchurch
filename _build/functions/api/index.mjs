@@ -1033,8 +1033,10 @@ async function eventSave(me, b) {
   inv = [...new Set(inv)].slice(0, 50);
   const remind = 'remind' in e ? e.remind === true : old ? old.remind === true : false;
   // Church program rules: two months ahead, then board approval.
-  const isProgram = 'is_program' in e ? e.is_program === true : old ? old.is_program === true : false;
-  need(!(old && old.is_program && !isProgram && !canApprove(me)), 403, 'Only the board can take an approved church program off the program list.');
+  // Meetings (business, board, committee) are never church programs, so the two month rule does not apply to them.
+  const isMeeting = v[7] === 'Meeting' || /\b(meeting|board|committee|business session)\b/i.test(title);
+  const isProgram = isMeeting ? false : 'is_program' in e ? e.is_program === true : old ? old.is_program === true : false;
+  need(!(old && old.is_program && !isProgram && !isMeeting && !canApprove(me)), 403, 'Only the board can take an approved church program off the program list.');
   let approval = old && old.is_program ? old.approval || 'Waiting' : 'Waiting', approvalBy = old ? old.approval_by : null, approvalOn = old ? old.approval_on : null;
   if (isProgram && (!old || !old.is_program || start !== old.starts_on)) {
     const min = (await one(`SELECT to_char(${PG_LEAD}, 'YYYY-MM-DD') AS d`)).d;

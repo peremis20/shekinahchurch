@@ -1667,7 +1667,11 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function pgLbl(e){return e.approval==='Approved'?'Approved by the board':e.approval==='Not approved'?'Not approved':'Waiting for board approval';}
   function pgDay(k){return pday(k).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});}
   // Checks the program rule while the form is open; returns false when the date is too soon.
+  // Meetings never follow the program rule: a meeting title or the Meeting type turns the program switch off and hides it.
+  var MEET_RE=/\b(meeting|board|committee|business session|reyinyon|komite)\b/i;
+  function pgMeet(box){var c=box.querySelector('[name=category]'),t=box.querySelector('[name=title]');return (c&&c.value==='Meeting')||(t&&MEET_RE.test(t.value));}
   function pgCheck(){var box=$('calform').querySelector('.evbox');if(!box)return true;var w=box.querySelector('#evpgw');if(!w)return true;
+    var pw=box.querySelector('.evpg'),pc=box.querySelector('[name=is_program]');if(pw&&pc){var mt=pgMeet(box);if(mt)pc.checked=false;pw.classList.toggle('hide',mt);}
     var on=box.querySelector('[name=is_program]').checked, k=box.querySelector('[name=starts_on]').value, id=box.getAttribute('data-id'), old=id?evById(id):null;
     if(!on||!k){w.innerHTML='';return true;}
     var applies=!old||!old.is_program||k<old.starts_on, min=pgMin();
@@ -1862,7 +1866,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   $('calform').addEventListener('change',function(e){var nm=e.target.name,bx=$('calform').querySelector('.evbox');
     if(nm==='is_program'&&bx)bx.setAttribute('data-pgt','1');
     if(nm==='category'&&bx&&!bx.getAttribute('data-id')&&!bx.getAttribute('data-pgt')){var pc=bx.querySelector('[name=is_program]');if(pc)pc.checked=PG_KINDS.indexOf(e.target.value)>=0;}
-    if(nm==='starts_on'||nm==='is_program'||nm==='category')pgCheck();
+    if(nm==='starts_on'||nm==='is_program'||nm==='category'||nm==='title')pgCheck();
     if(e.target.name==='repeat'){var u=$('calform').querySelector('.evrep');if(u)u.classList.toggle('hide',e.target.value==='none');}});
   function resendEv(btn){var id=$('calform').querySelector('.evbox').getAttribute('data-id');btn.disabled=true;$('evmsg').textContent='Sending...';
     api('/calendar/event/resend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id})}).then(function(j){
@@ -3078,14 +3082,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var ss=$('pjst'),cs=ss.value;ss.innerHTML='<option value="">All Statuses</option>'+PJ.statuses.map(function(x){return '<option'+(x===cs?' selected':'')+'>'+esc(x)+'</option>';}).join('');
     var q=$('pjq').value.trim().toLowerCase(),dv=sd.value,sv=ss.value;
     var list=L.filter(function(p){return (!dv||(p.dept||'Other')===dv)&&(!sv||p.status===sv)&&(!q||[p.name,p.dept,p.purpose,p.status].join(' ').toLowerCase().indexOf(q)>=0);});
-    $('pjlist').innerHTML=list.length?'<table><thead><tr><th>Project Name</th><th>Department</th><th>Cost</th><th>Status</th><th>Board</th><th>Progress</th><th>Dates</th><th>Actions</th></tr></thead><tbody>'+list.map(function(p){
+    $('pjlist').innerHTML=list.length?'<table><thead><tr><th>Project Name</th><th>Department</th><th>Cost</th><th>Status</th><th>Board</th><th>Dates</th><th>Actions</th></tr></thead><tbody>'+list.map(function(p){
       var m=pjDep(p.dept||'Other'),st=PJ_ST[p.status]||PJ_ST.Planned,pr=Math.max(0,Math.min(100,+p.progress||0));
       return '<tr><td class="nm"><b>'+esc(p.name)+'</b>'+(p.purpose?'<span>'+esc(p.purpose)+'</span>':'')+((p.files||[]).length?'<div class="pj-clips">'+p.files.map(function(f){return '<button type="button" data-pjf="'+f.id+'" title="Download '+esc(f.name)+'">'+pjI('file')+' '+esc(f.name)+'</button>';}).join('')+'</div>':'')+'</td>'+
         '<td data-l="Department">'+(p.dept?'<span class="pj-chip" style="background:'+m[2]+';color:'+m[1]+'">'+pjI(m[0])+'<span>'+esc(p.dept)+'</span></span>':'')+'</td>'+
         '<td class="m" data-l="Cost">'+usd(p.cost)+'</td>'+
         '<td data-l="Status"><span class="pj-st" style="background:'+st[2]+';color:'+st[3]+'"><span style="color:'+st[1]+';display:grid">'+pjI(st[0])+'</span>'+esc(p.status)+'</span></td>'+
         '<td data-l="Board">'+pjAppr(p)+'</td>'+
-        '<td class="pr pj-pr" data-l="Progress"><b>'+pr+'%</b><div class="pj-track"><i style="width:'+pr+'%;background:'+(pr>=100?'#1E9B3B':'#1D5FE0')+'"></i></div></td>'+
         '<td class="m pj-dt" data-l="Dates">'+(p.start_on||p.end_on?esc(p.start_on?pjDay(p.start_on):'Start not set')+'<small>to '+esc(p.end_on?pjDay(p.end_on):'not set')+'</small>':'<span>Added '+esc(fmtDate(p.added_on))+'</span>')+
           (p.end_on&&p.status!=='Completed'&&p.end_on<new Date().toISOString().slice(0,10)?'<em class="pj-late">Past due</em>':'')+'</td>'+
         '<td class="ac">'+(pjMine(p)?'<div class="pj-act"><button class="e" data-pj="edit" data-id="'+p.id+'" aria-label="Edit '+esc(p.name)+'">'+pjI('pen')+'</button><button class="x" data-pj="del" data-id="'+p.id+'" aria-label="Delete '+esc(p.name)+'">'+pjI('trash')+'</button></div>':'')+'</td></tr>';}).join('')+'</tbody></table>'

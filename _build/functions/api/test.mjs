@@ -414,6 +414,10 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/calendar/event', { token: ED, body: { event: { title: 'Team training', starts_on: soon, category: 'Meeting', is_program: false } } });
   ok(r.status === 200 && r.j.event.approval === '' && !r.j.event.is_program, 'a meeting is not a program', r.j);
   const n0 = mails.length;
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { title: 'Church board meeting', starts_on: soon, category: 'Worship', is_program: true } } });
+  ok(r.status === 200 && !r.j.event.is_program, 'meetings skip the two month rule', r.j);
+  r = await call('POST', '/calendar/event', { token: ED, body: { event: { title: 'Planning', starts_on: soon, category: 'Meeting', is_program: true } } });
+  ok(r.status === 200 && !r.j.event.is_program, 'the Meeting type skips the two month rule', r.j);
   r = await call('POST', '/calendar/event', { token: ED, body: { event: { title: 'Youth day', starts_on: later, category: 'Youth', is_program: true, is_public: true } } });
   const P = r.j.event; ok(r.status === 200 && P.is_program && P.approval === 'Waiting', 'program two months out waits for the board', r.j);
   ok(mails.slice(n0).some((m) => m.tag === 'program-approval' && m.to === 'owner@x.org'), 'the board is emailed', mails.slice(n0).map((m) => m.to));
