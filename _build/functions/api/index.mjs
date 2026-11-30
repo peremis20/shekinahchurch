@@ -349,17 +349,32 @@ async function broadcast(me, b) {
   const subject = str(b.subject, 200), text = str(b.body, 20000);
   need(subject && text, 400, 'Write a subject and a message first.');
   if (b.test) {
-    const sent = await mail({ to: me.email, subject: '[Test] ' + subject, text, tag: 'broadcast-test', unsub: true });
+    const sent = await mail({ to: me.email, subject: '[Test] ' + personalize(subject, me.name), text: personalize(text, me.name), tag: 'broadcast-test', unsub: true });
     need(sent.ok, 502, 'The test email could not be sent. Please try again.');
     return { ok: true, sent: 1, total: 1 };
   }
   need(await limit('broadcast', 3, 60), 429, 'Three emails were already sent to the list this hour. Please wait before sending another.');
   return sendToList(subject, text, me.email);
 }
+// Personal greeting (Jimmy, Nov 30, 2026): "Hello friend," becomes "Hello Marie," when we know the person's first name.
+// {first_name} or {name} anywhere in the text works too. With no usable name the text stays as written.
+export function firstName(name) {
+  let f = String(name || '').trim().split(/\s+/)[0] || '';
+  f = f.replace(/[^\p{L}'’-]/gu, '');
+  if (f.length < 2 || f.length > 30 || /@/.test(name || '')) return '';
+  if (f === f.toLowerCase() || f === f.toUpperCase()) f = f.charAt(0).toUpperCase() + f.slice(1).toLowerCase();
+  return f;
+}
+export function personalize(text, name) {
+  const f = firstName(name);
+  let t = String(text || '').replace(/\{\s*(first_name|name)\s*\}/gi, f || 'friend');
+  if (f) t = t.replace(/^(\s*(?:Hello|Hi|Dear|Bonjou|Alo)\s+)(?:friends?|zanmi)(\s*[,!])/i, (m, a, c) => a + f + c);
+  return t;
+}
 async function sendToList(subject, text, by) {
   const list = (await subscribers({ perms: { email_list: true }, role: 'admin' })).subscribers.filter((s) => !s.unsubscribed && s.status !== 'archived' && EMAIL_RE.test(s.email));
   let sent = 0;
-  for (const s of list) { const r = await mail({ to: s.email, subject, text, tag: 'broadcast', unsub: true }); if (r.ok) sent++; }
+  for (const s of list) { const r = await mail({ to: s.email, subject: personalize(subject, s.name), text: personalize(text, s.name), tag: 'broadcast', unsub: true }); if (r.ok) sent++; }
   const b = await wrote('INSERT INTO broadcasts (subject, body, sent_by, recipient_count, sent_count, sent_at) VALUES ($1, $2, $3, $4, $5, now()) RETURNING *', [subject, text, by, list.length, sent], 'id');
   return { sent, total: list.length, id: b ? b.id : null };
 }

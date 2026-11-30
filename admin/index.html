@@ -3109,10 +3109,10 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     need.sort(function(a,b){return a[0]-b[0];});
     $('pjneed').innerHTML=need.length?'<div class="pj-need">'+need.slice(0,7).map(function(n){return '<button type="button" data-pjo="'+n[1].id+'"><i style="background:'+n[3]+'"></i><b>'+esc(n[1].name)+'</b><span style="color:'+n[3]+'">'+esc(n[2])+'</span></button>';}).join('')+'</div>'+(need.length>7?'<p class="pj-more">And '+(need.length-7)+' more</p>':'')
       :'<p class="pj-ok">'+pjI('check')+'Everything is on track.</p>';
-    var soon=[];L.forEach(function(p){if(p.status==='Completed')return;if(p.start_on&&p.start_on>=today&&p.start_on<=lim)soon.push([p.start_on,'Starts',p]);if(p.end_on&&p.end_on>=today&&p.end_on<=lim)soon.push([p.end_on,'Due',p]);});
+    var soon=[];L.forEach(function(p){if(p.status==='Completed')return;var up=p.start_on&&p.start_on>=today&&p.start_on<=lim,due=p.end_on&&p.end_on>=today&&p.end_on<=lim;if(up)soon.push([p.start_on,'Starts',p,p.end_on?' · due '+pjDay(p.end_on):'']);else if(due)soon.push([p.end_on,'Due',p,'']);});
     soon.sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0;});
     $('pjsoon').innerHTML=soon.length?'<div class="pj-soon">'+soon.slice(0,6).map(function(x){var d=new Date(x[0]+'T12:00:00'),days=Math.round((new Date(x[0]+'T12:00:00')-new Date(today+'T12:00:00'))/864e5);
-      return '<button type="button" data-pjo="'+x[2].id+'"><span class="dt"><small>'+d.toLocaleDateString('en-US',{month:'short'})+'</small>'+d.getDate()+'</span><span class="tx"><b>'+esc(x[2].name)+'</b><span>'+x[1]+(days===0?' today':days===1?' tomorrow':' in '+days+' days')+'</span></span></button>';}).join('')+'</div>'
+      return '<button type="button" data-pjo="'+x[2].id+'"><span class="dt"><small>'+d.toLocaleDateString('en-US',{month:'short'})+'</small>'+d.getDate()+'</span><span class="tx"><b>'+esc(x[2].name)+'</b><span>'+x[1]+(days===0?' today':days===1?' tomorrow':' in '+days+' days')+esc(x[3])+'</span></span></button>';}).join('')+'</div>'
       :'<p class="pj-more" style="margin:0">No start or due dates in the next 60 days.</p>';}
   $('pjlist').addEventListener('change',function(e){var sl=e.target.closest('[data-ap]');if(!sl)return;var id=sl.getAttribute('data-ap'),v=sl.value;sl.disabled=true;
     pjPost('/projects/approve',{id:id,approval:v}).then(function(j){var i=PJ.list.findIndex(function(x){return String(x.id)===String(id);});if(i>=0)PJ.list[i]=j.project;renderProj();})
