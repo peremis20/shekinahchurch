@@ -644,6 +644,29 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/orders/item', { token: ED, body: { title: 'Mugs', price: '8', stock: 'lots', zelle: 'x', deadline: day(50), needed_on: day(75) } }); ok(r.status === 400 && /limit/.test(r.j.error), 'bad limit refused');
 }
 
+// ---- meetings (business and board) ----
+{ await db.query('DELETE FROM admin_codes'); await db.query('DELETE FROM rate_events');
+  const ED = (await signIn('editor@x.org')).token, CL = (await signIn('clerk@x.org')).token;
+  r = await call('GET', '/meetings', { token: ED }); ok(r.status === 403, 'meetings are private to the board', r.j);
+  r = await call('GET', '/meetings', { token: CL }); ok(r.status === 200 && Array.isArray(r.j.meetings) && !r.j.can_delete, 'clerk sees meetings', r.j);
+  r = await call('POST', '/meetings/save', { token: CL, body: { kind: 'board', meet_on: '' } }); ok(r.status === 400 && /date/.test(r.j.error), 'meeting needs a date');
+  r = await call('POST', '/meetings/save', { token: CL, body: { kind: 'board', meet_on: '2026-10-04', start_time: '10:30', agenda: ['Roof repair', 'Youth budget'], attendees: 'Ann\nPaul\n\nRose', quorum: 3, status: 'held' } });
+  const m1 = r.j.meeting; ok(r.status === 200 && m1.title === 'Church board meeting' && m1.attendees.length === 3 && m1.agenda[1] === 'Youth budget' && m1.minutes_status === 'draft', 'board meeting saved', r.j);
+  r = await call('POST', '/meetings/motion', { token: CL, body: { meeting_id: m1.id, text: 'Approve $4,000 to fix the roof', moved_by: 'Ann', seconded_by: 'Paul', yes: 3, no: 0, result: 'passed' } }); ok(r.status === 200 && r.j.motion.yes === 3, 'motion recorded', r.j);
+  r = await call('POST', '/meetings/motion', { token: CL, body: { meeting_id: m1.id, text: 'x', yes: 'many' } }); ok(r.status === 400, 'bad vote count refused');
+  r = await call('POST', '/meetings/action', { token: CL, body: { meeting_id: m1.id, task: 'Get three roof quotes', owner: 'Paul', due_on: '2026-10-20' } }); const a1 = r.j.action; ok(r.status === 200 && a1.due_on === '2026-10-20' && !a1.done, 'action item with due date', r.j);
+  r = await call('POST', '/meetings/save', { token: CL, body: { id: m1.id, minutes_status: 'approved' } }); ok(r.status === 400 && /minutes/.test(r.j.error), 'cannot approve empty minutes');
+  r = await call('POST', '/meetings/save', { token: CL, body: { id: m1.id, minutes: 'Opened with prayer. Roof discussed.', minutes_status: 'approved', links: [{ label: 'Budget', url: 'https://docs.google.com/x' }, { label: 'bad', url: 'javascript:alert(1)' }] } });
+  ok(r.status === 200 && r.j.meeting.minutes_status === 'approved' && r.j.meeting.approved_by === 'clerk@x.org' && r.j.meeting.links.length === 1 && r.j.meeting.agenda.length === 2, 'minutes approved, other fields kept, unsafe link dropped', r.j);
+  r = await call('POST', '/meetings/save', { token: CL, body: { kind: 'board', meet_on: '2026-11-08', title: 'November board' } }); const m2 = r.j.meeting;
+  r = await call('POST', '/meetings/get', { token: CL, body: { id: m2.id } }); ok(r.j.carried.length === 1 && r.j.carried[0].task === 'Get three roof quotes', 'open items carry over to the next meeting', r.j);
+  r = await call('GET', '/meetings', { token: CL }); ok(r.j.actions.length === 1 && r.j.meetings.length === 2 && r.j.meetings[0].id === m2.id, 'open actions and newest first', r.j);
+  r = await call('POST', '/meetings/action', { token: CL, body: { id: a1.id, done: true } }); ok(r.j.action.done && r.j.action.done_by === 'clerk@x.org', 'action marked done');
+  r = await call('POST', '/meetings/search', { token: CL, body: { q: 'roof' } }); ok(r.j.motions.length === 1 && r.j.meetings.length === 1 && r.j.actions.length === 1, 'search finds the roof vote', r.j);
+  r = await call('POST', '/meetings/delete', { token: CL, body: { id: m2.id } }); ok(r.status === 403, 'only an admin deletes a meeting');
+  r = await call('POST', '/meetings/delete', { token: O, body: { id: m2.id } }); ok(r.status === 200 && r.j.deleted === 1, 'admin deletes a meeting');
+}
+
 // ---- public birthdays page ----
 { const m = Number(new Date().toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'numeric' })), mm = String(m).padStart(2, '0'), om = String(m % 12 + 1).padStart(2, '0');
   await db.query(`INSERT INTO members (first_name, last_name, email, phone, status, birthday) VALUES

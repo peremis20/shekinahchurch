@@ -108,3 +108,21 @@ CREATE TABLE IF NOT EXISTS order_payments (
   code text NOT NULL DEFAULT '', excerpt text NOT NULL DEFAULT '', received_at timestamptz, order_id int REFERENCES orders(id) ON DELETE SET NULL,
   status text NOT NULL DEFAULT 'review' CHECK (status IN ('matched','review','ignored')), note text NOT NULL DEFAULT '', resolved_by text,
   created_at timestamptz NOT NULL DEFAULT now());
+
+-- Meetings (Jimmy, Nov 29, 2026): business meetings and church board meetings. Admin > Manage > Meetings, "meetings" permission.
+CREATE TABLE IF NOT EXISTS meetings (
+  id serial PRIMARY KEY, kind text NOT NULL DEFAULT 'business' CHECK (kind IN ('business','board')), title text NOT NULL, meet_on date NOT NULL,
+  start_time text NOT NULL DEFAULT '', location text NOT NULL DEFAULT '', status text NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','held','cancelled')),
+  agenda jsonb NOT NULL DEFAULT '[]', attendees jsonb NOT NULL DEFAULT '[]', quorum int, minutes text NOT NULL DEFAULT '',
+  minutes_status text NOT NULL DEFAULT 'draft' CHECK (minutes_status IN ('draft','approved')), approved_on date, approved_by text,
+  links jsonb NOT NULL DEFAULT '[]', created_by text, updated_by text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS meetings_on_idx ON meetings (meet_on);
+CREATE TABLE IF NOT EXISTS meeting_motions (
+  id serial PRIMARY KEY, meeting_id int NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, sort int NOT NULL DEFAULT 0, text text NOT NULL,
+  moved_by text NOT NULL DEFAULT '', seconded_by text NOT NULL DEFAULT '', yes int, no int, abstain int,
+  result text NOT NULL DEFAULT 'passed' CHECK (result IN ('passed','failed','tabled','withdrawn')), created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS meeting_motions_idx ON meeting_motions (meeting_id);
+CREATE TABLE IF NOT EXISTS meeting_actions (
+  id serial PRIMARY KEY, meeting_id int NOT NULL REFERENCES meetings(id) ON DELETE CASCADE, task text NOT NULL, owner text NOT NULL DEFAULT '',
+  due_on date, done boolean NOT NULL DEFAULT false, done_at timestamptz, done_by text, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS meeting_actions_idx ON meeting_actions (meeting_id, done);

@@ -48,14 +48,14 @@ async function wrote(stmt, params = [], pick = '*') {
 // A person has a "title" (a preset) and optional per person overrides in admins.perms.
 // admins.role stays one of admin | staff | volunteer for older code; the title is what the Team page shows.
 export const AREAS = ['prayer', 'visit', 'contact', 'bible', 'transfer', 'newsletter'];
-export const PERMS = ['messages_manage', 'messages_delete', 'members_view', 'members_edit', 'members_delete', 'site_edit', 'email_list', 'team_manage', 'calendar_edit'];
+export const PERMS = ['messages_manage', 'messages_delete', 'members_view', 'members_edit', 'members_delete', 'site_edit', 'email_list', 'team_manage', 'calendar_edit', 'meetings'];
 const ALL = Object.fromEntries(PERMS.map((p) => [p, true]));
 const NONE = Object.fromEntries(PERMS.map((p) => [p, false]));
 export const TITLES = {
   admin:     { label: 'Admin',           role: 'admin',     perms: { ...ALL }, areas: AREAS },
-  pastor:    { label: 'Pastor',          role: 'staff',     perms: { ...NONE, messages_manage: true, members_view: true, members_edit: true, site_edit: true, calendar_edit: true }, areas: AREAS },
-  elder:     { label: 'Elder',           role: 'volunteer', perms: { ...NONE, messages_manage: true, members_view: true }, areas: ['prayer', 'visit', 'contact', 'bible'] },
-  clerk:     { label: 'Church clerk',    role: 'volunteer', perms: { ...NONE, messages_manage: true, members_view: true, members_edit: true }, areas: ['transfer'] },
+  pastor:    { label: 'Pastor',          role: 'staff',     perms: { ...NONE, messages_manage: true, members_view: true, members_edit: true, site_edit: true, calendar_edit: true, meetings: true }, areas: AREAS },
+  elder:     { label: 'Elder',           role: 'volunteer', perms: { ...NONE, messages_manage: true, members_view: true, meetings: true }, areas: ['prayer', 'visit', 'contact', 'bible'] },
+  clerk:     { label: 'Church clerk',    role: 'volunteer', perms: { ...NONE, messages_manage: true, members_view: true, members_edit: true, meetings: true }, areas: ['transfer'] },
   staff:     { label: 'Staff',           role: 'staff',     perms: { ...NONE, messages_manage: true, members_view: true, members_edit: true, site_edit: true, calendar_edit: true }, areas: AREAS },
   editor:    { label: 'Website editor',  role: 'volunteer', perms: { ...NONE, site_edit: true, calendar_edit: true }, areas: [] },
   leader:    { label: 'Ministry leader', role: 'volunteer', perms: { ...NONE }, areas: ['visit', 'contact', 'bible'] },
@@ -1362,6 +1362,8 @@ const ROUTES = {
   'POST /admin/cards/save': cardsSave, 'POST /admin/cards/key': cardsKey, 'POST /admin/cards/preview': cardsPreview,
   'POST /rsvp/event': rsvpEventSave, 'POST /rsvp/event/delete': rsvpEventDelete, 'POST /rsvp/responses': rsvpResponses, 'POST /rsvp/response/delete': rsvpResponseDelete, 'POST /rsvp/response/add': rsvpResponseAdd, 'POST /rsvp/response/update': rsvpResponseUpdate,
   'POST /orders/item': orderItemSave, 'POST /orders/item/delete': orderItemDelete, 'POST /orders/list': orderList, 'POST /orders/add': orderAdd, 'POST /orders/update': orderUpdate,
+  'POST /meetings/get': meetingGet, 'POST /meetings/save': meetingSave, 'POST /meetings/delete': meetingDelete, 'POST /meetings/motion': motionSave, 'POST /meetings/motion/delete': motionDelete,
+  'POST /meetings/action': actionSave, 'POST /meetings/action/delete': actionDelete, 'POST /meetings/search': meetingSearch,
   'POST /orders/payments': payList, 'POST /orders/payments/resolve': payResolve, 'POST /orders/payments/key': payKeyNew,
   'POST /projects/save': projectSave, 'POST /projects/delete': projectDelete, 'POST /projects/approve': projectApprove, 'POST /projects/budget': projectBudget,
 };
@@ -1371,6 +1373,7 @@ const GETS = {
   'GET /admin/cards': cardsGet,
   'GET /rsvp/events': rsvpEvents,
   'GET /orders': ordersGet,
+  'GET /meetings': meetingsGet,
 };
 // ---------- mail cards through Lob (Jimmy, Nov 27, 2026: "sync the members to Lob") ----------
 // Runs daily from /cron/reminders. Stays off until a team manager turns it on in Admin > Asset Library.
@@ -1899,6 +1902,153 @@ async function payKeyNew(me) {
   await q(`INSERT INTO automation_status (key, value, updated_at) VALUES ('orders_ingest_key', $1, now())
     ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`, [sha(key)]);
   return { ok: true, key, url: 'https://br-old-sea-b51wuht3-api.compute.c-7.us-east-2.aws.neon.tech/orders/payments/ingest' };
+}
+
+// ---------- meetings (Jimmy, Nov 29, 2026): business meetings and church board meetings ----------
+// Agenda, attendance, motions and votes, action items with an owner and a due date, minutes (draft, then approved), and links.
+// Only people with the "meetings" permission (admins always) can see or change them. Only an admin deletes a meeting.
+const MT_KINDS = ['business', 'board'];
+const MT_RESULTS = ['passed', 'failed', 'tabled', 'withdrawn'];
+const MT_COLS = `id, kind, title, to_char(meet_on, 'YYYY-MM-DD') AS meet_on, start_time, location, status, agenda, attendees, quorum, minutes,
+  minutes_status, to_char(approved_on, 'YYYY-MM-DD') AS approved_on, approved_by, links, created_by, created_at, updated_at, updated_by`;
+const MOT_COLS = `id, meeting_id, sort, text, moved_by, seconded_by, yes, no, abstain, result, created_at`;
+const ACT_COLS = `id, meeting_id, task, owner, to_char(due_on, 'YYYY-MM-DD') AS due_on, done, done_at, done_by, created_at`;
+const mtNeed = (me) => need(!!me.perms.meetings, 403, 'You do not have permission to see meetings.');
+const mtList = (v, n, len) => (Array.isArray(v) ? v : String(v || '').split('\n')).map((x) => str(x, len)).filter(Boolean).slice(0, n);
+const mtInt = (v, max) => { if (v === '' || v == null) return null; const n = Math.round(Number(v)); return isFinite(n) && n >= 0 && n <= max ? n : NaN; };
+const mtDay = (v) => { const d = str(v, 10); return ORD_DAY.test(d) && !isNaN(Date.parse(d)) ? d : ''; };
+
+async function meetingsGet(me) {
+  mtNeed(me);
+  const meetings = await rows(`SELECT m.id, m.kind, m.title, to_char(m.meet_on, 'YYYY-MM-DD') AS meet_on, m.start_time, m.location, m.status, m.minutes_status,
+      jsonb_array_length(m.attendees) AS present, m.quorum, jsonb_array_length(m.agenda) AS agenda_count,
+      (SELECT count(*) FROM meeting_motions x WHERE x.meeting_id = m.id)::int AS motions,
+      (SELECT count(*) FROM meeting_actions a WHERE a.meeting_id = m.id AND NOT a.done)::int AS open_actions
+    FROM meetings m ORDER BY m.meet_on DESC, m.id DESC LIMIT 500`);
+  const actions = await rows(`SELECT a.id, a.meeting_id, a.task, a.owner, to_char(a.due_on, 'YYYY-MM-DD') AS due_on, a.done,
+      m.title AS meeting_title, m.kind AS meeting_kind, to_char(m.meet_on, 'YYYY-MM-DD') AS meeting_on
+    FROM meeting_actions a JOIN meetings m ON m.id = a.meeting_id WHERE NOT a.done ORDER BY a.due_on NULLS LAST, a.id`);
+  const year = await one(`SELECT count(*)::int AS n FROM meeting_motions x JOIN meetings m ON m.id = x.meeting_id
+    WHERE x.result = 'passed' AND extract(year FROM m.meet_on) = extract(year FROM (now() AT TIME ZONE 'America/Chicago'))`);
+  return { meetings, actions, passed_this_year: year ? year.n : 0, today: await todayCt(), can_delete: !!me.perms.team_manage };
+}
+async function meetingGet(me, b) {
+  mtNeed(me);
+  const id = Number(b && b.id) || 0;
+  const meeting = await one(`SELECT ${MT_COLS} FROM meetings WHERE id = $1`, [id]);
+  need(meeting, 404, 'That meeting was not found.');
+  return {
+    meeting,
+    motions: await rows(`SELECT ${MOT_COLS} FROM meeting_motions WHERE meeting_id = $1 ORDER BY sort, id`, [id]),
+    actions: await rows(`SELECT ${ACT_COLS} FROM meeting_actions WHERE meeting_id = $1 ORDER BY done, due_on NULLS LAST, id`, [id]),
+    // Open items from earlier meetings of the same kind, so they carry over until done.
+    carried: await rows(`SELECT a.id, a.meeting_id, a.task, a.owner, to_char(a.due_on, 'YYYY-MM-DD') AS due_on, m.title AS meeting_title, to_char(m.meet_on, 'YYYY-MM-DD') AS meeting_on
+      FROM meeting_actions a JOIN meetings m ON m.id = a.meeting_id
+      WHERE NOT a.done AND m.kind = $1 AND m.meet_on < $2::date ORDER BY a.due_on NULLS LAST, a.id`, [meeting.kind, meeting.meet_on]),
+  };
+}
+async function meetingSave(me, b) {
+  mtNeed(me);
+  const id = Number(b && b.id) || 0;
+  const had = id ? await one(`SELECT ${MT_COLS} FROM meetings WHERE id = $1`, [id]) : null;
+  need(!id || had, 404, 'That meeting was not found.');
+  const pick = (k, def) => (b && b[k] !== undefined ? b[k] : had ? had[k] : def);
+  const kind = MT_KINDS.includes(pick('kind', 'business')) ? pick('kind', 'business') : 'business';
+  const meetOn = mtDay(pick('meet_on', ''));
+  need(meetOn, 400, 'Please pick the meeting date.');
+  const title = str(pick('title', ''), 160) || (kind === 'board' ? 'Church board meeting' : 'Business meeting');
+  const time = str(pick('start_time', ''), 5);
+  need(!time || /^\d{2}:\d{2}$/.test(time), 400, 'Please enter the time like 10:30.');
+  const status = ['planned', 'held', 'cancelled'].includes(pick('status', 'planned')) ? pick('status', 'planned') : 'planned';
+  const quorum = mtInt(pick('quorum', null), 10000);
+  need(!Number.isNaN(quorum), 400, 'Quorum must be a number, or leave it empty.');
+  const agenda = mtList(pick('agenda', []), 60, 300), attendees = mtList(pick('attendees', []), 400, 120);
+  const links = (Array.isArray(pick('links', [])) ? pick('links', []) : []).slice(0, 30)
+    .map((l) => ({ label: str(l && l.label, 120), url: str(l && l.url, 600) })).filter((l) => /^https?:\/\/\S+$/i.test(l.url));
+  const minutes = str(pick('minutes', ''), 50000);
+  let ms = pick('minutes_status', 'draft') === 'approved' ? 'approved' : 'draft';
+  let approvedOn = had ? had.approved_on : null, approvedBy = had ? had.approved_by : null;
+  if (ms === 'approved' && (!had || had.minutes_status !== 'approved')) {
+    need(minutes, 400, 'Write the minutes before approving them.');
+    approvedOn = mtDay(b && b.approved_on) || await todayCt(); approvedBy = me.email;
+  }
+  if (ms === 'draft') { approvedOn = null; approvedBy = null; }
+  const vals = [kind, title, meetOn, time, str(pick('location', ''), 200), status, agenda, attendees, quorum, minutes, ms, approvedOn, approvedBy, links, me.email];
+  if (had) {
+    return { meeting: await wrote(`UPDATE meetings SET kind = $2, title = $3, meet_on = $4::date, start_time = $5, location = $6, status = $7, agenda = $8::jsonb, attendees = $9::jsonb,
+      quorum = $10, minutes = $11, minutes_status = $12, approved_on = $13::date, approved_by = $14, links = $15::jsonb, updated_by = $16, updated_at = now() WHERE id = $1 RETURNING ${MT_COLS}`, [id, ...vals]) };
+  }
+  return { meeting: await wrote(`INSERT INTO meetings (kind, title, meet_on, start_time, location, status, agenda, attendees, quorum, minutes, minutes_status, approved_on, approved_by, links, updated_by, created_by)
+    VALUES ($1, $2, $3::date, $4, $5, $6, $7::jsonb, $8::jsonb, $9, $10, $11, $12::date, $13, $14::jsonb, $15, $15) RETURNING ${MT_COLS}`, vals) };
+}
+async function meetingDelete(me, b) {
+  mtNeed(me);
+  need(!!me.perms.team_manage, 403, 'Only an admin can delete a meeting.');
+  const r = await q('DELETE FROM meetings WHERE id = $1 RETURNING id', [Number(b && b.id) || 0]);
+  return { ok: true, deleted: r.length };
+}
+async function motionSave(me, b) {
+  mtNeed(me);
+  const id = Number(b && b.id) || 0, mid = Number(b && b.meeting_id) || 0;
+  const text = str(b && b.text, 2000);
+  need(text, 400, 'Please write the motion.');
+  const result = MT_RESULTS.includes(b && b.result) ? b.result : 'passed';
+  const yes = mtInt(b && b.yes, 100000), no = mtInt(b && b.no, 100000), abstain = mtInt(b && b.abstain, 100000);
+  need(![yes, no, abstain].some(Number.isNaN), 400, 'Vote counts must be numbers, or leave them empty.');
+  const vals = [text, str(b && b.moved_by, 120), str(b && b.seconded_by, 120), yes, no, abstain, result];
+  if (id) {
+    const m = await wrote(`UPDATE meeting_motions SET text = $2, moved_by = $3, seconded_by = $4, yes = $5, no = $6, abstain = $7, result = $8 WHERE id = $1 RETURNING ${MOT_COLS}`, [id, ...vals]);
+    need(m, 404, 'That motion was not found.');
+    return { motion: m };
+  }
+  need(await one('SELECT 1 AS x FROM meetings WHERE id = $1', [mid]), 404, 'That meeting was not found.');
+  return { motion: await wrote(`INSERT INTO meeting_motions (meeting_id, sort, text, moved_by, seconded_by, yes, no, abstain, result)
+    VALUES ($1, (SELECT coalesce(max(sort), 0) + 1 FROM meeting_motions WHERE meeting_id = $1), $2, $3, $4, $5, $6, $7, $8) RETURNING ${MOT_COLS}`, [mid, ...vals]) };
+}
+async function motionDelete(me, b) {
+  mtNeed(me);
+  await q('DELETE FROM meeting_motions WHERE id = $1', [Number(b && b.id) || 0]);
+  return { ok: true };
+}
+async function actionSave(me, b) {
+  mtNeed(me);
+  const id = Number(b && b.id) || 0;
+  if (id && b && typeof b.done === 'boolean' && b.task === undefined) {
+    const a = await wrote(`UPDATE meeting_actions SET done = $2, done_at = CASE WHEN $2 THEN now() END, done_by = CASE WHEN $2 THEN $3 END WHERE id = $1 RETURNING ${ACT_COLS}`, [id, b.done, me.email]);
+    need(a, 404, 'That action item was not found.');
+    return { action: a };
+  }
+  const task = str(b && b.task, 600), due = (b && b.due_on) ? mtDay(b.due_on) : '';
+  need(task, 400, 'Please write what needs to be done.');
+  need(!(b && b.due_on) || due, 400, 'Please pick a valid due date.');
+  if (id) {
+    const a = await wrote(`UPDATE meeting_actions SET task = $2, owner = $3, due_on = $4::date WHERE id = $1 RETURNING ${ACT_COLS}`, [id, task, str(b && b.owner, 120), due || null]);
+    need(a, 404, 'That action item was not found.');
+    return { action: a };
+  }
+  const mid = Number(b && b.meeting_id) || 0;
+  need(await one('SELECT 1 AS x FROM meetings WHERE id = $1', [mid]), 404, 'That meeting was not found.');
+  return { action: await wrote(`INSERT INTO meeting_actions (meeting_id, task, owner, due_on) VALUES ($1, $2, $3, $4::date) RETURNING ${ACT_COLS}`, [mid, task, str(b && b.owner, 120), due || null]) };
+}
+async function actionDelete(me, b) {
+  mtNeed(me);
+  await q('DELETE FROM meeting_actions WHERE id = $1', [Number(b && b.id) || 0]);
+  return { ok: true };
+}
+async function meetingSearch(me, b) {
+  mtNeed(me);
+  const s = str(b && b.q, 100);
+  need(s.length >= 2, 400, 'Type at least 2 letters to search.');
+  const like = '%' + s.replace(/[%_\\]/g, (c) => '\\' + c) + '%';
+  return {
+    motions: await rows(`SELECT x.id, x.text, x.result, x.moved_by, x.yes, x.no, m.id AS meeting_id, m.title AS meeting_title, m.kind, to_char(m.meet_on, 'YYYY-MM-DD') AS meet_on
+      FROM meeting_motions x JOIN meetings m ON m.id = x.meeting_id WHERE x.text ILIKE $1 ORDER BY m.meet_on DESC LIMIT 50`, [like]),
+    meetings: await rows(`SELECT id, title, kind, to_char(meet_on, 'YYYY-MM-DD') AS meet_on, minutes_status,
+        CASE WHEN minutes ILIKE $1 THEN substr(minutes, greatest(1, strpos(lower(minutes), lower($2)) - 80), 220) ELSE '' END AS snippet
+      FROM meetings WHERE title ILIKE $1 OR minutes ILIKE $1 OR agenda::text ILIKE $1 OR location ILIKE $1 ORDER BY meet_on DESC LIMIT 50`, [like, s]),
+    actions: await rows(`SELECT a.id, a.task, a.owner, a.done, to_char(a.due_on, 'YYYY-MM-DD') AS due_on, m.id AS meeting_id, m.title AS meeting_title, to_char(m.meet_on, 'YYYY-MM-DD') AS meet_on
+      FROM meeting_actions a JOIN meetings m ON m.id = a.meeting_id WHERE a.task ILIKE $1 OR a.owner ILIKE $1 ORDER BY m.meet_on DESC LIMIT 50`, [like]),
+  };
 }
 
 // ---------- likes (public, Nov 17, 2026) ----------

@@ -253,6 +253,17 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .od-code{width:100%;height:220px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1.5px solid #D5DDEA;border-radius:12px;padding:12px;color:#0B2152;background:#F6F8FC}
 .od-ex summary{cursor:pointer;color:#1A4FC4;font:700 12.5px Mulish,system-ui,sans-serif;margin-top:4px}.od-ex{white-space:pre-wrap;font-size:12.5px;color:#5D6A80;max-width:420px}
 #orders .rv{font-family:Mulish,system-ui,sans-serif}
+.mt-box{margin-bottom:18px}.mt-box h3{margin:0 0 12px;font-size:19px;color:#0B2152;font-weight:800}.mt-h4{margin:16px 0 6px;color:#33415C;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+.mt-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}.mt-chips{display:flex;gap:6px}.mt-chip{height:38px;padding:0 16px;border-radius:999px;border:1.5px solid #CBD6E8;background:#fff;color:#33415C;font:800 14px Mulish,system-ui,sans-serif;cursor:pointer}.mt-chip.on{background:#0B2152;border-color:#0B2152;color:#fff}
+.mt-search{flex:1 1 320px;display:flex;gap:8px}.mt-search input{flex:1;height:42px;border:1.5px solid #D5DDEA;border-radius:12px;padding:0 14px;font:700 15px Mulish,system-ui,sans-serif;color:#0B2152}
+.mt-kind,.mt-min,.mt-res{display:inline-block;padding:2px 9px;border-radius:999px;font:800 11.5px Mulish,system-ui,sans-serif}.mt-kind.business{background:#E3EDFF;color:#1A4FC4}.mt-kind.board{background:#EFE6FB;color:#5B2BA6}
+.mt-min.draft{background:#FCEFC7;color:#7A5512}.mt-min.approved,.mt-res.passed{background:#DDF3E2;color:#1D6A34}.mt-min.late,.mt-res.failed{background:#FDE7E4;color:#B42318}.mt-res.tabled,.mt-res.withdrawn{background:#EEF1F6;color:#5D6A80}
+.mt-due{font:700 13px Mulish,system-ui,sans-serif;color:#5D6A80;white-space:nowrap}.mt-due.late{color:#B42318;font-weight:800}.rv-n small{font-size:14px;color:#8A94A6}
+.mt-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}.mt-two textarea{height:auto}.mt-q{display:flex;align-items:center;gap:10px;margin-top:8px;text-transform:none;letter-spacing:0;font:700 13px Mulish,system-ui,sans-serif;color:#5D6A80}.mt-q input{width:110px;height:38px}
+.mt-add{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:14px;padding-top:14px;border-top:1px dashed #D5DDEA}.mt-add .rv-f{flex:1 1 150px}.mt-add .mt-wide{flex:2 1 100%}.mt-add .rv-f.s{flex:0 0 80px}.mt-add .od-sel{height:46px}
+.mt-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#mt .rv-f textarea{font-weight:600;height:auto;min-height:84px}#mt .mt-q input{width:110px;flex:none}
+@media (max-width:700px){.mt-two{grid-template-columns:1fr}#mt .od-scroll .rv-tbl{min-width:600px}#mt .rv-tbl .em{display:table-cell}}
+#meetings .rv{font-family:Mulish,system-ui,sans-serif}
 .rv-top{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;margin-bottom:20px}
 .rv-k{flex:1 1 170px;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #E3E8F0;border-radius:16px;padding:16px 18px;box-shadow:0 8px 24px rgba(19,37,79,.05)}
 .rv-k .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none}.rv-k .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1175,6 +1186,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
 
         <section id="rsvp" class="hide"><div class="rv" id="rv"></div></section>
         <section id="orders" class="hide"><div class="rv" id="od"></div></section>
+        <section id="meetings" class="hide"><div class="rv" id="mt"></div></section>
 
         <section id="assets" class="hide"><div class="al">
           <p class="pj-note al-intro">Change a design here and every Lob campaign that uses it updates too.</p>
@@ -1213,7 +1225,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   // What this person may do comes from the server (/admin/check). The server checks every action again; this only hides what they cannot use.
   function can(r){if(Object.prototype.hasOwnProperty.call(PM,r))return !!PM[r];if(r==='staff')return !!PM.messages_manage||(!Object.keys(PM).length&&(RANK[myRole]||1)>=2);if(r==='admin')return !!PM.messages_delete||(!Object.keys(PM).length&&myRole==='admin');return false;}
   function sees(a){return myAreas.indexOf(a)>=0;}
-  var PERM_LABEL={messages_manage:'Reply, edit, add and assign messages',messages_delete:'Delete messages',members_view:'See members',members_edit:'Add and edit members',members_delete:'Delete members',site_edit:'Edit the website',email_list:'Email list and newsletters',team_manage:'Manage the team',calendar_edit:'Edit the calendar (add, change and delete events and tasks)'};
+  var PERM_LABEL={messages_manage:'Reply, edit, add and assign messages',messages_delete:'Delete messages',members_view:'See members',members_edit:'Add and edit members',members_delete:'Delete members',site_edit:'Edit the website',email_list:'Email list and newsletters',team_manage:'Manage the team',calendar_edit:'Edit the calendar (add, change and delete events and tasks)',meetings:'Business and board meetings (votes, minutes, action items)'};
   var AREA_LABEL={prayer:'Prayer requests',visit:'Visit requests',contact:'Questions and contacts',bible:'Bible study requests',transfer:'Membership transfers',newsletter:'Email sign ups'};
   var ROLE_LABEL={admin:'Admin',staff:'Staff',volunteer:'Volunteer'};
   var $=function(id){return document.getElementById(id);};
@@ -1418,6 +1430,117 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   });
   setInterval(function(){if(cur!=='orders'||document.hidden||OD.edit||OD.key)return;var f=document.activeElement;if(f&&$('od').contains(f)&&/INPUT|TEXTAREA|SELECT/.test(f.tagName))return;loadOrders();},30000);
 
+  // ---------- meetings (Nov 29, 2026): business meetings and church board meetings ----------
+  var MT={draft:{},list:[],actions:[],open:null,data:null,edit:null,filter:'all',search:null,q:'',today:'',del:false,passed:0};
+  var MTK={business:'Business meeting',board:'Board meeting'},MTS={planned:'Planned',held:'Held',cancelled:'Cancelled'},MTR={passed:'Passed',failed:'Failed',tabled:'Tabled',withdrawn:'Withdrawn'};
+  function mtPost(p,o){return api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o||{})});}
+  function mtLate(d){return d&&d<MT.today;}
+  function mtDue(d){return d?'<span class="mt-due'+(mtLate(d)?' late':'')+'">'+(mtLate(d)?'Overdue · ':'Due ')+esc(rvDate(d,{month:'short',day:'numeric',year:'numeric'}))+'</span>':'<span class="mt-due">No due date</span>';}
+  function mtBack(t){return '<button type="button" class="rv-back" data-mt="back">'+rvI('back').replace('<svg','<svg width="16" height="16" style="fill:none;stroke:currentColor;stroke-width:2.4"')+esc(t||'All meetings')+'</button>';}
+  function mtBadge(d){return '<div class="rv-d"><i>'+esc(rvDate(d,{month:'short'}).toUpperCase())+'</i><b>'+esc(String(+d.slice(8)))+'</b></div>';}
+  function loadMeetings(){var b=$('mt');if(!MT.open&&!MT.search)b.innerHTML='<div class="rv-empty">Loading...</div>';
+    return api('/meetings').then(function(j){MT.list=j.meetings||[];MT.actions=j.actions||[];MT.today=j.today;MT.del=!!j.can_delete;MT.passed=j.passed_this_year||0;if(MT.open)return mtOpen(MT.open);if(MT.search)return mtRunSearch();mtRender();})
+    .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
+  function mtNewForm(m){m=m||{};var isNew=!m.id;
+    return '<div class="rv-form" id="mtform"><h3>'+(isNew?'New meeting':'Edit meeting')+'</h3><div class="rv-grid">'+
+      '<label class="rv-f">Type<select id="mtk" class="od-sel"><option value="business"'+(m.kind==='board'?'':' selected')+'>Business meeting</option><option value="board"'+(m.kind==='board'?' selected':'')+'>Board meeting</option></select></label>'+
+      '<label class="rv-f">Date<input id="mtd" type="date" value="'+esc(m.meet_on||'')+'"></label>'+
+      '<label class="rv-f">Time<input id="mth" type="time" value="'+esc(m.start_time||'')+'"></label>'+
+      '<label class="rv-f t"><span>Title <small>(optional)</small></span><input id="mtt" maxlength="160" value="'+esc(m.title||'')+'" placeholder="Business meeting"></label>'+
+      '<label class="rv-f w2"><span>Where <small>(optional)</small></span><input id="mtl" maxlength="200" value="'+esc(m.location||'')+'" placeholder="Fellowship hall or Zoom link"></label>'+
+      (isNew?'':'<label class="rv-f">Status<select id="mts" class="od-sel">'+Object.keys(MTS).map(function(k){return '<option value="'+k+'"'+(m.status===k?' selected':'')+'>'+MTS[k]+'</option>';}).join('')+'</select></label>')+
+      '</div><div class="rv-acts"><span style="margin-right:auto"></span><button type="button" class="rv-b" data-mt="cancel">Cancel</button><button type="button" class="rv-b pri" data-mt="savehead">'+(isNew?'Create meeting':'Save')+'</button></div></div>';}
+  function mtRender(){MT.search=null;var b=$('mt'),up=MT.list.filter(function(m){return m.meet_on>=MT.today&&m.status!=='cancelled';}),late=MT.actions.filter(function(a){return mtLate(a.due_on);});
+    var k='<div class="rv-top">'+
+      '<div class="rv-k"><div class="ic" style="background:#E3EDFF;color:#1D5FE0">'+rvI('cal')+'</div><div><b>'+up.length+'</b><span>Coming up</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('edit')+'</div><div><b>'+MT.actions.length+'</b><span>Open action items</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:'+(late.length?'#FDE7E4;color:#B42318':'#EEF1F6;color:#5D6A80')+'">'+rvI('ticket')+'</div><div><b>'+late.length+'</b><span>Overdue</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+rvI('users')+'</div><div><b>'+MT.passed+'</b><span>Motions passed this year</span></div></div>'+
+      '<button type="button" class="rv-new" data-mt="new">'+rvI('plus')+'New meeting</button></div>';
+    var bar='<div class="mt-bar"><div class="mt-chips">'+[['all','All'],['business','Business'],['board','Board']].map(function(f){return '<button type="button" class="mt-chip'+(MT.filter===f[0]?' on':'')+'" data-mt="filter" data-f="'+f[0]+'">'+f[1]+'</button>';}).join('')+'</div>'+
+      '<form class="mt-search" id="mtsf"><input id="mtq" placeholder="Search votes, minutes and tasks (for example: roof)" value="'+esc(MT.q)+'" aria-label="Search meetings"><button class="rv-b">Search</button></form></div>';
+    var acts=MT.actions.length?'<div class="rv-det mt-box"><h3>Open action items</h3>'+mtActTable(MT.actions,true)+'</div>':'';
+    var L=MT.list.filter(function(m){return MT.filter==='all'||m.kind===MT.filter;});
+    var cards=L.length?'<div class="rv-list">'+L.map(function(m){var st=m.status==='cancelled'?'c':m.meet_on>=MT.today?'o':'p';
+      return '<article class="rv-ev"><div class="rv-h">'+mtBadge(m.meet_on)+'<div style="min-width:0"><h4>'+esc(m.title)+'</h4><p>'+esc(rvDate(m.meet_on,{weekday:'short',month:'short',day:'numeric',year:'numeric'}))+(m.start_time?' at '+esc(rvTime(m.start_time)):'')+(m.location?' &middot; '+esc(m.location):'')+'</p>'+
+        '<p style="margin-top:6px"><span class="mt-kind '+m.kind+'">'+MTK[m.kind]+'</span> <span class="mt-min '+m.minutes_status+'">Minutes '+(m.minutes_status==='approved'?'approved':'draft')+'</span></p></div><span class="rv-st '+st+'">'+MTS[m.status]+'</span></div>'+
+        '<div class="rv-n"><div><b>'+m.present+(m.quorum?'<small>/'+m.quorum+'</small>':'')+'</b><span>Present</span></div><div><b>'+m.motions+'</b><span>Motions</span></div><div><b>'+m.open_actions+'</b><span>Open items</span></div></div>'+
+        '<div class="rv-acts"><button type="button" class="rv-b pri" data-mt="open" data-id="'+m.id+'">Open meeting</button></div></article>';}).join('')+'</div>'
+      :'<div class="rv-empty">No meetings yet. Click New meeting to plan the first one.</div>';
+    b.innerHTML=k+(MT.edit==='new'?mtNewForm():'')+bar+acts+cards;if(MT.edit==='new')$('mtd').focus();}
+  function mtActTable(list,showMeeting){return '<div class="od-scroll"><table class="rv-tbl"><tr><th style="width:44px">Done</th><th>Task</th><th>Who</th><th>Due</th>'+(showMeeting?'<th class="em">From</th>':'<th></th>')+'</tr>'+list.map(function(a){
+      return '<tr'+(a.done?' class="dec"':'')+'><td><input type="checkbox" data-done="'+a.id+'"'+(a.done?' checked':'')+' aria-label="Done"></td><td class="n">'+esc(a.task)+'</td><td>'+esc(a.owner||'')+'</td><td>'+(a.done?'<span class="mt-due">Done</span>':mtDue(a.due_on))+'</td>'+
+      (showMeeting?'<td class="em"><button type="button" class="t" data-mt="open" data-id="'+a.meeting_id+'">'+esc(a.meeting_title)+', '+esc(rvDate(a.meeting_on,{month:'short',day:'numeric'}))+'</button></td>':'<td class="ra"><button type="button" class="x" data-mt="actdel" data-id="'+a.id+'">Remove</button></td>')+'</tr>';}).join('')+'</table></div>';}
+  function mtOpen(id){if(MT.open!==id)MT.draft={};MT.open=id;MT.search=null;
+    return mtPost('/meetings/get',{id:id}).then(function(j){MT.data=j;mtDetail();}).catch(function(e){toast(e.message);MT.open=null;mtRender();});}
+  function mtDetail(){var d=MT.data,m=d.meeting,st=m.status==='cancelled'?'c':m.meet_on>=MT.today?'o':'p',n=m.attendees.length,qm=m.quorum?(n>=m.quorum):null;
+    var head='<div class="rv-det mt-box"><div class="rv-h">'+mtBadge(m.meet_on)+'<div style="min-width:0"><h4 style="font-size:21px">'+esc(m.title)+'</h4><p>'+esc(rvDate(m.meet_on,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))+(m.start_time?' at '+esc(rvTime(m.start_time)):'')+(m.location?' &middot; '+esc(m.location):'')+'</p>'+
+      '<p style="margin-top:6px"><span class="mt-kind '+m.kind+'">'+MTK[m.kind]+'</span> <span class="mt-min '+m.minutes_status+'">Minutes '+(m.minutes_status==='approved'?'approved '+esc(rvDate(m.approved_on,{month:'short',day:'numeric',year:'numeric'})):'draft')+'</span></p></div><span class="rv-st '+st+'">'+MTS[m.status]+'</span></div>'+
+      '<div class="rv-acts"><button type="button" class="rv-b" data-mt="edithead">'+rvI('edit')+'Edit details</button><button type="button" class="rv-b" data-mt="print">'+rvI('dl')+'Print minutes</button>'+(MT.del?'<button type="button" class="rv-b del" data-mt="del">'+rvI('trash')+'Delete</button>':'')+'</div></div>';
+    var rec='<div class="rv-det mt-box"><h3>Agenda and attendance</h3><div class="mt-two">'+
+      '<label class="rv-f"><span>Agenda <small>(one item per line)</small></span><textarea id="mta" rows="7" placeholder="Opening prayer&#10;Treasurer report&#10;Roof repair">'+esc(m.agenda.join('\n'))+'</textarea></label>'+
+      '<label class="rv-f"><span>Who was there <small>(one name per line) · <b id="mtn">'+n+'</b> present</small></span><textarea id="mtp" rows="7" placeholder="Pastor&#10;Head elder">'+esc(m.attendees.join('\n'))+'</textarea>'+
+      '<span class="mt-q"><span>Quorum needed</span><input id="mtqm" type="number" min="0" max="10000" value="'+(m.quorum==null?'':m.quorum)+'" placeholder="Optional">'+(qm===null?'':'<span class="mt-min '+(qm?'approved':'late')+'">'+(qm?'Quorum met':'No quorum')+'</span>')+'</span></label></div>'+
+      '<div class="rv-acts"><span style="margin-right:auto"></span><button type="button" class="rv-b pri" data-mt="saverec">Save agenda and attendance</button></div></div>';
+    var mot='<div class="rv-det mt-box"><h3>Motions and votes</h3>'+(d.motions.length?'<div class="od-scroll"><table class="rv-tbl"><tr><th>#</th><th>Motion</th><th>Moved / seconded</th><th>Vote</th><th>Result</th><th></th></tr>'+d.motions.map(function(x,i){
+        return '<tr><td>'+(i+1)+'</td><td class="n">'+esc(x.text)+'</td><td>'+esc(x.moved_by||'?')+' / '+esc(x.seconded_by||'?')+'</td><td>'+(x.yes==null&&x.no==null?'<span class="mt-due">Not counted</span>':(x.yes||0)+' yes, '+(x.no||0)+' no'+(x.abstain?', '+x.abstain+' abstain':''))+'</td><td><span class="mt-res '+x.result+'">'+MTR[x.result]+'</span></td><td class="ra"><button type="button" class="x" data-mt="motdel" data-id="'+x.id+'">Remove</button></td></tr>';}).join('')+'</table></div>':'<p class="od-p">No motions yet.</p>')+
+      '<div class="mt-add"><label class="rv-f mt-wide">Motion<input id="mmt" maxlength="2000" placeholder="To approve $4,000 for the roof repair"></label><label class="rv-f">Moved by<input id="mmm" maxlength="120"></label><label class="rv-f">Seconded by<input id="mms" maxlength="120"></label>'+
+      '<label class="rv-f s">Yes<input id="mmy" type="number" min="0"></label><label class="rv-f s">No<input id="mmn" type="number" min="0"></label><label class="rv-f s">Abstain<input id="mma" type="number" min="0"></label>'+
+      '<label class="rv-f">Result<select id="mmr" class="od-sel">'+Object.keys(MTR).map(function(k){return '<option value="'+k+'">'+MTR[k]+'</option>';}).join('')+'</select></label><button type="button" class="rv-b" data-mt="motadd">'+rvI('plus')+'Add motion</button></div></div>';
+    var act='<div class="rv-det mt-box"><h3>Action items</h3>'+(d.actions.length?mtActTable(d.actions,false):'<p class="od-p">No action items yet.</p>')+
+      '<div class="mt-add"><label class="rv-f mt-wide">What needs to be done<input id="mat" maxlength="600" placeholder="Get three roof quotes"></label><label class="rv-f">Who<input id="mao" maxlength="120"></label><label class="rv-f">Due date<input id="mad" type="date"></label><button type="button" class="rv-b" data-mt="actadd">'+rvI('plus')+'Add</button></div>'+
+      (d.carried.length?'<h3 style="margin-top:22px;font-size:16px">Still open from earlier '+(m.kind==='board'?'board':'business')+' meetings</h3>'+mtActTable(d.carried.map(function(a){a.meeting_id=a.meeting_id||0;return a;}),true):'')+'</div>';
+    var links=m.links.map(function(l){return (l.label?l.label+' | ':'')+l.url;}).join('\n');
+    var min='<div class="rv-det mt-box"><h3>Minutes</h3><label class="rv-f"><span>Written by the clerk <small>'+(m.minutes_status==='approved'?'(approved by '+esc(m.approved_by||'')+'. Changing them sets them back to draft.)':'(draft until approved at the next meeting)')+'</small></span><textarea id="mtm" rows="12" placeholder="Opened with prayer at 10:30 AM...">'+esc(m.minutes)+'</textarea></label>'+
+      '<label class="rv-f" style="margin-top:12px"><span>Files and links <small>(one per line: Name | https://link)</small></span><textarea id="mtlk" rows="3" placeholder="Treasurer report | https://drive.google.com/...">'+esc(links)+'</textarea></label>'+
+      (m.links.length?'<div class="mt-links">'+m.links.map(function(l){return '<a class="rv-b" href="'+esc(l.url)+'" target="_blank" rel="noopener">'+rvI('link')+esc(l.label||'Open link')+'</a>';}).join('')+'</div>':'')+
+      '<div class="rv-acts"><span style="margin-right:auto"></span><button type="button" class="rv-b" data-mt="savemin">Save draft</button>'+(m.minutes_status==='approved'?'':'<button type="button" class="rv-b pri" data-mt="approve">Mark minutes approved</button>')+'</div></div>';
+    $('mt').innerHTML=mtBack()+(MT.edit===m.id?mtNewForm(m):head)+rec+mot+act+min;
+    Object.keys(MT.draft).forEach(function(k){if($(k))$(k).value=MT.draft[k];});if(MT.draft.mtp!=null)$('mtn').textContent=MT.draft.mtp.split('\n').filter(function(x){return x.trim();}).length;}
+  function mtSave(o,msg){o.id=MT.data.meeting.id;Object.keys(o).forEach(function(k){var f={agenda:'mta',attendees:'mtp',quorum:'mtqm',minutes:'mtm',links:'mtlk'}[k];if(f)delete MT.draft[f];});return mtPost('/meetings/save',o).then(function(j){MT.data.meeting=j.meeting;toast(msg||'Saved');MT.edit=null;mtDetail();}).catch(function(e){toast(e.message);});}
+  function mtLinks(){return ($('mtlk').value||'').split('\n').map(function(x){x=x.trim();if(!x)return null;var p=x.split('|');var url=p.pop().trim();return {label:p.join('|').trim(),url:url};}).filter(function(l){return l&&l.url;});}
+  function mtPrint(){var d=MT.data,m=d.meeting,w=window.open('','_blank');if(!w){toast('Allow pop ups to print.');return;}
+    var h='<!doctype html><meta charset="utf-8"><title>'+esc(m.title)+'</title><style>body{font:15px/1.55 Georgia,serif;color:#111;max-width:720px;margin:40px auto;padding:0 20px}h1{font-size:24px;margin:0}h2{font-size:17px;margin:26px 0 8px;border-bottom:1px solid #ccc;padding-bottom:4px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px;text-align:left;vertical-align:top;font-size:14px}.m{color:#555}</style>'+
+      '<p class="m">Shekinah Haitian Seventh-day Adventist Church</p><h1>'+esc(m.title)+'</h1><p class="m">'+esc(rvDate(m.meet_on,{weekday:'long',month:'long',day:'numeric',year:'numeric'}))+(m.start_time?' at '+esc(rvTime(m.start_time)):'')+(m.location?', '+esc(m.location):'')+'<br>Minutes '+(m.minutes_status==='approved'?'approved '+esc(rvDate(m.approved_on,{month:'long',day:'numeric',year:'numeric'})):'(draft)')+'</p>'+
+      '<h2>Present ('+m.attendees.length+(m.quorum?', quorum '+m.quorum:'')+')</h2><p>'+esc(m.attendees.join(', ')||'Not recorded')+'</p>'+
+      (m.agenda.length?'<h2>Agenda</h2><ol>'+m.agenda.map(function(a){return '<li>'+esc(a)+'</li>';}).join('')+'</ol>':'')+
+      (d.motions.length?'<h2>Motions</h2><table><tr><th>#</th><th>Motion</th><th>Moved / seconded</th><th>Vote</th><th>Result</th></tr>'+d.motions.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+esc(x.text)+'</td><td>'+esc(x.moved_by)+' / '+esc(x.seconded_by)+'</td><td>'+(x.yes==null&&x.no==null?'':(x.yes||0)+' yes, '+(x.no||0)+' no'+(x.abstain?', '+x.abstain+' abstain':''))+'</td><td>'+MTR[x.result]+'</td></tr>';}).join('')+'</table>':'')+
+      (d.actions.length?'<h2>Action items</h2><table><tr><th>Task</th><th>Who</th><th>Due</th><th>Status</th></tr>'+d.actions.map(function(a){return '<tr><td>'+esc(a.task)+'</td><td>'+esc(a.owner)+'</td><td>'+(a.due_on?esc(rvDate(a.due_on,{month:'short',day:'numeric',year:'numeric'})):'')+'</td><td>'+(a.done?'Done':'Open')+'</td></tr>';}).join('')+'</table>':'')+
+      '<h2>Minutes</h2><div style="white-space:pre-wrap">'+esc(m.minutes||'Not written yet.')+'</div><p class="m" style="margin-top:40px">Clerk signature ____________________________</p>';
+    w.document.write(h);w.document.close();setTimeout(function(){w.print();},300);}
+  function mtRunSearch(){var s=MT.q;$('mt').innerHTML='<div class="rv-empty">Searching...</div>';
+    return mtPost('/meetings/search',{q:s}).then(function(j){MT.search=j;var go=function(id,t){return '<button type="button" class="t" data-mt="open" data-id="'+id+'">'+t+'</button>';};
+      var h=mtBack('Back to meetings')+'<div class="rv-det mt-box"><h3>Results for “'+esc(s)+'”</h3>'+
+        (j.motions.length?'<h4 class="mt-h4">Votes</h4><div class="od-scroll"><table class="rv-tbl">'+j.motions.map(function(x){return '<tr><td class="n">'+esc(x.text)+'</td><td><span class="mt-res '+x.result+'">'+MTR[x.result]+'</span></td><td>'+go(x.meeting_id,esc(x.meeting_title)+', '+esc(rvDate(x.meet_on,{month:'short',day:'numeric',year:'numeric'})))+'</td></tr>';}).join('')+'</table></div>':'')+
+        (j.meetings.length?'<h4 class="mt-h4">Meetings and minutes</h4><div class="od-scroll"><table class="rv-tbl">'+j.meetings.map(function(x){return '<tr><td>'+go(x.id,esc(x.title)+', '+esc(rvDate(x.meet_on,{month:'short',day:'numeric',year:'numeric'})))+(x.snippet?'<br><small class="od-m">…'+esc(x.snippet)+'…</small>':'')+'</td></tr>';}).join('')+'</table></div>':'')+
+        (j.actions.length?'<h4 class="mt-h4">Action items</h4><div class="od-scroll"><table class="rv-tbl">'+j.actions.map(function(x){return '<tr><td class="n">'+esc(x.task)+'</td><td>'+esc(x.owner)+'</td><td>'+(x.done?'Done':'Open')+'</td><td>'+go(x.meeting_id,esc(x.meeting_title))+'</td></tr>';}).join('')+'</table></div>':'')+
+        (!j.motions.length&&!j.meetings.length&&!j.actions.length?'<p class="od-p">Nothing found.</p>':'')+'</div>';
+      $('mt').innerHTML=h;}).catch(function(e){toast(e.message);MT.search=null;mtRender();});}
+  $('mt').addEventListener('submit',function(ev){if(ev.target.id!=='mtsf')return;ev.preventDefault();MT.q=$('mtq').value.trim();if(MT.q.length<2){toast('Type at least 2 letters.');return;}mtRunSearch();});
+  $('mt').addEventListener('input',function(ev){if(MT.open&&/^(mta|mtp|mtqm|mtm|mtlk)$/.test(ev.target.id))MT.draft[ev.target.id]=ev.target.value;if(ev.target.id==='mtp')$('mtn').textContent=ev.target.value.split('\n').filter(function(x){return x.trim();}).length;});
+  $('mt').addEventListener('change',function(ev){var t=ev.target,id=t.getAttribute('data-done');if(!id)return;
+    mtPost('/meetings/action',{id:+id,done:t.checked}).then(function(){toast(t.checked?'Marked done':'Marked open');loadMeetings();}).catch(function(e){toast(e.message);t.checked=!t.checked;});});
+  $('mt').addEventListener('click',function(ev){var b=ev.target.closest('[data-mt]');if(!b)return;var k=b.getAttribute('data-mt'),id=+b.getAttribute('data-id'),g=function(x){return $(x)?$(x).value.trim():'';};
+    if(k==='new'){MT.edit='new';mtRender();}
+    else if(k==='cancel'){MT.edit=null;MT.open?mtDetail():mtRender();}
+    else if(k==='filter'){MT.filter=b.getAttribute('data-f');mtRender();}
+    else if(k==='open'){MT.edit=null;$('mt').innerHTML='<div class="rv-empty">Loading...</div>';mtOpen(id);window.scrollTo(0,0);}
+    else if(k==='back'){MT.draft={};MT.open=null;MT.data=null;MT.edit=null;MT.search=null;loadMeetings();}
+    else if(k==='edithead'){MT.edit=MT.data.meeting.id;mtDetail();}
+    else if(k==='savehead'){var o={kind:g('mtk'),meet_on:g('mtd'),start_time:g('mth'),title:g('mtt'),location:g('mtl')};if($('mts'))o.status=g('mts');
+      if(MT.edit==='new'){mtPost('/meetings/save',o).then(function(j){MT.edit=null;toast('Meeting created');MT.open=j.meeting.id;loadMeetings();}).catch(function(e){toast(e.message);});}
+      else mtSave(o);}
+    else if(k==='saverec')mtSave({agenda:$('mta').value.split('\n'),attendees:$('mtp').value.split('\n'),quorum:g('mtqm')},'Agenda and attendance saved');
+    else if(k==='savemin')mtSave({minutes:$('mtm').value,links:mtLinks(),minutes_status:'draft'},'Minutes saved as draft');
+    else if(k==='approve'){if(!window.confirm('Mark these minutes approved? Do this after the members vote to accept them.'))return;mtSave({minutes:$('mtm').value,links:mtLinks(),minutes_status:'approved'},'Minutes approved');}
+    else if(k==='motadd')mtPost('/meetings/motion',{meeting_id:MT.data.meeting.id,text:g('mmt'),moved_by:g('mmm'),seconded_by:g('mms'),yes:g('mmy'),no:g('mmn'),abstain:g('mma'),result:g('mmr')}).then(function(){toast('Motion added');mtOpen(MT.open);}).catch(function(e){toast(e.message);});
+    else if(k==='motdel'){if(!window.confirm('Remove this motion?'))return;mtPost('/meetings/motion/delete',{id:id}).then(function(){toast('Removed');mtOpen(MT.open);}).catch(function(e){toast(e.message);});}
+    else if(k==='actadd')mtPost('/meetings/action',{meeting_id:MT.data.meeting.id,task:g('mat'),owner:g('mao'),due_on:g('mad')}).then(function(){toast('Action item added');mtOpen(MT.open);}).catch(function(e){toast(e.message);});
+    else if(k==='actdel'){if(!window.confirm('Remove this action item?'))return;mtPost('/meetings/action/delete',{id:id}).then(function(){toast('Removed');mtOpen(MT.open);}).catch(function(e){toast(e.message);});}
+    else if(k==='print')mtPrint();
+    else if(k==='del'){if(!window.confirm('Delete this meeting, its motions and action items? This cannot be undone.'))return;mtPost('/meetings/delete',{id:MT.data.meeting.id}).then(function(){toast('Meeting deleted');MT.open=null;MT.data=null;loadMeetings();}).catch(function(e){toast(e.message);});}
+  });
+
   // ---------- navigation ----------
   var NAV=[
     {k:'dash',label:'Dashboard',icon:'home',title:'Church Dashboard',sub:'Manage messages, prayer requests, visitors, and more.'},
@@ -1432,11 +1555,12 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'team',grp:'ppl',label:'Team',icon:'team',title:'Team',sub:'Who can sign in and what they can do.',need:'team_manage'},
     {k:'rsvp',grp:'mng',label:'RSVP',icon:'ticket',title:'RSVP',sub:'Invite people with a QR code and see who is coming.'},
     {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'Any church order: shirts, meals, books, tickets, sign ups. Payments and pickup.',need:'calendar_edit',need2:'team_manage'},
+    {k:'meetings',grp:'mng',label:'Meetings',icon:'clip',title:'Meetings',sub:'Business and board meetings: agenda, votes, action items and minutes.',need:'meetings'},
     {k:'assets',grp:'mng',label:'Asset Library',icon:'image',title:'Asset Library',sub:'Mail card designs for our Lob campaigns. One place, always up to date.'},
     {k:'reports',grp:'mng',label:'Reports',icon:'chart',title:'Reports',sub:'How the website is serving people, by the numbers.',need:'messages_manage'},
     {k:'site',grp:'mng',label:'Settings',icon:'gear',title:'Settings',sub:'Edit website content: announcement, sermons, ministries and posts.',need:'site_edit'}
   ];
-  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','orders'];
+  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','orders','meetings'];
   function navItem(k){return NAV.filter(function(n){return n.k===k;})[0];}
   var NAVG={com:'Communications',ppl:'People',mng:'Manage'}, navShut={};
   try{navShut=JSON.parse(localStorage.getItem('shk_navgrp')||'{}')||{};}catch(x){}
@@ -1465,7 +1589,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     $('bt').textContent=n.title;$('bs').textContent=n.sub;navBoot=false;
     var sec='app';
     if(k==='newsletter'&&can('email_list')&&!forceApp)sec='news';
-    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp'||k==='orders')sec=k;
+    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp'||k==='orders'||k==='meetings')sec=k;
     if(sec==='app'){kind=({prayer:'prayer',contact:'contact',visit:'visit',newsletter:'newsletter'})[k]||'all';if(k==='dash'||k==='messages'){}page=1;openId=null;}
     SECTIONS_ALL.forEach(function(x){$(x).classList.toggle('hide',x!==sec);});
     var T=sec==='news'?'newsletter':(sec==='mem'||sec==='team')?sec:(sec==='app'&&kind!=='all'?kind:'');if(sec==='mem'){memF=null;memK='';}
@@ -1488,6 +1612,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(sec==='proj')loadProj();
     if(sec==='assets')loadAssets();
     if(sec==='rsvp')loadRsvp();
+    if(sec==='meetings'){MT.open=null;MT.data=null;MT.edit=null;MT.search=null;MT.draft={};loadMeetings();}
     if(sec==='orders'){OD.open=null;OD.edit=null;OD.key=null;OD.view='list';loadOrders();}
     renderStats();
     window.scrollTo(0,0);
