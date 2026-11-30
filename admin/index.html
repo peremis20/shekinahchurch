@@ -1179,7 +1179,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
 
         <section id="cal" class="hide"><div class="pj-kpis calkpis" id="calkpi"></div><div id="calpg"></div><div class="calgrid">
           <div class="panel page calmain">
-            <div class="calbar"><button class="sbtn cnav" data-c="prev" aria-label="Previous month"></button><h2 id="calttl"></h2><button class="sbtn cnav" data-c="next" aria-label="Next month"></button><button class="lbtn" data-c="today">Today</button><span style="flex:1"></span><div class="tktabs" id="calv" style="margin:0"><button data-cv="week">Week</button><button data-cv="month">Month</button><button data-cv="sat">Saturdays</button><button data-cv="year">Year</button></div><button class="pbtn hide" data-c="addev" id="caladd">+ Add event</button></div>
+            <div class="calbar"><button class="sbtn cnav" data-c="prev" aria-label="Previous month"></button><h2 id="calttl"></h2><button class="sbtn cnav" data-c="next" aria-label="Next month"></button><button class="lbtn" data-c="today">Today</button><span style="flex:1"></span><div class="tktabs" id="calv" style="margin:0"><button data-cv="week">Week</button><button data-cv="month">Month</button><button data-cv="sat">Saturdays</button><button data-cv="year">Year</button></div><button class="lbtn hide" data-c="addmt" id="calmt">+ Add meeting</button><button class="pbtn hide" data-c="addev" id="caladd">+ Add event</button></div>
             <p class="meta hide" id="calro" style="margin:-4px 0 12px">View only. Ask an admin for calendar editing.</p>
             <div id="calform"></div>
             <p class="calhint hide" id="calhint">Tip: drag an event to another day to move it.</p>
@@ -1722,7 +1722,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     api('/calendar').then(function(j){CAL={events:j.events||[],tasks:j.tasks||[],kinds:j.kinds||[],team:j.team||[],can:!!j.can_edit,approver:!!j.can_approve,pmin:j.program_min||''};renderCal();})
       .catch(function(e){$('caldays').innerHTML='<div class="empty" style="grid-column:1/-1">Could not load the calendar. '+esc(e.message)+'</div>';});}
   function renderCal(){autoColors();CAL.view=calView2();
-    $('caladd').classList.toggle('hide',!CAL.can);$('tkadd').classList.toggle('hide',!CAL.can);$('calro').classList.toggle('hide',CAL.can);
+    $('caladd').classList.toggle('hide',!CAL.can);$('calmt').classList.toggle('hide',!CAL.can);$('tkadd').classList.toggle('hide',!CAL.can);$('calro').classList.toggle('hide',CAL.can);
     document.querySelector('[data-c="prev"]').innerHTML=I('prev');document.querySelector('[data-c="next"]').innerHTML=I('next');
     document.querySelectorAll('#calv [data-cv]').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-cv')===calView);});
     $('calhead').classList.toggle('hide',calView!=='month');$('caldays').className=calView==='year'?'yeargrid':calView==='week'?'cal7 weekv':calView==='sat'?'satv':'cal7';
@@ -1914,6 +1914,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       if(a==='prev'||a==='next'){var sg=a==='prev'?-1:1;calM=calView==='year'?new Date(calM.getFullYear()+sg,calM.getMonth(),1):calView==='week'?new Date(calM.getFullYear(),calM.getMonth(),calM.getDate()+7*sg):new Date(calM.getFullYear(),calM.getMonth()+sg,1);renderCal();}
       else if(a==='today'){calM=new Date();calM.setHours(0,0,0,0);renderCal();}
       else if(a==='addev')evForm(null);
+      else if(a==='addmt')evForm({starts_on:ymd(new Date()),category:'Meeting',title:'Business meeting',is_public:false});
       else if(a==='addon')evForm(null,c.getAttribute('data-day'));
       else if(a==='close')$('calform').innerHTML='';
       else if(a==='saveev')saveEv();
@@ -2641,12 +2642,12 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var pill=function(m){if(!isNow)return '';var d=m.bday_in;return d===0?'<span class="mt-when now">Today</span>':d>0?'<span class="mt-when">'+(d===1?'Tomorrow':'In '+d+' days')+'</span>':'<span class="mt-when past">Passed</span>';};
     $('mbday').innerHTML='<h3>'+I('cake')+'Birthdays'+nav+'</h3>'+(up.length?'<div class="mt-cnt">'+up.length+(up.length===1?' birthday':' birthdays')+' in '+mn+'</div><div class="tl mt-l">'+up.map(function(m){var tel=m.phone?String(m.phone).replace(/[^0-9+]/g,''):'',past=isNow&&m.bday_in<0;
       return '<div'+(past?' class="mt-past"':'')+'><span class="d" style="'+(isNow&&m.bday_in===0?'background:#FCEFC7;color:#8A6420':isNow&&m.bday_in>0&&m.bday_in<=7?'background:#EEF3FD;color:#0B2152':'')+'">'+mn.slice(0,3)+'<b>'+(m.bday_day||'')+'</b></span><div class="x"><b>'+esc(m.first_name+' '+m.last_name)+'</b><small>'+(tel?'<a href="tel:'+esc(tel)+'">'+esc(P(m.phone))+'</a>':'No phone on file')+'</small></div>'+pill(m)+'</div>';}).join('')+'</div>':'<p class="meta" style="margin:0">No birthdays in '+mn+'.</p>');
-    var gc=mCounts||{},tot=gc.all||0,gaps=[['nophone','phone','No phone number'],['noemail','mail','No email'],['noreach','alert','No phone or email'],['nolast','tag','No last name'],['nobday','cake','No birthday'],['noaddr','pin','No home address']];
+    var gc=mCounts||{},tot=gc.all||0,gaps=[['noreach','alert','No phone and no email'],['nophone','phone','Has email, needs a phone'],['noemail','mail','Has phone, needs an email'],['nolast','tag','No last name'],['nobday','cake','No birthday'],['noaddr','pin','No home address']];
     $('mgap').innerHTML='<h3>'+I('idcard')+'Missing details<span class="mt-sub">'+nf(tot)+' people</span></h3><div class="mt-g">'+gaps.map(function(g){var n=gc[g[0]]||0,on=memK==='m:'+g[0];
       return '<button type="button" class="mt-gi'+(on?' on':'')+'" data-gap="'+g[0]+'" title="Show who is missing this"><span class="mt-ic">'+I(g[1])+'</span><span class="mt-t"><b>'+nf(n)+'</b>'+g[2]+'</span></button>';}).join('')+'</div>'+
       '<button type="button" class="mt-dup'+(memK==='m:dup'?' on':'')+'" data-gap="dup"><span class="mt-ic">'+I('copy')+'</span><span class="mt-t"><b>'+nf(gc.dup||0)+'</b>Possible duplicates</span><span class="mt-go">'+(gc.dup?'See them':'None found')+'</span></button>'+
       '<div class="mt-f"><span>Send them the update form so they can fill it in.</span><button type="button" class="pbtn" data-gap="share">Share the form</button></div>';
-    var FL={nophone:'with no phone number',noemail:'with no email',noreach:'with no phone and no email',nolast:'with no last name',nobday:'with no birthday',noaddr:'with no home address',dup:'who may be duplicates',bday:'with a birthday in '+MONTHS[(window.__bm||new Date().getMonth()+1)-1],mem:'who are members',vis:'who are visitors',don:'who are donors'},fk=memK?memK.slice(2):'';
+    var FL={nophone:'with an email but no phone',noemail:'with a phone but no email',noreach:'with no phone and no email',nolast:'with no last name',nobday:'with no birthday',noaddr:'with no home address',dup:'who may be duplicates',bday:'with a birthday in '+MONTHS[(window.__bm||new Date().getMonth()+1)-1],mem:'who are members',vis:'who are visitors',don:'who are donors'},fk=memK?memK.slice(2):'';
     $('mfilt').innerHTML=FL[fk]?'<div class="mfilt"><span>Showing <b>'+nf(mTotal)+'</b> '+(mTotal===1?'person':'people')+' '+FL[fk]+(fk==='dup'?'. Each group below has a Merge into one button.':'.')+'</span><button type="button" class="sbtn" data-clear="1">Show everyone</button></div>':'';
     var from=mTotal?(mPage-1)*mPer+1:0,to=Math.min(mTotal,mPage*mPer),filt=$('mq').value.trim()||$('mst').value||memK;
     $('mcount').textContent=mTotal?'Showing '+nf(from)+' to '+nf(to)+' of '+nf(mTotal)+(filt?' matching':'')+' '+(mTotal===1?'person':'people')+(filt?' ('+nf(mCounts.all)+' in all)':''):'';

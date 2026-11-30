@@ -545,7 +545,8 @@ const M_FILTERS = {
   mem: "status IN ('Member', 'Baptized member')", bap: "(status = 'Baptized member' OR baptism_date IS NOT NULL)", reg: "status = 'Regular attender'",
   vis: "status = 'Visitor'", don: "status = 'Donor'", ina: "status IN ('Inactive', 'Transferred out')", bday: `${M_NEXTB} <= 30`,
   // Missing contact details, shown beside the birthdays so the team knows who to ask (Nov 28, 2026)
-  nophone: "coalesce(phone, '') = ''", noemail: "coalesce(email, '') = ''", nobday: 'birthday IS NULL', noaddr: "coalesce(address, '') = ''",
+  // Each person is counted once for contact: phone only, email only, or neither (Jimmy, Nov 29, 2026: the overlapping counts were confusing).
+  nophone: "coalesce(phone, '') = '' AND coalesce(email, '') <> ''", noemail: "coalesce(email, '') = '' AND coalesce(phone, '') <> ''", nobday: 'birthday IS NULL', noaddr: "coalesce(address, '') = ''",
   // More checks and possible duplicates (Jimmy, Nov 29, 2026). A duplicate needs the same first name plus the same last name, email or phone,
   // because families share a phone and email (children use a parent's on the update form).
   nolast: "coalesce(trim(last_name), '') = ''", noreach: "coalesce(phone, '') = '' AND coalesce(email, '') = ''",
