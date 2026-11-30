@@ -200,6 +200,8 @@ def head_block(s, extra_ld=None, noindex=False, key=None, post=None):
     ] + ([SEO.post_meta_tags(post, s['url'], POST_IMG.get(post['id']))] if post else []) + [
         '<link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3">',
         '<style>x-dc{display:none!important}#ssr .ssr-slot{display:block}</style>',
+        # giving causes on /give/ (Nov 30, 2026): fill #gv-causes whenever it appears, also after in-app navigation
+        '<script>(function(){var q=0;function f(){var e=document.getElementById("gv-causes");if(!e||e.querySelector(".gvc"))return;if(window.gvCauses)return gvCauses();if(q)return;q=1;var s=document.createElement("script");s.src="/assets/causes.js?v=1";s.onload=f;document.head.appendChild(s);}new MutationObserver(f).observe(document.documentElement,{childList:true,subtree:true});})();</script>',
         '<script>window.__SEO_PAGES=%s;window.__SEO_HOME=window.__SEO_PAGES.home;window.__SEO_VISIT=window.__SEO_PAGES.visit;</script>' % SEO_PAGES_JS,
     ] + (['<link rel="alternate" hreflang="en" href="%s">' % (SITE + PAGES['visit'][0]),
           '<link rel="alternate" hreflang="ht" href="%s">' % (SITE + PAGES['visitkr'][0]),
@@ -308,6 +310,7 @@ for slug, to in MOVED_POSTS.items():
 for i in range(1, 9):
     LEGACY['ministry/%d.html' % i] = '/ministries/'
     LEGACY['public/ministry/%d.html' % i] = '/ministries/'
+LEGACY['give/causes/index.html'] = '/give/#causes'  # the causes hub now lives on /give/ (Nov 30, 2026)
 for rel, to in LEGACY.items():
     u = SITE + to
     write(rel, '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved | %s</title>'

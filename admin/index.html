@@ -1468,7 +1468,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+I('money')+'</div><div><b>'+odUsd(tot)+'</b><span>Given</span></div></div>'+
       '<div class="rv-k"><div class="ic" style="background:#E3EDFF;color:#1D5FE0">'+rvI('users')+'</div><div><b>'+n+'</b><span>Gifts</span></div></div>'+
       '<div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('cal')+'</div><div><b>'+wait+'</b><span>Waiting for the money</span></div></div>'+
-      '<a class="rv-k od-kb" href="/give/causes/" target="_blank" rel="noopener" style="text-decoration:none"><div class="ic" style="background:#EEF1F6;color:#5D6A80">'+rvI('link')+'</div><div><b>'+GV.list.filter(function(i){return !i.closed;}).length+'</b><span>Open the giving page</span></div></a>'+
+      '<a class="rv-k od-kb" href="/give/#causes" target="_blank" rel="noopener" style="text-decoration:none"><div class="ic" style="background:#EEF1F6;color:#5D6A80">'+rvI('link')+'</div><div><b>'+GV.list.filter(function(i){return !i.closed;}).length+'</b><span>Open the giving page</span></div></a>'+
       (GV.can?'<button type="button" class="rv-new" data-gv="new">'+rvI('plus')+'New cause</button>':'')+'</div>';
     var f=GV.edit?gvForm(GV.edit==='new'?null:GV.list.filter(function(i){return i.id===GV.edit;})[0]):'';
     var L=GV.list.length?'<div class="rv-list">'+GV.list.map(function(i){var g=i.goal_cents,pct=g?Math.min(100,Math.round(i.paid_cents/g*100)):0;
