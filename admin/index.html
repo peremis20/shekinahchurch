@@ -351,6 +351,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ef .chk{flex-direction:row;align-items:center;gap:8px}
 .pbtn{background:linear-gradient(180deg,#22813F,#145F2B);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:800}
 .pbtn:hover{filter:brightness(1.08)}
+#calmt.mtbtn{background:linear-gradient(180deg,#1D4FB8,#0B2152);margin-right:8px}
 .pbtn:disabled{opacity:.6}
 .lbtn,.sbtn{background:#fff;border:1.5px solid #D3DBE8;color:var(--ink);border-radius:10px;padding:9px 14px;font-weight:700}
 .lbtn:hover,.sbtn:hover{border-color:var(--active);color:var(--active)}
@@ -1179,7 +1180,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
 
         <section id="cal" class="hide"><div class="pj-kpis calkpis" id="calkpi"></div><div id="calpg"></div><div class="calgrid">
           <div class="panel page calmain">
-            <div class="calbar"><button class="sbtn cnav" data-c="prev" aria-label="Previous month"></button><h2 id="calttl"></h2><button class="sbtn cnav" data-c="next" aria-label="Next month"></button><button class="lbtn" data-c="today">Today</button><span style="flex:1"></span><div class="tktabs" id="calv" style="margin:0"><button data-cv="week">Week</button><button data-cv="month">Month</button><button data-cv="sat">Saturdays</button><button data-cv="year">Year</button></div><button class="lbtn hide" data-c="addmt" id="calmt">+ Add meeting</button><button class="pbtn hide" data-c="addev" id="caladd">+ Add event</button></div>
+            <div class="calbar"><button class="sbtn cnav" data-c="prev" aria-label="Previous month"></button><h2 id="calttl"></h2><button class="sbtn cnav" data-c="next" aria-label="Next month"></button><button class="lbtn" data-c="today">Today</button><span style="flex:1"></span><div class="tktabs" id="calv" style="margin:0"><button data-cv="week">Week</button><button data-cv="month">Month</button><button data-cv="sat">Saturdays</button><button data-cv="year">Year</button></div><button class="pbtn mtbtn hide" data-c="addmt" id="calmt">+ Add meeting</button><button class="pbtn hide" data-c="addev" id="caladd">+ Add event</button></div>
             <p class="meta hide" id="calro" style="margin:-4px 0 12px">View only. Ask an admin for calendar editing.</p>
             <div id="calform"></div>
             <p class="calhint hide" id="calhint">Tip: drag an event to another day to move it.</p>
