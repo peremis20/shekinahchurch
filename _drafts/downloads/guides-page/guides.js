@@ -211,7 +211,7 @@
       '<div><p class="eye">Page by page</p><h2>'+plural(it.pages,'page','pages')+', one PDF</h2><ul class="pmap">'+(it.inside||[]).map(function(r){return '<li><span class="pg">'+(/to/.test(r.pages)?'Pages ':'Page ')+esc(r.pages)+'</span><span>'+esc(r.label)+'</span></li>';}).join('')+'</ul>'+
       (it.contents?'<ol class="nights" aria-label="The nights">'+it.contents.map(function(n,i){return '<li><span class="n">'+(i+1)+'</span><span><b>'+esc(n.title)+'</b><span>'+esc(n.ref)+', KJV</span></span></li>';}).join('')+'</ol>':'')+
       '</div></div>'+
-      (it.specs?'<div class="dsec"><div><p class="eye">Details</p><h2>About this guide</h2></div><div><dl class="specs">'+it.specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>';}).join('')+'</dl>'+
+      (it.specs?'<div class="dsec"><div><p class="eye">Details</p><h2>About this guide</h2>'+(it.about||[]).map(function(p){return '<p class="about">'+esc(p)+'</p>';}).join('')+(it.about?'<span class="draft">Draft: this description is placeholder copy. Jimmy writes the final.</span>':'')+'</div><div><dl class="specs">'+it.specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>';}).join('')+'</dl>'+
       '<div class="care"><p>If you are thinking about hurting yourself, call or text 988 to reach the 988 Suicide and Crisis Lifeline. If someone is in danger, call 911.</p></div></div></div>':'');
 
     /* related: same category, plus items made from this one */

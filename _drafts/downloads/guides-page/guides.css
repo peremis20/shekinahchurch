@@ -324,3 +324,5 @@
 }
 .fx-body .allin{display:none;margin-top:14px}
 @media (max-width:820px){.gd .gd-close .wrap{padding:40px 16px}.gd .gd-ledger .wrap{padding-top:14px;padding-bottom:16px}}
+
+.dsec .about{font-size:17px;line-height:1.65;color:var(--ink);margin:0 0 14px;max-width:34em}

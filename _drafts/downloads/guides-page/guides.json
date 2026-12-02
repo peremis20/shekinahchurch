@@ -1,10 +1,30 @@
 {
   "_note": "DRAFT. Every guide on /guides/ is one row in items. Categories come from the items; the categories list only sets their order, name and blurb. See README.md.",
   "categories": [
-    { "id": "peace", "name": "Peace", "blurb": "For anxious days and sleepless nights.", "order": 1 },
-    { "id": "prayer-and-practice", "name": "Prayer and Practice", "blurb": "Guided prayer for every week of the year.", "order": 2 },
-    { "id": "new-beginnings", "name": "New Beginnings", "blurb": "For people who are new to following Jesus.", "order": 3 },
-    { "id": "prophecy", "name": "Prophecy", "blurb": "Bible prophecy studies.", "order": 4 }
+    {
+      "id": "peace",
+      "name": "Peace",
+      "blurb": "For anxious days and sleepless nights.",
+      "order": 1
+    },
+    {
+      "id": "prayer-and-practice",
+      "name": "Prayer and Practice",
+      "blurb": "Guided prayer for every week of the year.",
+      "order": 2
+    },
+    {
+      "id": "new-beginnings",
+      "name": "New Beginnings",
+      "blurb": "For people who are new to following Jesus.",
+      "order": 3
+    },
+    {
+      "id": "prophecy",
+      "name": "Prophecy",
+      "blurb": "Bible prophecy studies.",
+      "order": 4
+    }
   ],
   "types": {
     "guide": "Guide",
@@ -18,7 +38,10 @@
       "title": "Daily Peace: 7 Nights",
       "subtitle": "7 nights with God's \"fear not\" promises",
       "category": "peace",
-      "type": ["guide", "journal"],
+      "type": [
+        "guide",
+        "journal"
+      ],
       "pages": 18,
       "format": "PDF",
       "size": "US Letter",
@@ -43,40 +66,131 @@
         "One page to read, about four minutes, with journal prompts beside it.",
         "A 3 a.m. page with three short verses, a breath prayer and three simple steps for when you wake again.",
         "Every night ends with a prayer and a line of thanks, not with the worry list.",
-        { "text": "A 7 day peace challenge to carry the peace into your days, with a QR code to reach the church.", "draft": "New bullet, not in pricing.md. Jimmy to approve." },
+        {
+          "text": "A 7 day peace challenge to carry the peace into your days, with a QR code to reach the church.",
+          "draft": "New bullet, not in pricing.md. Jimmy to approve."
+        },
         "Includes \"When worry is more than worry,\" with how to reach the 988 Suicide and Crisis Lifeline."
       ],
       "gallery": [
-        { "src": "img/daily-peace/p-01.jpg", "page": 1, "caption": "Cover", "alt": "Cover page with the title Daily Peace and the first words of Isaiah 41:10" },
-        { "src": "img/daily-peace/p-03.jpg", "page": 3, "caption": "The 3 a.m. page", "alt": "The 3 a.m. page with three short Psalms verses, a breath prayer and three simple steps" },
-        { "src": "img/daily-peace/p-04.jpg", "page": 4, "caption": "Night 1, the reading", "alt": "Night 1 reading page, Awake at 3 a.m., with Isaiah 41:10 printed in full" },
-        { "src": "img/daily-peace/p-05.jpg", "page": 5, "caption": "Night 1, the journal", "alt": "Night 1 journal page with three numbered prompts, ruled lines and a gratitude line" },
-        { "src": "img/daily-peace/p-02.jpg", "page": 2, "caption": "How to use it, and when worry is more than worry", "alt": "Page explaining how to use the guide at night and where to find help, including the 988 Lifeline" },
-        { "src": "img/daily-peace/p-18.jpg", "page": 18, "caption": "The 7 day peace challenge", "alt": "The 7 day peace challenge page with seven daily challenges and a QR code to contact the church" }
+        {
+          "src": "img/daily-peace/p-01.jpg",
+          "page": 1,
+          "caption": "Cover",
+          "alt": "Cover page with the title Daily Peace and the first words of Isaiah 41:10"
+        },
+        {
+          "src": "img/daily-peace/p-03.jpg",
+          "page": 3,
+          "caption": "The 3 a.m. page",
+          "alt": "The 3 a.m. page with three short Psalms verses, a breath prayer and three simple steps"
+        },
+        {
+          "src": "img/daily-peace/p-04.jpg",
+          "page": 4,
+          "caption": "Night 1, the reading",
+          "alt": "Night 1 reading page, Awake at 3 a.m., with Isaiah 41:10 printed in full"
+        },
+        {
+          "src": "img/daily-peace/p-05.jpg",
+          "page": 5,
+          "caption": "Night 1, the journal",
+          "alt": "Night 1 journal page with three numbered prompts, ruled lines and a gratitude line"
+        },
+        {
+          "src": "img/daily-peace/p-02.jpg",
+          "page": 2,
+          "caption": "How to use it, and when worry is more than worry",
+          "alt": "Page explaining how to use the guide at night and where to find help, including the 988 Lifeline"
+        },
+        {
+          "src": "img/daily-peace/p-18.jpg",
+          "page": 18,
+          "caption": "The 7 day peace challenge",
+          "alt": "The 7 day peace challenge page with seven daily challenges and a QR code to contact the church"
+        }
       ],
       "inside": [
-        { "pages": "1", "label": "Cover" },
-        { "pages": "2", "label": "How to use this at night, and \"When worry is more than worry\"" },
-        { "pages": "3", "label": "The 3 a.m. page" },
-        { "pages": "4 to 17", "label": "Seven nights, each with a reading page and a journal page" },
-        { "pages": "18", "label": "The 7 day peace challenge, with a QR code to contact the church" }
+        {
+          "pages": "1",
+          "label": "Cover"
+        },
+        {
+          "pages": "2",
+          "label": "How to use this at night, and \"When worry is more than worry\""
+        },
+        {
+          "pages": "3",
+          "label": "The 3 a.m. page"
+        },
+        {
+          "pages": "4 to 17",
+          "label": "Seven nights, each with a reading page and a journal page"
+        },
+        {
+          "pages": "18",
+          "label": "The 7 day peace challenge, with a QR code to contact the church"
+        }
       ],
       "contents": [
-        { "title": "Awake at 3 a.m.", "ref": "Isaiah 41:10" },
-        { "title": "The One Who Does Not Sleep", "ref": "Psalm 121:3 to 4" },
-        { "title": "Careful for Nothing", "ref": "Philippians 4:6 to 7" },
-        { "title": "Cast It, Do Not Carry It", "ref": "1 Peter 5:7" },
-        { "title": "Lie Down in Peace", "ref": "Psalm 4:8" },
-        { "title": "Come Unto Me, All Ye That Labour", "ref": "Matthew 11:28 to 29" },
-        { "title": "Joy Cometh in the Morning", "ref": "Psalm 30:5" }
+        {
+          "title": "Awake at 3 a.m.",
+          "ref": "Isaiah 41:10"
+        },
+        {
+          "title": "The One Who Does Not Sleep",
+          "ref": "Psalm 121:3 to 4"
+        },
+        {
+          "title": "Careful for Nothing",
+          "ref": "Philippians 4:6 to 7"
+        },
+        {
+          "title": "Cast It, Do Not Carry It",
+          "ref": "1 Peter 5:7"
+        },
+        {
+          "title": "Lie Down in Peace",
+          "ref": "Psalm 4:8"
+        },
+        {
+          "title": "Come Unto Me, All Ye That Labour",
+          "ref": "Matthew 11:28 to 29"
+        },
+        {
+          "title": "Joy Cometh in the Morning",
+          "ref": "Psalm 30:5"
+        }
       ],
       "specs": [
-        ["Format", "PDF, one file"],
-        ["Pages", "18"],
-        ["Paper", "US Letter, prints at home"],
-        ["Language", "English"],
-        ["Scripture", "King James Version, printed in full"],
-        ["From", "Shekinah Haitian Seventh-day Adventist Church, Alvarado, Texas"]
+        [
+          "Format",
+          "PDF, one file"
+        ],
+        [
+          "Pages",
+          "18"
+        ],
+        [
+          "Paper",
+          "US Letter, prints at home"
+        ],
+        [
+          "Language",
+          "English"
+        ],
+        [
+          "Scripture",
+          "King James Version, printed in full"
+        ],
+        [
+          "From",
+          "Shekinah Haitian Seventh-day Adventist Church, Alvarado, Texas"
+        ]
+      ],
+      "about": [
+        "Daily Peace is for anyone lying awake with a worried mind. Each of the seven nights pairs a promise from God's Word with a short reading, a small step for tonight, a prayer and a journal page.",
+        "Keep it by your bed with a pen and a small lamp. Read one night at a time. Miss a night? Pick up where you left off. When you finish, the 7 day peace challenge helps you carry that peace into your days."
       ]
     },
     {
