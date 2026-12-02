@@ -54,7 +54,7 @@
       "order": 1,
       "added": "2026-12-02",
       "cover": "img/daily-peace/p-01.jpg",
-      "cover_alt": "Cover of Daily Peace: 7 Nights, a devotional and guided journal from Shekinah Haitian Seventh-day Adventist Church",
+      "cover_alt": "Cover of Daily Peace: 7 Nights, a devotional and guided journal",
       "file": null,
       "preview": "daily-peace-7-nights-preview",
       "page": "daily-peace/",
@@ -179,10 +179,6 @@
         [
           "Scripture",
           "King James Version, printed in full"
-        ],
-        [
-          "From",
-          "Shekinah Haitian Seventh-day Adventist Church, Alvarado, Texas"
         ]
       ],
       "about": [

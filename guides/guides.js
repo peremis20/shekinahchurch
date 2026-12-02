@@ -204,7 +204,7 @@
       '<div class="stack">'+(it.access==='free'&&it.file?'<a class="btn" href="'+esc(it.file)+'" download>Download the PDF</a>':(it.checkout?'<a class="btn" href="'+esc(it.checkout)+'">Get the guide <span class="ar" aria-hidden="true">→</span></a>':soonBtn()+'<p class="soon-note">'+SOON_NOTE+'</p>'))+
       (pv?'<a class="btn ghost" href="'+esc(pv.file)+'">See the free preview <small>'+pv.pages+' pages, PDF</small></a>':'')+'</div>'+
       '</div>'+
-      '<div class="help"><span class="ln" aria-hidden="true"></span><p><b style="color:var(--n)">Need prayer?</b> You do not need a guide to talk with us. <a class="tlink" href="/contact/">Contact Shekinah</a></p></div></aside></div>'+
+      '<div class="help"><span class="ln" aria-hidden="true"></span><p><b style="color:var(--n)">Need prayer?</b> You do not need a guide to talk with us. <a class="tlink" href="/contact/">Contact us</a></p></div></aside></div>'+
 
       '<div class="dsec"><div><p class="eye">What’s inside</p><h2>Made for the hours when worry keeps you awake</h2>'+
       '<ul class="blist">'+(it.bullets||[]).map(function(b){return '<li>'+bullet(b)+'</li>';}).join('')+'</ul></div>'+
