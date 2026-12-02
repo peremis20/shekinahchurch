@@ -76,8 +76,8 @@
 
     /* featured */
     var F=D.avail.filter(function(it){return it.featured;})[0];
-    if(F)slot('featured').innerHTML=featured(D,F);
-    else slot('featured').closest('section').hidden=true;
+    var fs=slot('featured');
+    if(fs){if(F)fs.innerHTML=featured(D,F);else fs.closest('section').hidden=true;}
 
     /* search */
     var form=document.getElementById('gd-search'),qi=document.getElementById('gd-q');
