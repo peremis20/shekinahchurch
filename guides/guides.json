@@ -1,0 +1,260 @@
+{
+  "_note": "Every guide on /guides/ is one row in items. Categories come from the items; the categories list only sets their order, name and blurb. Set checkout to a link (and donation to the amount text) to turn on giving for a guide; while checkout is null the page shows Coming soon.",
+  "categories": [
+    {
+      "id": "peace",
+      "name": "Peace",
+      "blurb": "For anxious days and sleepless nights.",
+      "order": 1
+    },
+    {
+      "id": "prayer-and-practice",
+      "name": "Prayer and Practice",
+      "blurb": "Guided prayer for every week of the year.",
+      "order": 2
+    },
+    {
+      "id": "new-beginnings",
+      "name": "New Beginnings",
+      "blurb": "For people who are new to following Jesus.",
+      "order": 3
+    },
+    {
+      "id": "prophecy",
+      "name": "Prophecy",
+      "blurb": "Bible prophecy studies.",
+      "order": 4
+    }
+  ],
+  "types": {
+    "guide": "Guide",
+    "journal": "Journal",
+    "printable": "Printable",
+    "sample": "Free sample"
+  },
+  "items": [
+    {
+      "id": "daily-peace-7-nights",
+      "title": "Daily Peace: 7 Nights",
+      "subtitle": "7 nights with God's \"fear not\" promises",
+      "category": "peace",
+      "type": [
+        "guide",
+        "journal"
+      ],
+      "pages": 18,
+      "format": "PDF",
+      "size": "US Letter",
+      "language": "English",
+      "access": "donation",
+      "donation": null,
+      "checkout": null,
+      "status": "available",
+      "featured": true,
+      "order": 1,
+      "added": "2026-12-02",
+      "cover": "img/daily-peace/p-01.jpg",
+      "cover_alt": "Cover of Daily Peace: 7 Nights, a devotional and guided journal from Shekinah Haitian Seventh-day Adventist Church",
+      "file": null,
+      "preview": "daily-peace-7-nights-preview",
+      "page": "daily-peace/",
+      "summary": "A devotional and guided journal for the hours when worry keeps you awake. Seven short readings, each with a journal page.",
+      "bullets": [
+        "Written for the middle of the night, not the morning: seven short readings for when you are awake at 3 a.m.",
+        "Honest about anxiety. It is not a lack of faith, and seeing a doctor or counselor is wise.",
+        "Each night's Bible passage printed in full in the King James Version, so you need no other book or phone.",
+        "One page to read, about four minutes, with journal prompts beside it.",
+        "A 3 a.m. page with three short verses, a breath prayer and three simple steps for when you wake again.",
+        "Every night ends with a prayer and a line of thanks, not with the worry list.",
+        "A 7 day peace challenge to carry the peace into your days, with a QR code to reach the church.",
+        "Includes \"When worry is more than worry,\" with how to reach the 988 Suicide and Crisis Lifeline."
+      ],
+      "gallery": [
+        {
+          "src": "img/daily-peace/p-01.jpg",
+          "page": 1,
+          "caption": "Cover",
+          "alt": "Cover page with the title Daily Peace and the first words of Isaiah 41:10"
+        },
+        {
+          "src": "img/daily-peace/p-03.jpg",
+          "page": 3,
+          "caption": "The 3 a.m. page",
+          "alt": "The 3 a.m. page with three short Psalms verses, a breath prayer and three simple steps"
+        },
+        {
+          "src": "img/daily-peace/p-04.jpg",
+          "page": 4,
+          "caption": "Night 1, the reading",
+          "alt": "Night 1 reading page, Awake at 3 a.m., with Isaiah 41:10 printed in full"
+        },
+        {
+          "src": "img/daily-peace/p-05.jpg",
+          "page": 5,
+          "caption": "Night 1, the journal",
+          "alt": "Night 1 journal page with three numbered prompts, ruled lines and a gratitude line"
+        },
+        {
+          "src": "img/daily-peace/p-02.jpg",
+          "page": 2,
+          "caption": "How to use it, and when worry is more than worry",
+          "alt": "Page explaining how to use the guide at night and where to find help, including the 988 Lifeline"
+        },
+        {
+          "src": "img/daily-peace/p-18.jpg",
+          "page": 18,
+          "caption": "The 7 day peace challenge",
+          "alt": "The 7 day peace challenge page with seven daily challenges and a QR code to contact the church"
+        }
+      ],
+      "inside": [
+        {
+          "pages": "1",
+          "label": "Cover"
+        },
+        {
+          "pages": "2",
+          "label": "How to use this at night, and \"When worry is more than worry\""
+        },
+        {
+          "pages": "3",
+          "label": "The 3 a.m. page"
+        },
+        {
+          "pages": "4 to 17",
+          "label": "Seven nights, each with a reading page and a journal page"
+        },
+        {
+          "pages": "18",
+          "label": "The 7 day peace challenge, with a QR code to contact the church"
+        }
+      ],
+      "contents": [
+        {
+          "title": "Awake at 3 a.m.",
+          "ref": "Isaiah 41:10"
+        },
+        {
+          "title": "The One Who Does Not Sleep",
+          "ref": "Psalm 121:3 to 4"
+        },
+        {
+          "title": "Careful for Nothing",
+          "ref": "Philippians 4:6 to 7"
+        },
+        {
+          "title": "Cast It, Do Not Carry It",
+          "ref": "1 Peter 5:7"
+        },
+        {
+          "title": "Lie Down in Peace",
+          "ref": "Psalm 4:8"
+        },
+        {
+          "title": "Come Unto Me, All Ye That Labour",
+          "ref": "Matthew 11:28 to 29"
+        },
+        {
+          "title": "Joy Cometh in the Morning",
+          "ref": "Psalm 30:5"
+        }
+      ],
+      "specs": [
+        [
+          "Format",
+          "PDF, one file"
+        ],
+        [
+          "Pages",
+          "18"
+        ],
+        [
+          "Paper",
+          "US Letter, prints at home"
+        ],
+        [
+          "Language",
+          "English"
+        ],
+        [
+          "Scripture",
+          "King James Version, printed in full"
+        ],
+        [
+          "From",
+          "Shekinah Haitian Seventh-day Adventist Church, Alvarado, Texas"
+        ]
+      ],
+      "about": [
+        "Daily Peace is for adults lying awake with a worried mind. Each of the seven nights pairs a promise from God's Word with a short reading, a small step for tonight, a prayer and a journal page.",
+        "Keep it by your bed with a pen and a small lamp. Read one night at a time. Miss a night? Pick up where you left off. When you finish, the 7 day peace challenge helps you carry that peace into your days."
+      ]
+    },
+    {
+      "id": "the-3am-page",
+      "title": "The 3 a.m. Page",
+      "category": "peace",
+      "type": "printable",
+      "pages": 1,
+      "format": "PDF",
+      "size": "US Letter",
+      "language": "English",
+      "access": "free",
+      "status": "available",
+      "order": 2,
+      "added": "2026-12-02",
+      "cover": "img/the-3am-page/cover.jpg",
+      "cover_alt": "The 3 a.m. page: three short verses, a breath prayer and three simple steps",
+      "file": "files/the-3am-page.pdf",
+      "parent": "daily-peace-7-nights",
+      "summary": "One page to keep by the bed: three short verses, a breath prayer and three simple steps for when you wake in the night."
+    },
+    {
+      "id": "daily-peace-7-nights-preview",
+      "title": "Daily Peace: Free Preview",
+      "category": "peace",
+      "type": "sample",
+      "pages": 5,
+      "format": "PDF",
+      "size": "US Letter",
+      "language": "English",
+      "access": "free",
+      "status": "available",
+      "order": 3,
+      "added": "2026-12-02",
+      "cover": "img/daily-peace-preview/cover.jpg",
+      "cover_label": "Preview",
+      "cover_alt": "Cover of the Daily Peace preview",
+      "file": "files/daily-peace-preview.pdf",
+      "parent": "daily-peace-7-nights",
+      "summary": "The first five pages of Daily Peace: 7 Nights, including the 3 a.m. page and all of Night 1."
+    },
+    {
+      "id": "prayer-journal-52-weeks",
+      "title": "52 Week Guided Prayer Journal",
+      "category": "prayer-and-practice",
+      "type": "journal",
+      "status": "coming",
+      "when": "Planned",
+      "summary": "A guided prayer journal for every week of the year."
+    },
+    {
+      "id": "new-believers-16-weeks",
+      "title": "16 Week Devotional for New Believers",
+      "category": "new-beginnings",
+      "type": "guide",
+      "status": "coming",
+      "when": "Planned",
+      "summary": "A devotional for the first months of following Jesus."
+    },
+    {
+      "id": "prophecy-studies",
+      "title": "Prophecy studies",
+      "category": "prophecy",
+      "type": "guide",
+      "status": "coming",
+      "when": "Later",
+      "summary": "Planned for a later season. Details to come."
+    }
+  ]
+}
