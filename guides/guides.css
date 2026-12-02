@@ -327,8 +327,10 @@
 
 .dsec .about{font-size:17px;line-height:1.65;color:var(--ink);margin:0 0 14px;max-width:34em}
 
-/* Hero photo: Aaron Burden on Unsplash (Unsplash License), faded under a navy overlay */
-.gd-mast{position:relative;background-color:#13294B;background-image:linear-gradient(90deg,#13294B 0%,#13294B 38%,rgba(19,41,75,.86) 58%,rgba(19,41,75,.62) 100%),url("https://images.unsplash.com/photo-1482952980430-be6f9ff18749?auto=format&fit=crop&w=1800&q=70");background-size:cover,cover;background-position:center,right center;background-repeat:no-repeat}
-.gd-mast .photo-credit{position:absolute;right:16px;bottom:64px;font-size:11px;color:rgba(255,255,255,.62);letter-spacing:.02em}
-.gd-mast .photo-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}
-@media (max-width:760px){.gd-mast{background-image:linear-gradient(180deg,rgba(19,41,75,.92) 0%,rgba(19,41,75,.88) 100%),url("https://images.unsplash.com/photo-1482952980430-be6f9ff18749?auto=format&fit=crop&w=900&q=60");background-position:center,center}.gd-mast .photo-credit{bottom:auto;top:8px}}
+/* Hero photo (Unsplash License): navy on the left, photo only on the right half, faded in */
+.gd-mast{position:relative;background:#13294B;overflow:hidden}
+.gd-mast::before{content:"";position:absolute;top:0;right:0;bottom:0;width:48%;background:url("https://images.unsplash.com/photo-1482952980430-be6f9ff18749?auto=format&fit=crop&w=1400&q=70") right center/cover no-repeat;opacity:.55;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 45%);mask-image:linear-gradient(90deg,transparent 0%,#000 45%)}
+.gd-mast::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(19,41,75,0) 50%,rgba(19,41,75,.35) 100%);pointer-events:none}
+.gd-mast>*{position:relative;z-index:1}
+.gd-mast .wrap{align-items:center}
+@media (max-width:760px){.gd-mast::before{width:100%;opacity:.18;-webkit-mask-image:none;mask-image:none}}
