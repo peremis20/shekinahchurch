@@ -15,7 +15,7 @@
 
   fetch(SRC,{cache:'no-cache'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();})
     .then(function(D){prep(D);if(root.hasAttribute('data-guide'))detail(D,root.getAttribute('data-guide'));else catalog(D);})
-    .catch(function(){root.querySelectorAll('[data-slot]').forEach(function(el,i){if(!i)el.innerHTML='<div class="empty"><h3>Guides could not load</h3><p>Please refresh the page. If you opened this file from disk, serve the folder over http so guides.json can load.</p></div>';});});
+    .catch(function(){root.querySelectorAll('[data-slot]').forEach(function(el,i){if(!i)el.innerHTML='<div class="empty"><h3>Guides could not load</h3><p>Please refresh the page or try again in a few minutes.</p></div>';});});
 
   /* derive categories and types from the rows */
   function prep(D){
@@ -187,7 +187,7 @@
   function detail(D,id){
     var it=D.byId[id];if(!it){slot('detail').innerHTML='<div class="empty"><h3>Guide not found</h3></div>';return;}
     var c=D.catMap[it.category],pv=it.preview&&D.byId[it.preview],G=it.gallery&&it.gallery.length?it.gallery:[{src:it.cover,page:1,caption:'Cover',alt:it.cover_alt}];
-    document.title=it.title+' | Guides | Shekinah SDA Church';
+    
     slot('crumbs').innerHTML='<a href="./">Guides</a><span aria-hidden="true">/</span><a href="./?cat='+esc(it.category)+'#browse">'+esc(c.name)+'</a><span aria-hidden="true">/</span><span style="color:var(--ink);margin:0" aria-current="page">'+esc(it.title)+'</span>';
     slot('detail').innerHTML='<div class="dx">'+
       '<div class="gal"><ul class="thumbs" aria-label="Pages">'+G.map(function(g,i){return '<li><button type="button" data-i="'+i+'" aria-label="Show page '+g.page+': '+esc(g.caption)+'"><img src="'+esc(g.src)+'" alt="" width="1100" height="1424"></button></li>';}).join('')+'</ul>'+
@@ -206,10 +206,10 @@
       '</div>'+
       '<div class="help"><span class="ln" aria-hidden="true"></span><p><b style="color:var(--n)">Need prayer?</b> You do not need a guide to talk with us. <a class="tlink" href="/contact/">Contact us</a></p></div></aside></div>'+
 
-      '<div class="dsec"><div><p class="eye">What’s inside</p><h2>Made for the hours when worry keeps you awake</h2>'+
+      '<div class="dsec"><div><p class="eye">What’s inside</p><h2>'+esc(it.inside_heading||'Made for the hours when worry keeps you awake')+'</h2>'+
       '<ul class="blist">'+(it.bullets||[]).map(function(b){return '<li>'+bullet(b)+'</li>';}).join('')+'</ul></div>'+
       '<div><p class="eye">Page by page</p><h2>'+plural(it.pages,'page','pages')+', one PDF</h2><ul class="pmap">'+(it.inside||[]).map(function(r){return '<li><span class="pg">'+(/to/.test(r.pages)?'Pages ':'Page ')+esc(r.pages)+'</span><span>'+esc(r.label)+'</span></li>';}).join('')+'</ul>'+
-      (it.contents?'<ol class="nights" aria-label="The nights">'+it.contents.map(function(n,i){return '<li><span class="n">'+(i+1)+'</span><span><b>'+esc(n.title)+'</b><span>'+esc(n.ref)+', KJV</span></span></li>';}).join('')+'</ol>':'')+
+      (it.contents?'<ol class="nights" aria-label="Contents">'+it.contents.map(function(n,i){return '<li><span class="n">'+(i+1)+'</span><span><b>'+esc(n.title)+'</b><span>'+esc(n.ref)+', KJV</span></span></li>';}).join('')+'</ol>':'')+
       '</div></div>'+
       (it.specs?'<div class="dsec"><div><p class="eye">Details</p><h2>About this guide</h2>'+(it.about||[]).map(function(p){return '<p class="about">'+esc(p)+'</p>';}).join('')+'</div><div><dl class="specs">'+it.specs.map(function(s){return '<div><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>';}).join('')+'</dl>'+
       '<div class="care"><p>If you are thinking about hurting yourself, call or text 988 to reach the 988 Suicide and Crisis Lifeline. If someone is in danger, call 911.</p></div></div></div>':'');
