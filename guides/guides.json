@@ -10,7 +10,7 @@
     {
       "id": "prayer-and-practice",
       "name": "Prayer and Practice",
-      "blurb": "Guided prayer for every week of the year.",
+      "blurb": "Simple ways to pray, one day at a time.",
       "order": 2
     },
     {
@@ -398,6 +398,176 @@
       "file": "files/he-sees-your-tears-preview.pdf",
       "parent": "he-sees-your-tears",
       "summary": "The cover, the How to use page, the help page for hard days and all of Day 1, Jesus Wept."
+    },
+    {
+      "id": "learn-to-pray-again",
+      "title": "Learn to Pray Again",
+      "subtitle": "7 Days, 7 Simple Ways to Pray From God's Word",
+      "category": "prayer-and-practice",
+      "type": [
+        "guide",
+        "journal"
+      ],
+      "pages": 18,
+      "format": "PDF",
+      "size": "US Letter",
+      "language": "English",
+      "access": "donation",
+      "donation": null,
+      "checkout": null,
+      "status": "available",
+      "featured": false,
+      "order": 1,
+      "added": "2026-12-02",
+      "cover": "img/learn-to-pray-again/p-01.jpg",
+      "cover_alt": "Cover of Learn to Pray Again, a 7 day prayer guide and journal",
+      "file": null,
+      "preview": "learn-to-pray-again-preview",
+      "page": "learn-to-pray-again/",
+      "summary": "A printable 7 day guided prayer journal for adults who want to pray and keep getting stuck. Each day teaches one simple way to pray from the Bible.",
+      "inside_heading": "Made for the days prayer feels hard",
+      "bullets": [
+        "Seven ways to pray, one a day: praise, confession, thanks, asking, praying Scripture, praying for others and listening.",
+        "Each day's Bible passage printed in full in the King James Version, so you need no other book or phone.",
+        "About 20 minutes a day, with one small step to practice and three journal prompts where a few words are enough.",
+        "Miss a day? Start again where you stopped. No one is keeping score. Then keep going with a 7 day prayer challenge."
+      ],
+      "gallery": [
+        {
+          "src": "img/learn-to-pray-again/p-01.jpg",
+          "page": 1,
+          "caption": "Cover",
+          "alt": "Cover page with the title Learn to Pray Again"
+        },
+        {
+          "src": "img/learn-to-pray-again/p-04.jpg",
+          "page": 4,
+          "caption": "Day 1, the reading",
+          "alt": "Day 1 reading page, Start With Who He Is, with Psalm 103:1 to 2 printed in full"
+        },
+        {
+          "src": "img/learn-to-pray-again/p-05.jpg",
+          "page": 5,
+          "caption": "Day 1, the journal",
+          "alt": "Day 1 journal page with three numbered prompts and ruled lines"
+        },
+        {
+          "src": "img/learn-to-pray-again/p-12.jpg",
+          "page": 12,
+          "caption": "Day 5, Pray the Words Jesus Gave",
+          "alt": "Day 5 reading page with Matthew 6:9 to 13 printed in full"
+        },
+        {
+          "src": "img/learn-to-pray-again/p-03.jpg",
+          "page": 3,
+          "caption": "When prayer feels hard",
+          "alt": "Page on dry times in prayer and when to talk with a doctor or counselor, with how to reach the 988 Lifeline"
+        },
+        {
+          "src": "img/learn-to-pray-again/p-18.jpg",
+          "page": 18,
+          "caption": "The 7 day prayer challenge",
+          "alt": "Closing page with a 7 day prayer challenge, signature and date lines and a QR code to contact the church"
+        }
+      ],
+      "inside": [
+        {
+          "pages": "1",
+          "label": "Cover"
+        },
+        {
+          "pages": "2",
+          "label": "How to use this guide"
+        },
+        {
+          "pages": "3",
+          "label": "When prayer feels hard"
+        },
+        {
+          "pages": "4 to 17",
+          "label": "Seven days, each with a reading page and a journal page"
+        },
+        {
+          "pages": "18",
+          "label": "The 7 day prayer challenge, with a QR code to contact the church"
+        }
+      ],
+      "contents": [
+        {
+          "title": "Start With Who He Is",
+          "ref": "Psalm 103:1 to 2"
+        },
+        {
+          "title": "Confess It by Name",
+          "ref": "1 John 1:7 to 9"
+        },
+        {
+          "title": "Count the Gifts",
+          "ref": "Psalm 100:1 to 5"
+        },
+        {
+          "title": "Ask Your Father",
+          "ref": "Matthew 7:7 to 11"
+        },
+        {
+          "title": "Pray the Words Jesus Gave",
+          "ref": "Matthew 6:9 to 13"
+        },
+        {
+          "title": "Write Their Names",
+          "ref": "1 Timothy 2:1 to 4"
+        },
+        {
+          "title": "Be Still and Listen",
+          "ref": "Psalm 46:10 to 11"
+        }
+      ],
+      "specs": [
+        [
+          "Format",
+          "PDF, one file"
+        ],
+        [
+          "Pages",
+          "18"
+        ],
+        [
+          "Paper",
+          "US Letter, prints at home"
+        ],
+        [
+          "Language",
+          "English"
+        ],
+        [
+          "Scripture",
+          "King James Version, printed in full"
+        ]
+      ],
+      "about": [
+        "Learn to Pray Again is for adults who want to pray but keep getting stuck: the mind wanders, the day fills up, or prayer feels dry. Each of the seven days teaches one simple way to pray, with a Bible passage, a short reading, a small step, a prayer and a journal page.",
+        "Use it in the morning, on a lunch break or at night. If you miss a day, pick up where you stopped."
+      ]
+    },
+    {
+      "id": "learn-to-pray-again-preview",
+      "title": "Learn to Pray Again: free preview",
+      "category": "prayer-and-practice",
+      "type": "sample",
+      "pages": 5,
+      "format": "PDF",
+      "size": "US Letter",
+      "language": "English",
+      "access": "free",
+      "status": "available",
+      "order": 2,
+      "added": "2026-12-02",
+      "cover": "img/learn-to-pray-again/p-01.jpg",
+      "cover_label": "Free preview",
+      "cover_alt": "Cover of the free preview of Learn to Pray Again",
+      "file": "files/learn-to-pray-again-preview.pdf",
+      "parent": "learn-to-pray-again",
+      "summary": "The cover, the How to use page, the help page for hard days and all of Day 1, Start With Who He Is."
     },
     {
       "id": "prayer-journal-52-weeks",

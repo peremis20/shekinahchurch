@@ -290,7 +290,7 @@ HOPE.build()  # after the home page, so it copies the current footer
 EVENTS.build()
 
 write('sitemap.xml', SEO.sitemap([(SITE + PAGES[k][0], '1.0' if k == 'home' else '0.8') for k in PAGES],
-                                 [(SITE + '/blog/%s/' % p['_slug'], p.get('date')) for p in POSTS] + KREYOL.sitemap_rows() + [(SITE + '/events/', None), (HOPE.URL, None), (SITE + '/guides/', None), (SITE + '/guides/daily-peace/', None), (SITE + '/guides/he-sees-your-tears/', None)]))
+                                 [(SITE + '/blog/%s/' % p['_slug'], p.get('date')) for p in POSTS] + KREYOL.sitemap_rows() + [(SITE + '/events/', None), (HOPE.URL, None), (SITE + '/guides/', None), (SITE + '/guides/daily-peace/', None), (SITE + '/guides/he-sees-your-tears/', None), (SITE + '/guides/learn-to-pray-again/', None)]))
 for p in POSTS:
     p['_url'] = SITE + '/blog/%s/' % p['_slug']
 write('llms.txt', SEO.llms_txt([(PAGES[k][3], SITE + PAGES[k][0], PAGES[k][2]) for k in PAGES], POSTS).rstrip('\n') + '\n' + KREYOL.llms_section())
