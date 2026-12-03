@@ -1,0 +1,115 @@
+{
+  "_draft": {
+    "note": "DRAFT store entry. Not live. Do not paste into guides/guides.json until the guide is approved (pastoral review, editorial review, Jimmy sign off). Status stays \"coming\" until then.",
+    "robots": "noindex, nofollow",
+    "prepared": "2026-12-02",
+    "source_text": "/home/claude/grief/drafts/grief.json",
+    "headline_source": "/home/claude/grief/headline/grief-check.md, section D, WINNER D3",
+    "proposed_category": {
+      "id": "grief-and-hope",
+      "name": "Grief and Hope",
+      "blurb": "For the days you miss them most.",
+      "order": 2,
+      "why": "guides.json has no grief category yet. Add this to categories when the item goes live, or file it under an existing category if Jimmy prefers."
+    },
+    "images_todo": "Gallery and cover paths are planned names. Export them from the approved final PDF (p-01, p-02, p-03, p-04, p-05, p-12, p-18) before going live.",
+    "launch_time_only": "Do not add any \"Day 1 free\" wording to the meta or summary until the free preview link is live."
+  },
+  "store_page": {
+    "slug": "/guides/he-sees-your-tears/",
+    "h1": "Your tears are not weak faith. Jesus wept too.",
+    "summary_under_h1": "A printable 7 day guide that meets your grief with Scripture: one passage, one small step and one prayer a day, at your own pace.",
+    "seo_title": "Grief Devotional for Adults: 7 Days in Scripture (PDF)",
+    "meta_description": "Missing someone you love? This printable grief devotional gives you 7 short days in God's Word, with a KJV passage, a prayer and space to write each day.",
+    "robots": "noindex, nofollow"
+  },
+  "item": {
+    "id": "he-sees-your-tears",
+    "title": "He Sees Your Tears",
+    "subtitle": "7 Days With God's Word When You Miss Them Most",
+    "category": "grief-and-hope",
+    "type": ["guide", "journal"],
+    "pages": 18,
+    "format": "PDF",
+    "size": "US Letter",
+    "language": "English",
+    "access": "donation",
+    "donation": null,
+    "checkout": null,
+    "status": "coming",
+    "featured": false,
+    "order": 1,
+    "added": null,
+    "cover": "img/he-sees-your-tears/p-01.jpg",
+    "cover_alt": "Cover of He Sees Your Tears, a 7 day devotional and guided journal for grief",
+    "file": null,
+    "preview": "he-sees-your-tears-preview",
+    "page": "he-sees-your-tears/",
+    "summary": "A printable 7 day guide that meets your grief with Scripture: one passage, one small step and one prayer a day, at your own pace.",
+    "bullets": [
+      "Seven days, each on two facing pages: the reading on the left and the journal on the right.",
+      "Each day's Bible passage printed in full in the King James Version, so you need no other book or phone.",
+      "About five minutes of reading a day, with a short note on the passage, a small step and a prayer.",
+      "No deadline. You do not have to finish grieving in seven days. Skip a day, stop or start over.",
+      "Three journal prompts a day with ruled lines, and a line of hope to end each day.",
+      "Begins with Jesus weeping with Mary at Bethany and ends with the promise that God will wipe away tears.",
+      "Includes \"When grief is more than grief,\" with how to reach the 988 Suicide and Crisis Lifeline.",
+      "Ends with seven small ways to carry the week forward, and a QR code to reach the church for prayer."
+    ],
+    "gallery": [
+      {"src": "img/he-sees-your-tears/p-01.jpg", "page": 1, "caption": "Cover", "alt": "Cover page with the title He Sees Your Tears and Matthew 5:4"},
+      {"src": "img/he-sees-your-tears/p-04.jpg", "page": 4, "caption": "Day 1, the reading", "alt": "Day 1 reading page, Jesus Wept, with John 11:32 to 36 printed in full"},
+      {"src": "img/he-sees-your-tears/p-05.jpg", "page": 5, "caption": "Day 1, the journal", "alt": "Day 1 journal page with three numbered prompts, ruled lines and a line of hope"},
+      {"src": "img/he-sees-your-tears/p-12.jpg", "page": 12, "caption": "Day 5, He Called It Sleep", "alt": "Day 5 reading page with John 11:11 to 14 printed in full"},
+      {"src": "img/he-sees-your-tears/p-03.jpg", "page": 3, "caption": "When grief is more than grief", "alt": "Page on when to seek a doctor or counselor, with how to reach the 988 Lifeline"},
+      {"src": "img/he-sees-your-tears/p-18.jpg", "page": 18, "caption": "Carry this week forward", "alt": "Closing page with seven small ways to carry the week forward and a QR code to contact the church"}
+    ],
+    "inside": [
+      {"pages": "1", "label": "Cover"},
+      {"pages": "2", "label": "How to use this guide"},
+      {"pages": "3", "label": "When grief is more than grief"},
+      {"pages": "4 to 17", "label": "Seven days, each with a reading page and a journal page"},
+      {"pages": "18", "label": "Carry this week forward: seven small ways, with a QR code to contact the church"}
+    ],
+    "contents": [
+      {"title": "Jesus Wept", "ref": "John 11:32 to 36"},
+      {"title": "When God Feels Far Away", "ref": "Psalm 13:1 to 6"},
+      {"title": "God Is Near When the House Is Quiet", "ref": "Psalm 34:17 to 18"},
+      {"title": "Through the Hard Days", "ref": "Psalm 23:1 to 4"},
+      {"title": "He Called It Sleep", "ref": "John 11:11 to 14"},
+      {"title": "Sorrow With Hope", "ref": "1 Thessalonians 4:13 to 18"},
+      {"title": "He Will Wipe Away Tears", "ref": "Isaiah 25:8 to 9"}
+    ],
+    "specs": [
+      ["Format", "PDF, one file"],
+      ["Pages", "18"],
+      ["Paper", "US Letter, prints at home"],
+      ["Language", "English"],
+      ["Scripture", "King James Version, printed in full"]
+    ],
+    "about": [
+      "He Sees Your Tears is for adults who are missing someone they love. Each of the seven days pairs a Bible passage with a short reading, a small step, a prayer and a journal page.",
+      "Read it at night when the house is quiet, or whenever grief finds you. On days when you cannot focus, read only the Bible passage and pray one sentence. That is enough."
+    ]
+  },
+  "preview_item": {
+    "id": "he-sees-your-tears-preview",
+    "title": "He Sees Your Tears: free preview",
+    "category": "grief-and-hope",
+    "type": "sample",
+    "pages": 5,
+    "format": "PDF",
+    "size": "US Letter",
+    "language": "English",
+    "access": "free",
+    "status": "coming",
+    "order": 2,
+    "added": null,
+    "cover": "img/he-sees-your-tears/p-01.jpg",
+    "cover_label": "Free preview",
+    "cover_alt": "Cover of the free preview of He Sees Your Tears",
+    "file": null,
+    "parent": "he-sees-your-tears",
+    "summary": "The cover, the How to use page, the help page for hard days and all of Day 1, Jesus Wept."
+  }
+}
