@@ -2044,7 +2044,7 @@ class Component extends DCLogic {
     const s = this.state;
     const navKey = s.page === 'post' ? 'blog' : s.page;
     const dec = p => ({ ...p, iso: isoDate(p.date), blocks: postBlocks(p.body), ...UCRED(POST_IMG[p.id]), slotId: 'post-' + p.id, ctl: this.slotCtl('post-' + p.id), open: this.nav('post', { postId: p.id }), href: postPath(p) });
-    const filtered = POSTS.filter(p => s.cat === 'All' || p.cat === s.cat).map(dec);
+    const filtered = (() => { const L = POSTS.filter(p => s.cat === 'All' || p.cat === s.cat); if (s.cat !== 'All' || !L.length) return L.map(dec); const ord = ['Bible Answers', 'Devotional', 'Health', 'Recipes'], g = p => { const d = /\bDaniel (\d+)/.exec(p.title || ''); return ((ord.indexOf(p.cat) < 0 ? 8 : ord.indexOf(p.cat) * 2) + (isKreyol(p) ? 1 : 0)) * 100 + (d ? +d[1] : 50); }; const rest = L.slice(1).map((p, i) => [p, i]).sort((a, b) => g(a[0]) - g(b[0]) || a[1] - b[1]).map(x => x[0]); return [L[0], ...rest].map(dec); })();
     const post = dec(POSTS.find(p => p.id === s.postId) || POSTS[0]);
     { // In-article newsletter card: placed before the third main heading (or about 40% in), so readers see it mid article.
       const bl = post.blocks, ht = isKreyol(post); let h2 = 0, at = -1;
