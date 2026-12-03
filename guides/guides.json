@@ -4,32 +4,26 @@
     {
       "id": "peace",
       "name": "Peace",
-      "blurb": "For anxious days and sleepless nights.",
+      "blurb": "For anxious nights and days of grief.",
       "order": 1
-    },
-    {
-      "id": "grief-and-hope",
-      "name": "Grief and Hope",
-      "blurb": "For the days you miss them most.",
-      "order": 2
     },
     {
       "id": "prayer-and-practice",
       "name": "Prayer and Practice",
       "blurb": "Guided prayer for every week of the year.",
-      "order": 3
+      "order": 2
     },
     {
       "id": "new-beginnings",
       "name": "New Beginnings",
       "blurb": "For people who are new to following Jesus.",
-      "order": 4
+      "order": 3
     },
     {
       "id": "prophecy",
       "name": "Prophecy",
       "blurb": "Bible prophecy studies.",
-      "order": 5
+      "order": 4
     }
   ],
   "types": {
@@ -235,7 +229,7 @@
       "id": "he-sees-your-tears",
       "title": "He Sees Your Tears",
       "subtitle": "7 Days With God's Word When You Miss Them Most",
-      "category": "grief-and-hope",
+      "category": "peace",
       "type": [
         "guide",
         "journal"
@@ -388,7 +382,7 @@
     {
       "id": "he-sees-your-tears-preview",
       "title": "He Sees Your Tears: free preview",
-      "category": "grief-and-hope",
+      "category": "peace",
       "type": "sample",
       "pages": 5,
       "format": "PDF",
