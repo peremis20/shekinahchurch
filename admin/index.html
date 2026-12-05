@@ -1716,7 +1716,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function timeOpts(v,none){var o='<option value=>'+none+'</option>';for(var m=5*60;m<24*60;m+=15){var k=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');o+='<option value="'+k+'"'+(k===v?' selected':'')+'>'+t12(k)+'</option>';}
     if(v&&o.indexOf('"'+v+'"')<0)o+='<option value="'+esc(v)+'" selected>'+esc(t12(v))+'</option>';return o;}
   function evTime(e){return e.start_time?(t12(e.start_time)+(e.end_time?' to '+t12(e.end_time):'')):'All day';}
-  function evDays(e){var a=e.starts_on,b=e.ends_on||e.starts_on;return [a,b];}
+  function evDays(e){var a=e.starts_on,b=e.ends_on||e.starts_on;if(e.category==='Project')b=a;return [a,b];} // Projects show on their start date only (Jimmy, Dec 5)
   function dayLong(s){return pday(s).toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'});}
   function kc(e){return 'k-'+esc(e.category||'Other')+' c-'+(e._c||'blue');}
   function nkey(t){return String(t||'').trim().replace(/\s+/g,' ').toLowerCase();}
