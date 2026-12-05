@@ -1,0 +1,422 @@
+[
+ {
+  "file": "_build/build.py",
+  "old": "'/plan-your-visit/', 'Plan Your Visit | Shekinah Haitian SDA Church, Alvarado TX',",
+  "new": "'/plan-your-visit/', 'Saturday Church Service in Alvarado, TX | Plan Your Visit',",
+  "page": "visit",
+  "why": "LOCKED to Dec 16. Leads with the search \"saturday church service alvarado tx\"; brand phrase left to home"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'First time visiting a church in Alvarado, TX? See Sabbath service times, what to expect, and kids at Shekinah, with worship in Kreyòl, French, and English.',",
+  "new": "'Saturday church service in Alvarado, TX: Sabbath School at 10:00 AM and Divine Service at 11:30 AM in Kreyòl, French and English. See what to expect.',",
+  "page": "visit",
+  "why": "description names the need and the place, 120 to 155 characters"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/about/', 'About Us | Shekinah Haitian SDA Church in Alvarado, TX',",
+  "new": "'/about/', 'Pastor Marc Vilmeus and Our Church Family | Alvarado, TX',",
+  "page": "about",
+  "why": "LOCKED to Dec 16. About owns the pastor name and leaves the brand phrase to home (pages.md and local.md) [headline check: brand only on home; leads with the primary \"pastor marc vilmeus\"]"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Meet Shekinah Haitian Seventh-day Adventist Church in Alvarado, Texas: our story, our pastor, and the church family that welcomes you every Sabbath.',",
+  "new": "'Meet Pastor Marc Vilmeus and our Haitian Seventh-day Adventist church family in Alvarado, TX: how we began, who leads us and what we believe.',",
+  "page": "about",
+  "why": "description names the need and the place, 120 to 155 characters"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/ministries/', 'Ministries | Shekinah Haitian SDA Church in Alvarado, TX',",
+  "new": "'/ministries/', 'Church Ministries for Kids, Youth and Adults | Alvarado, TX',",
+  "page": "ministries",
+  "why": "Names who the ministries serve and the place; Pathfinders kept out of the title until leadership confirms it meets now"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Children, youth, women, music, evangelism, and community service ministries at Shekinah Haitian Seventh-day Adventist Church in Alvarado, Texas.',",
+  "new": "'Sabbath School for kids, Adventurers, Pathfinders, youth, women’s ministry, music and community service at our Haitian Adventist church in Alvarado, TX.',",
+  "page": "ministries",
+  "why": "description names the need and the place, 120 to 155 characters [checker: curly apostrophe, a straight one ended the Python string]"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/blog/', 'Blog | Shekinah Haitian SDA Church',",
+  "new": "'/blog/', 'Bible Answers, Devotionals and Haitian Recipes | Blog',",
+  "page": "blog",
+  "why": "Hub title carries \"Bible answers\" and what the blog holds instead of the brand"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/prayer-request/', 'Prayer Request | Shekinah Haitian SDA Church',",
+  "new": "'/prayer-request/', 'Send a Prayer Request Online, Private or Anonymous',",
+  "page": "prayer",
+  "why": "LOCKED to Dec 16. Action words first for \"prayer request\""
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Share a prayer request with the prayer team at Shekinah Haitian Seventh-day Adventist Church. You can stay anonymous or keep your request private.',",
+  "new": "'Send a prayer request online to our church prayer team in Alvarado, TX. Stay anonymous, or keep it private for the pastor and one leader. We pray weekly.',",
+  "page": "prayer",
+  "why": "description names the need and the place, 120 to 155 characters [fixer: private requests go to the pastor and one designated leader, not the pastor only]"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/contact/', 'Contact Us | Shekinah Haitian SDA Church in Alvarado, TX',",
+  "new": "'/contact/', 'Shekinah SDA Church Address and Phone | Alvarado, TX',",
+  "page": "contact",
+  "why": "LOCKED to Dec 16. Primary \"shekinah sda church address\" includes the name, so the name stays here; adds the phone"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Contact Shekinah Haitian Seventh-day Adventist Church at 205 E Carver St, Alvarado, TX 76009. Questions, pastoral visits, Bible studies, and more.',",
+  "new": "'Shekinah SDA Church is at 205 E Carver St, Alvarado, TX 76009. Call (888) 219-3842 or send a message about a visit, prayer or a free Bible study.',",
+  "page": "contact",
+  "why": "description names the need and the place, 120 to 155 characters"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/beliefs/', 'What Seventh-day Adventists Believe | Shekinah SDA Church',",
+  "new": "'/beliefs/', 'What Do Seventh-day Adventists Believe? A Short Guide',",
+  "page": "beliefs",
+  "why": "Matches the question people type, \"what do seventh day adventists believe\""
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Learn what Seventh-day Adventists believe: the Bible, salvation by grace, the Sabbath, baptism, and the hope of Jesus’ return, from Shekinah in Alvarado, TX.',",
+  "new": "'What do Seventh-day Adventists believe? A short Bible guide to grace, the Sabbath, baptism and Jesus’ return, from our church in Alvarado, TX.',",
+  "page": "beliefs",
+  "why": "description names the need and the place, 120 to 155 characters"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/resources/', 'Free Help and Community Resources | Shekinah SDA Church',",
+  "new": "'/resources/', 'Free Community Resources in Johnson County, TX',",
+  "page": "resources",
+  "why": "Puts the county and the needs in the title, as pages.md recommends [headline check: carries the primary \"community resources johnson county tx\"]"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Free help for food, rent, utilities, health care, legal aid, and crisis support near Alvarado and Fort Worth, plus tools to find help in any state.',",
+  "new": "'Free help near Alvarado and Johnson County, TX: food pantries, rent and utility aid, health care, legal aid and crisis lines, plus help in any state.',",
+  "page": "resources",
+  "why": "description names the need and the place, 120 to 155 characters"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/give/', 'Give | Shekinah Haitian SDA Church in Alvarado, TX',",
+  "new": "'/give/', 'Give Tithe and Offerings Online | Alvarado, TX',",
+  "page": "give",
+  "why": "Leads with \"tithe and offerings online\", the words givers use [headline check: adds \"adventist\" from the primary \"adventist tithe online\"] [fixer: audience check: \"Give Adventist Tithe\" read awkwardly]"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/pastoral-care/', 'Pastoral Care and Counseling | Shekinah SDA Church',",
+  "new": "'/pastoral-care/', 'Free Pastoral Care, Prayer and Visits in Alvarado, TX',",
+  "page": "pastoral",
+  "why": "Adds the place and the search words \"pastoral counseling\" [fixer: leads with prayer, visits and support; pastor is not a licensed counselor]"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/membership/', 'Membership Transfers | Shekinah Haitian SDA Church',",
+  "new": "'/membership/', 'Transfer Your Seventh-day Adventist Church Membership',",
+  "page": "membership",
+  "why": "Matches \"transfer membership seventh day adventist church\" [headline check: matches the primary \"transfer membership seventh day adventist church\"]"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'/bible-study/', 'Free Bible Study in Alvarado, TX | Shekinah Haitian SDA',",
+  "new": "'/bible-study/', 'Free Bible Study in Alvarado, TX: Kreyòl, French or English',",
+  "page": "bible",
+  "why": "Keeps \"free bible study\" and Alvarado, adds the three language angle no competitor offers; drops the brand"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Request a free Bible study in Kreyòl, French, or English with Shekinah Haitian Seventh-day Adventist Church. Meet at church in Alvarado, by phone, or online.',",
+  "new": "'Request a free Bible study in Kreyòl, French or English. Meet someone from our church in Alvarado, TX, talk by phone or study online at your own pace.',",
+  "page": "bible",
+  "why": "description names the need and the place, 120 to 155 characters"
+ },
+ {
+  "file": "_build/build.py",
+  "old": "'Photos of worship, youth, outreach, and fellowship at Shekinah Haitian Seventh-day Adventist Church in Alvarado, Texas.',",
+  "new": "'Photos of Sabbath worship, youth, outreach and fellowship at Shekinah Haitian Seventh-day Adventist Church in Alvarado, Texas.',",
+  "page": "gallery",
+  "why": "Description was 119 characters; adds Sabbath to reach the 120 to 155 range"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "{{ t.heroKicker }}</span>{{ t.heroLine1 }}<br>",
+  "new": "{{ t.heroKicker }} </span>{{ t.heroLine1 }} <br>",
+  "page": "home",
+  "why": "LOCKED to Dec 16. Server rendered H1 text runs together (\"ChurchA Place to Belong.A Faith\"); spaces fix the read without changing the look"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "\"heroSub\": \"A church family where newcomers soon feel at home and longtime members keep growing in faith.\"",
+  "new": "\"heroSub\": \"A Haitian Seventh-day Adventist church family in Alvarado, Texas. We worship in Kreyòl, French and English, and visitors are always welcome.\"",
+  "page": "home",
+  "why": "LOCKED to Dec 16. English only (T en). First paragraph answers \"Haitian church near me\" in plain words [voice check: comma splice fixed]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "\"h1\": \"We can’t wait to meet you.\", \"sub\": \"Here is what to know before your first Sabbath at Shekinah, so you can walk in relaxed and just worship with us.\"",
+  "new": "\"h1\": \"Join us for Saturday worship in Alvarado, Texas\", \"sub\": \"We can’t wait to meet you. Saturday is our Sabbath: Sabbath School starts at 10:00 AM and Divine Service at 11:30 AM at 205 E Carver St, in Kreyòl, French and English. Here is what to know so you can walk in relaxed.\"",
+  "page": "visit",
+  "why": "LOCKED to Dec 16. English only (VT en). H1 gets the day and place; the warm line moves into a short answer with day, times, address and languages, all as already stated on the page [fixer: shorter lead that ties Saturday to Sabbath]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "\"areaD\": \"Our church is in Alvarado, and many of our families drive in each Sabbath from Burleson, Joshua, Keene, Cleburne, Mansfield, Arlington, and across Fort Worth and Johnson County. If you are looking for a Haitian Seventh-day Adventist church near you in the Dallas Fort Worth area, there is a seat waiting for you.\"",
+  "new": "\"areaD\": \"Our church is in Alvarado, in Johnson County. If you live in Burleson, Joshua, Keene, Cleburne, Mansfield, Arlington or Fort Worth and you are looking for a Haitian Seventh-day Adventist church in the Dallas Fort Worth area, come worship with us.\"",
+  "page": "visit",
+  "why": "LOCKED to Dec 16. English only. local.md could not verify that families drive in from these towns; this keeps the towns as places our visitors live and drops the unverified claim. Restore the old line if leadership confirms it"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "You are always welcome to just show up.\"]], \"areaT\"",
+  "new": "You are always welcome to just show up.\"], [\"What time is Saturday worship?\", \"Sabbath School starts at 10:00 AM and Divine Service at 11:30 AM every Saturday at 205 E Carver St, Alvarado, Texas 76009.\"], [\"Do you meet during the week?\", \"Yes. We pray together on Zoom every Tuesday and Wednesday at 7:30 PM Central. The meeting ID is 818 9375 1524 and the passcode is 123.\"]], \"areaT\"",
+  "page": "visit",
+  "why": "LOCKED to Dec 16. English only. Two visible FAQ lines built from times already on the page; build.py turns VT en faqs into FAQPage schema, so markup stays matched"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "\"aboutTitle\": \"A Haitian family of faith.\"",
+  "new": "\"aboutTitle\": \"A Haitian family of faith in Alvarado, Texas\"",
+  "page": "about",
+  "why": "LOCKED to Dec 16. English only. H1 gets the place"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "If you visit, say hello after the service. He would love to meet you.</p>",
+  "new": "If you visit, say hello after the service. He would love to meet you. He also offers free, confidential <a href=\"/pastoral-care/\" onClick=\"{{ goPastoral }}\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">pastoral care</a> to anyone who needs it.</p>",
+  "page": "about",
+  "why": "LOCKED to Dec 16. Internal link from About to Pastoral Care (pages.md change 3); wording matches the Pastoral Care page"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "\"prayerTitle\": \"How can we pray for you?\"",
+  "new": "\"prayerTitle\": \"Send us your prayer request\"",
+  "page": "prayer",
+  "why": "LOCKED to Dec 16. English only. Visible H2 near the form carries \"prayer request\""
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "<p style=\"margin:0;font-size:17px;line-height:1.7;color:#3D4554\">You do not have to carry it alone. Our prayer team lifts up every request by name each week. Share as much or as little as you like, and you can always stay anonymous.</p>",
+  "new": "<p style=\"margin:0;font-size:17px;line-height:1.7;color:#3D4554\">How can we pray for you? Our prayer team prays over the requests we receive each week. Share as much or as little as you like, and you can always stay anonymous.</p>",
+  "page": "prayer",
+  "why": "LOCKED to Dec 16. Keeps the warm question from the old H2 and stops repeating the H1 line [fixer: old extended to the full sentence; no promise to pray over every request by name]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "<p style=\"margin:0;font-family:'Libre Baskerville',serif;font-style:italic;font-size:17px;color:#8A6420\">\"Pray for each other… The prayer of a righteous person is powerful.\" James 5:16</p>",
+  "new": "<p style=\"margin:0;font-family:'Libre Baskerville',serif;font-style:italic;font-size:17px;color:#8A6420\">\"Pray for each other… The prayer of a righteous person is powerful.\" James 5:16</p>\n      <div style=\"display:flex;flex-direction:column;gap:14px\"><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">Who sees my request?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Our prayer team prays over the requests we receive each week. Check \"Keep my request private\" and only our pastor and one church leader will see it.</p><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">Can I stay anonymous?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Yes. Your name, email and phone are all optional. We pray for your request even without a name.</p><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">When do you pray together?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">We pray together on Zoom every Tuesday and Wednesday at 7:30 PM Central. <a href=\"/contact/#zoom-prayer\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">Get the Zoom details</a>.</p><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">For hard days, read our free <a href=\"/7-days-of-hope/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">7 Days of Hope</a> devotional, or <a href=\"/guides/daily-peace/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">Daily Peace</a>, a guide for anxious nights.</p></div>",
+  "page": "prayer",
+  "why": "LOCKED to Dec 16. Three short FAQ lines that match what the form and page already say, plus links to 7 Days of Hope and Daily Peace (pages.md change 3) [checker: Check, not Tick] [fixer: no promise to pray by name; private requests seen by the pastor and one designated leader]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "\"visitTitle\": \"We saved you a seat.\"",
+  "new": "\"visitTitle\": \"Contact Shekinah SDA Church in Alvarado\"",
+  "page": "contact",
+  "why": "LOCKED to Dec 16. English only. Contact H1 carries the name and place instead of the visit mood line"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Service times, directions and how to reach us, so your first Sabbath with us is easy.</p>",
+  "new": ">Find us at 205 E Carver St, Alvarado, Texas 76009, or call (888) 219-3842. Below you will find service times, directions and other ways to reach us.</p>",
+  "page": "contact",
+  "why": "LOCKED to Dec 16. Address and phone as plain text at the top, same as the schema and Google profile; warm line kept"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">At Shekinah Haitian Seventh-day Adventist Church in Alvarado, Texas, everything we teach comes from the Bible. Here are some of the beliefs at the center of how we worship and live.</p>",
+  "new": ">Seventh-day Adventists are Protestant Christians. We believe we are saved by grace through faith in Jesus. We rest and worship on the Sabbath, the seventh day of the week, and we look forward to His return. At Shekinah in Alvarado, Texas, everything we teach comes from the Bible. Below are the main beliefs we hold.</p>",
+  "page": "beliefs",
+  "why": "Short answer under the H1 for \"what do seventh day adventists believe\". Doctrinal wording: pastoral review needed [voice check: \"ones\" had no clear noun] [fixer: removes unhyphenated \"seventh day Sabbath\"]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "which you can read in full at <a href=\"https://www.adventist.org/beliefs/\" target=\"_blank\" rel=\"noopener\" style=\"color:#0E4A36;text-decoration:underline\">adventist.org</a>.</p>",
+  "new": "which you can read in full at <a href=\"https://www.adventist.org/beliefs/\" target=\"_blank\" rel=\"noopener\" style=\"color:#0E4A36;text-decoration:underline\">adventist.org</a>.</p>\n  <div style=\"max-width:1140px;margin:0 auto;padding:0 24px 64px;display:flex;flex-direction:column;gap:16px\"><h2 style=\"margin:0;font-family:'Libre Baskerville',serif;font-size:clamp(24px,2.8vw,30px);color:#13294B\">Common questions about Adventist beliefs</h2><div><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">Are Seventh-day Adventists Christian?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Yes. Adventists are Protestant Christians. We worship one God: Father, Son and Holy Spirit. We are saved by grace through faith in Jesus Christ.</p></div><div><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">Why do Adventists worship on Saturday?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">God made the seventh day holy, and Jesus kept the Sabbath. We rest and worship from sunset Friday to sunset Saturday. Read <a href=\"/blog/why-do-seventh-day-adventists-worship-on-saturday/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">why Seventh-day Adventists worship on Saturday</a>.</p></div><div><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">What do Adventists eat?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Our bodies are a temple of the Holy Spirit, so we choose food that keeps them healthy. Read <a href=\"/blog/what-do-seventh-day-adventists-eat/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">what Seventh-day Adventists eat</a>, with simple Haitian meals.</p></div><div><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">What happens when we die?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">The Bible describes death as a rest, like sleep. When Jesus returns, those who died trusting Him will be raised to eternal life. Read <a href=\"/blog/what-happens-when-you-die-bible/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">what the Bible teaches about death</a>.</p></div><div><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:19px;color:#13294B\">Do Adventists believe hell burns forever?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">No. We believe the Bible teaches that the lost will be destroyed at the end, not tormented forever. Read <a href=\"/blog/does-hell-burn-forever-what-the-bible-says/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">what the Bible says about hell</a>.</p></div></div>",
+  "page": "beliefs",
+  "why": "Visible FAQ (pages.md change 2), each answer linked to the existing blog post. No FAQPage schema added; answers match the beliefs cards. Doctrinal wording: pastoral review needed"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "<h1 style=\"margin:0;font-family:'Libre Baskerville',serif;font-size:clamp(34px,4.4vw,50px);color:#FFFFFF;line-height:1.15\">{{ t.minTitle }}</h1>",
+  "new": "<h1 style=\"margin:0;font-family:'Libre Baskerville',serif;font-size:clamp(34px,4.4vw,50px);color:#FFFFFF;line-height:1.15\">{{ t.minTitle }}</h1>\n    <p style=\"margin:0;font-size:18px;line-height:1.6;color:#E6E9EF;max-width:640px\">Kids at our church in Alvarado, Texas, learn about Jesus in Sabbath School and Adventurers. Pathfinders is for ages 10 and up, and teens also have their own youth gatherings. For adults there is Bible study, prayer and plenty of ways to serve.</p>",
+  "page": "ministries",
+  "why": "Page had no text under the H1; this short answer reuses what the home page already says about each age group [fixer: Pathfinders ages as the site states]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "\"minTitle\": \"A place for you to serve and grow.\"",
+  "new": "\"minTitle\": \"Ministries for kids, youth and adults\"",
+  "page": "ministries",
+  "why": "English only. H1 names who the ministries serve"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "    </sc-for>\n  </section>\n</sc-if>\n\n<!-- BLOG LIST -->",
+  "new": "    </sc-for>\n    <p style=\"grid-column:1 / -1;margin:8px 0 0;font-size:16px;line-height:1.7;color:#5B6270\">Bringing children on Saturday? See <a href=\"/plan-your-visit/\" onClick=\"{{ goVisit }}\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">what to expect on your first visit</a>. If you need food or other help, see our <a href=\"/resources/\" onClick=\"{{ goResources }}\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">community resources</a>. To get involved in a ministry, <a href=\"/contact/\" onClick=\"{{ goContactPage }}\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">send us a message</a>.</p>\n  </section>\n</sc-if>\n\n<!-- BLOG LIST -->",
+  "page": "ministries",
+  "why": "Main area had no links; adds the warm line from the old H1 and links to Plan Your Visit, Resources and Contact (pages.md changes 1 and 3) [voice check: lowercase after comma]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Hope for hard days, Bible answers, and help for your family from the Shekinah family, twice a month.</p>",
+  "new": ">Bible answers, hope for hard days, healthy Haitian recipes and help for your family, twice a month.</p>",
+  "page": "blog",
+  "why": "Lead line opens with \"Bible answers\" (pages.md change 2)"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Choose the way that works best for you</h2>",
+  "new": ">Ways to give your tithe and offerings</h2>",
+  "page": "give",
+  "why": "Visible H2 with \"tithe and offerings\""
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">When life gets heavy, talk to someone who will listen. Our pastor offers free, confidential spiritual care to members of Shekinah and to anyone in our community.</p>",
+  "new": ">When life gets heavy, talk to someone who will listen. Our pastor offers free, confidential prayer, visits and pastoral support in Alvarado, Texas, to members of Shekinah and to anyone in our community. This is spiritual care, not licensed counseling.</p>",
+  "page": "pastoral",
+  "why": "Short answer carries \"pastoral counseling\" and the place [fixer: warm opening kept; prayer, visits and support first; not licensed counseling, matching Good to know]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Membership Transfers</h1>",
+  "new": ">Transfer Your Seventh-day Adventist Church Membership</h1>",
+  "page": "membership",
+  "why": "H1 matches the search (pages.md change 1) [headline check: H1 matches the primary]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Questions? Email <a href=\"mailto:info@shekinahsda.org\" style=\"color:#0E4A36;font-weight:700;text-decoration:underline\">info@shekinahsda.org</a>.</p>",
+  "new": ">Questions? Email <a href=\"mailto:info@shekinahsda.org\" style=\"color:#0E4A36;font-weight:700;text-decoration:underline\">info@shekinahsda.org</a> or <a href=\"/contact/\" onClick=\"{{ goContactPage }}\" style=\"color:#0E4A36;font-weight:700;text-decoration:underline\">contact us</a>. New to Shekinah? <a href=\"/plan-your-visit/\" onClick=\"{{ goVisit }}\" style=\"color:#0E4A36;font-weight:700;text-decoration:underline\">Plan your visit</a>.</p>",
+  "page": "membership",
+  "why": "Links to Contact and Plan Your Visit (pages.md change 3)"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Study the Bible With Us</h1>",
+  "new": ">Free Bible Study in Kreyòl, French or English</h1>",
+  "page": "bible",
+  "why": "H1 carries \"free bible study\" and the three language angle (pages.md change 1)"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Have questions about God, the Bible, or life? Shekinah Haitian Seventh-day Adventist Church offers free, friendly Bible studies in Kreyòl, French, or English. Meet with us at church in Alvarado, by phone, or online.</p>",
+  "new": ">Bring any question you have about God or the Bible. Study with us at your own pace in Kreyòl, French or English. Meet someone from our church in Alvarado, talk by phone or join an online video call. It is free, with no pressure.</p>",
+  "page": "bible",
+  "why": "Short answer: cost, languages, how you meet, all as the form and How it works list already state"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": "        <li>Study together at your own pace. No pressure and no cost.</li>\n      </ol>",
+  "new": "        <li>Study together at your own pace.</li>\n      </ol>\n      <h2 style=\"margin:18px 0 0;font-family:'Libre Baskerville',serif;font-size:24px;color:#13294B\">Questions about free Bible study</h2>\n      <div style=\"display:flex;flex-direction:column;gap:14px\"><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:18px;color:#13294B\">Is the Bible study really free?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Yes. There is never a cost, and no one will pressure you.</p><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:18px;color:#13294B\">Can I study by phone or online?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Yes. On the form, choose to meet at church in Alvarado, talk by phone or join an online video call.</p><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:18px;color:#13294B\">Can I study in Kreyòl or French?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Yes. Pick Kreyòl, French or English on the form. You can also read our <a href=\"/kreyol/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">Kreyòl Bible studies</a> any time.</p><h3 style=\"margin:0 0 6px;font-family:'Libre Baskerville',serif;font-size:18px;color:#13294B\">How soon will someone reach out?</h3><p style=\"margin:0;font-size:16px;line-height:1.7;color:#3D4554\">Someone from our church family will reach out within a few days to set a time that works for you. Prefer to study alone first? Try our <a href=\"/guides/\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">printable Bible guides</a>.</p></div>",
+  "page": "bible",
+  "why": "Four FAQ lines answered only from facts on the page; links to /kreyol/ and the guides store (pages.md change 3). \"Do I have to join the church?\" left out: no stated answer on the site [checker: site says reach out soon, not within a few days] [fixer: \"within a few days\" is already stated in the How it works list on the same page]"
+ },
+ {
+  "file": "_build/index.src.html",
+  "old": ">Tap any photo to see it full size.</p>",
+  "new": ">Worship, youth, outreach and fellowship at our church in Alvarado, Texas. Tap any photo to see it full size, then <a href=\"/plan-your-visit/\" onClick=\"{{ goVisit }}\" style=\"color:#0E4A36;text-decoration:underline;font-weight:700\">plan your visit</a> to meet us in person.</p>",
+  "page": "gallery",
+  "why": "Gives the page a line of text and a link to Plan Your Visit (pages.md change 2); wording matches the existing description"
+ },
+ {
+  "file": "guides/index.html",
+  "old": "<title>Printable Bible Guides for Adults | Shekinah SDA Church</title>",
+  "new": "<title>Printable Bible Devotionals and Journals for Adults</title>",
+  "page": "guides",
+  "why": "Title owns \"printable bible devotionals\"; Jimmy's H1 \"Bible guides ready to print\" untouched"
+ },
+ {
+  "file": "guides/guides.json",
+  "old": "\"summary\": \"A devotional and guided journal for the hours when worry keeps you awake. Seven short readings, each with a journal page.\"",
+  "new": "\"summary\": \"A Bible devotional and guided journal for anxiety at night, when worry keeps you awake. Seven short readings, each with a journal page.\"",
+  "page": "daily-peace",
+  "why": "Summary shown under the guide H1 now carries \"bible devotional for anxiety at night\""
+ },
+ {
+  "file": "guides/daily-peace/index.html",
+  "old": "<title>Daily Peace: 7 Nights | Guides | Shekinah SDA Church</title>",
+  "new": "<title>Bible Devotional for Anxiety at Night: 7 Nights (PDF)</title>",
+  "page": "daily-peace",
+  "why": "Old title had no search words (pages.md change 1)"
+ },
+ {
+  "file": "guides/daily-peace/index.html",
+  "old": "<div data-slot=\"detail\"></div>",
+  "new": "<div data-slot=\"detail\"><h1>Daily Peace: 7 Nights</h1><p class=\"sub\">7 nights with God&#39;s &quot;fear not&quot; promises</p><p class=\"sum\">A Bible devotional and guided journal for anxiety at night, when worry keeps you awake. Seven short readings, each with a journal page.</p></div>",
+  "page": "daily-peace",
+  "why": "Static H1 and summary in the HTML (pages.md finding 3). guides.js replaces this slot with the same title, subtitle and summary, so nothing changes for visitors"
+ },
+ {
+  "file": "guides/he-sees-your-tears/index.html",
+  "old": "<div data-slot=\"detail\"></div>",
+  "new": "<div data-slot=\"detail\"><h1>He Sees Your Tears</h1><p class=\"sub\">7 Days With God&#39;s Word When You Miss Them Most</p><p class=\"sum\">A printable 7 day guide for adults who are grieving. Each day has a Bible passage, a small step, a prayer and room to write. Go at your own pace.</p></div>",
+  "page": "he-sees-your-tears",
+  "why": "Static H1 and summary in the HTML (pages.md finding 3). guides.js replaces this slot with the same title, subtitle and summary, so nothing changes for visitors"
+ },
+ {
+  "file": "guides/learn-to-pray-again/index.html",
+  "old": "<div data-slot=\"detail\"></div>",
+  "new": "<div data-slot=\"detail\"><h1>Learn to Pray Again</h1><p class=\"sub\">7 Days, 7 Simple Ways to Pray From God&#39;s Word</p><p class=\"sum\">A printable 7 day guided prayer journal for adults who want to pray and keep getting stuck. Each day teaches one simple way to pray from the Bible.</p></div>",
+  "page": "learn-to-pray-again",
+  "why": "Static H1 and summary in the HTML (pages.md finding 3). guides.js replaces this slot with the same title, subtitle and summary, so nothing changes for visitors"
+ },
+ {
+  "file": "_build/events_page.py",
+  "old": "TITLE = 'Church Events | Shekinah Haitian SDA Church, Alvarado TX'",
+  "new": "TITLE = 'Church Events in Alvarado, TX | Worship, Youth and Outreach'",
+  "page": "events",
+  "why": "Keyword first, \"church events alvarado tx\" (pages.md change 2); brand phrase left to home"
+ },
+ {
+  "file": "_build/events_page.py",
+  "old": "DESC = ('Upcoming worship services, youth programs, outreach and fellowship events at Shekinah Haitian '\n        'Seventh-day Adventist Church in Alvarado, Texas. Everyone is welcome.')",
+  "new": "DESC = ('Church events in Alvarado, TX: Saturday worship, youth programs, outreach and fellowship at our Haitian '\n        'Seventh-day Adventist church. Everyone is welcome.')",
+  "page": "events",
+  "why": "Description opens with the keyword and the place; was 158 characters"
+ },
+ {
+  "file": "_build/events_page.py",
+  "old": "<h1>What is happening at Shekinah</h1>",
+  "new": "<h1>Church events in Alvarado, Texas</h1>",
+  "page": "events",
+  "why": "H1 carries the keyword; the kicker above still says Church Events and the next line keeps the welcome"
+ },
+ {
+  "file": "_build/events_page.py",
+  "old": "<p>Worship, youth programs, outreach and fellowship in Alvarado, Texas. Everyone is welcome, and you never need to sign up to worship with us.</p>",
+  "new": "<p>Here is what is happening at Shekinah: worship, youth programs, outreach and fellowship. Everyone is welcome, and you never need to sign up to worship with us.</p>",
+  "page": "events",
+  "why": "Keeps the old warm H1 line as the lead and avoids repeating Alvarado twice in a row"
+ },
+ {
+  "file": "_build/hope_page.py",
+  "old": "TITLE = '7 Days of Hope: A Free Devotional | Shekinah SDA Church'",
+  "new": "TITLE = '7 Day Devotional for Hard Times: 7 Days of Hope (Free)'",
+  "page": "7-days-of-hope",
+  "why": "Title opens with \"devotional for hard times\" (pages.md change 1); brand dropped"
+ },
+ {
+  "file": "_build/hope_page.py",
+  "old": "DESC = 'Seven short devotionals for hard days: a Bible promise, a few honest words and one small step for each day of the week. Free from Shekinah Church.'",
+  "new": "DESC = 'A free 7 day devotional for hard times: a Bible promise, a few honest words and one small step for each day of the week, with KJV verses.'",
+  "page": "7-days-of-hope",
+  "why": "Description carries the keyword; DESC also feeds the Article schema, so they stay matched"
+ },
+ {
+  "file": "_build/hope_page.py",
+  "old": "'<h1>7 Days of Hope</h1><p>One Bible promise,",
+  "new": "'<h1>7 Days of Hope</h1><p>A free devotional for hard times. One Bible promise,",
+  "page": "7-days-of-hope",
+  "why": "One line answer under the H1 with \"devotional for hard times\" (pages.md change 2)"
+ }
+]
