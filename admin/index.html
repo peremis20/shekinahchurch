@@ -1826,8 +1826,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     for(var i=0;i<42;i++){var d=new Date(start);d.setDate(start.getDate()+i);var k=ymd(d);
       if(i===35&&d.getMonth()!==calM.getMonth())break;
       var evs=dayEvs(k);
-      // Multi day events (Jimmy, Dec 5): full chip only on the first day and at the start of each week; other days get a thin bar.
-      var max=3, chips=evs.slice(0,max).map(function(e){var r=evDays(e), full=r[0]===r[1]||k===r[0]||d.getDay()===0||i===0, tip=esc(e.title+(e.is_program?' ('+pgLbl(e)+')':'')+(r[0]!==r[1]?', '+pday(r[0]).toLocaleDateString([], {month:'short',day:'numeric'})+' to '+pday(r[1]).toLocaleDateString([], {month:'short',day:'numeric'}):''));
+      // Multi day events show the full name on every day (Jimmy, Dec 5: no thin bars). Projects show on their start date only (evDays).
+      var max=3, chips=evs.slice(0,max).map(function(e){var r=evDays(e), full=true, tip=esc(e.title+(e.is_program?' ('+pgLbl(e)+')':'')+(r[0]!==r[1]?', '+pday(r[0]).toLocaleDateString([], {month:'short',day:'numeric'})+' to '+pday(r[1]).toLocaleDateString([], {month:'short',day:'numeric'}):''));
         if(!full)return '<span class="chip cspan '+kc(e)+pgc(e)+'" data-ev="'+esc(e.id)+'" title="'+tip+'"></span>';
         return '<span class="chip '+kc(e)+pgc(e)+'" data-ev="'+esc(e.id)+'" title="'+tip+'">'+(e.start_time&&k===e.starts_on?esc(t12(e.start_time).replace(':00','').replace(' ','').toLowerCase())+' ':'')+esc(e.title)+'</span>';}).join('');
       if(evs.length>max)chips+='<button class="more" data-day="'+k+'">+'+(evs.length-max)+' more</button>';
