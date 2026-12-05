@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Apply the checked SEO and AI search upgrades (prepared Dec 4, 2026; go live Dec 16, 2026).
-Usage: python3 _drafts/seo-upgrades/apply.py [--dry-run]
+Usage: python3 _drafts/seo-upgrades/apply.py --next [--dry-run]   (Jimmy, Dec 4: one article a week, in order.json order)
+       python3 _drafts/seo-upgrades/apply.py [--dry-run]          (all at once; not used)
 For each post in after.json: if the live post in content-defaults.json still equals before.json
 (nobody changed it since Dec 4), replace the allowed fields (excerpt, metaDesc, seoTitle, title, body, keywords, read).
 If a post changed since Dec 4, it is SKIPPED and listed, never overwritten.
@@ -11,6 +12,25 @@ os.chdir(ROOT)
 H = os.path.join('_drafts', 'seo-upgrades')
 before = {p['slug']: p for p in json.load(open(os.path.join(H, 'before.json'), encoding='utf-8'))}
 after = json.load(open(os.path.join(H, 'after.json'), encoding='utf-8'))
+FIELDS0 = ['excerpt', 'metaDesc', 'seoTitle', 'title', 'body', 'keywords', 'read']
+if '--next' in sys.argv:
+    order = json.load(open(os.path.join(H, 'order.json'), encoding='utf-8'))['order']
+    byslug = {a['slug']: a for a in after}
+    cur_posts = {p['slug']: p for p in json.load(open('content-defaults.json', encoding='utf-8'))['posts']}
+    def is_applied(s):
+        c = cur_posts.get(s, {}); a = byslug[s]
+        return all(c.get(f) == a.get(f) for f in FIELDS0 if f in a)
+    pending = [s for s in order if not is_applied(s)]
+    if not pending:
+        print('NOTHING LEFT: all', len(order), 'articles are live'); sys.exit(0)
+    before0 = {p['slug']: p for p in json.load(open(os.path.join(H, 'before.json'), encoding='utf-8'))}
+    changed = [s for s in pending if cur_posts.get(s) != before0[s]]
+    ready = [s for s in pending if s not in changed]
+    if changed: print('CHANGED BY A TEAM SINCE DEC 4, never applied (needs a fresh check):', changed)
+    if not ready:
+        print('NOTHING LEFT that can be applied'); sys.exit(0)
+    after = [byslug[ready[0]]]
+    print('next article:', ready[0], '| left after this one:', len(ready) - 1)
 FIELDS = ['excerpt', 'metaDesc', 'seoTitle', 'title', 'body', 'keywords', 'read']
 d = json.load(open('content-defaults.json', encoding='utf-8'))
 live = {p['slug']: p for p in d['posts']}
