@@ -348,7 +348,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .ef label{min-width:0}.ef label{white-space:nowrap}.ef label.wide{white-space:normal}.ef input:not([type=checkbox]),.ef select{height:44px}.ef input,.ef select,.ef textarea{width:100%;min-width:0;max-width:100%}
 .evbox .tkef{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .evbox .evef{grid-template-columns:repeat(4,minmax(0,1fr))}.evbox .evef .loc{grid-column:span 3}
-@media (max-width:760px){.evbox .evef{grid-template-columns:repeat(2,minmax(0,1fr))}.evbox .evef .loc{grid-column:span 1}}
+@media (max-width:760px){.evbox .evef{grid-template-columns:repeat(2,minmax(0,1fr))}.evbox .evef .evtype{grid-column:1/-1}.evbox .evef .loc{grid-column:span 1}}
 .evbox .ef:not(.tkef):not(.evef){grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 .ef .chk{flex-direction:row;align-items:center;gap:8px}
 .pbtn{background:linear-gradient(180deg,#22813F,#145F2B);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:800}
@@ -1893,15 +1893,16 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       (e.ends_on?'<p>Until '+esc(dayLong(e.ends_on))+'</p>':'')+(e.location?'<p><b>Where:</b> '+esc(e.location)+'</p>':'')+(e.details?'<p style="white-space:pre-wrap">'+esc(e.details)+'</p>':'')+
       ((e.invitees||[]).length?'<p><b>Invited:</b> '+esc((e.invitees||[]).map(nameOf).join(', '))+'</p>':'')+'</div>'+
       '<div class="evft"><button class="pbtn" data-c="close">Close</button></div></div>';return;}
-    var opt=function(v){return '<option'+(v===e.category?' selected':'')+'>'+esc(v)+'</option>';}, more=!!(e.details||e.ends_on);
+    var opt=function(v){return '<option'+(v===e.category?' selected':'')+'>'+esc(v)+'</option>';}, more=!!e.details;
     $('calform').innerHTML='<div class="evbox" data-id="'+esc(e.id||'')+'">'+mHead(e.id?'Edit event':'New event',e.id?esc(dayLong(e.starts_on)):'')+'<div class="evbd"><div class="ef evef">'+
       fld('Event name','pen','<input name="title" maxlength="200" value="'+esc(e.title||'')+'" placeholder="Youth Sabbath">','s3')+
-      fld('Type','tag','<select name="category">'+CAL.kinds.map(opt).join('')+'</select>')+
-      fld('Date','cal','<input type="date" name="starts_on" value="'+esc(e.starts_on||'')+'">')+
-      fld('Starts','clock','<select name="start_time">'+timeOpts(e.start_time,'All day')+'</select>')+
-      fld('Ends','end','<select name="end_time">'+timeOpts(e.end_time,'No end')+'</select>')+
+      fld('Type','tag','<select name="category">'+CAL.kinds.map(opt).join('')+'</select>','evtype')+
+      fld('Start date','cal','<input type="date" name="starts_on" value="'+esc(e.starts_on||'')+'">')+
+      fld('End date','cal','<input type="date" name="ends_on" value="'+esc(e.ends_on||'')+'" title="Leave empty for a one day event">')+
+      fld('Start time','clock','<select name="start_time">'+timeOpts(e.start_time,'All day')+'</select>')+
+      fld('End time','end','<select name="end_time">'+timeOpts(e.end_time,'No end')+'</select>')+
       fld('Repeats','rep','<select name="repeat">'+Object.keys(REP).map(function(k){return '<option value="'+k+'"'+((e.repeat||'none')===k?' selected':'')+'>'+({none:'Never',weekly:'Weekly',monthly:'Monthly',yearly:'Yearly'})[k]+'</option>';}).join('')+'</select>')+
-      fld('Location','pin','<input name="location" maxlength="300" value="'+esc(e.location||'')+'" placeholder="Fellowship hall">','s3 evloc')+
+      fld('Location','pin','<input name="location" maxlength="300" value="'+esc(e.location||'')+'" placeholder="Fellowship hall">','s3')+
       fld('Repeat until','cal','<input type="date" name="repeat_until" value="'+esc(e.repeat_until||'')+'">','evrep'+(isRep(e)?'':' hide'))+'</div>'+
       '<div class="evcard"><div class="evch"><span class="evl">Invite people</span><small>They get an email invitation</small></div><div class="evppl">'+CAL.team.map(function(m){var on=(e.invitees||[]).indexOf(m)>=0, nm=nameOf(m);
           return '<label class="evp"><input type="checkbox" data-inv="'+esc(m)+'"'+(on?' checked':'')+'><span><i>'+esc((nm==='You'?(firstName(me)||'Y'):nm).charAt(0).toUpperCase())+'</i>'+esc(nm)+'</span></label>';}).join('')+'</div>'+
@@ -1914,8 +1915,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
           (e.id&&e.is_program?'<div class="pgst"><span class="evtag '+(e.approval==='Approved'?'green':e.approval==='Not approved'?'red':'gold')+'">'+esc(pgLbl(e))+'</span>'+(e.approval_by?'<small>by '+esc(nameOf(e.approval_by))+'</small>':'')+
             (CAL.approver?'<span style="flex:1"></span>'+(e.approval!=='Approved'?'<button type="button" class="pbtn" data-pg="Approved">Approve</button>':'')+(e.approval!=='Not approved'?'<button type="button" class="lbtn" data-pg="Not approved">Not approved</button>':''):'')+'</div>':'')+
           '<div id="evpgw"></div></div>';})()+
-      '<details class="evmore"'+(more?' open':'')+'><summary>Add details or an end date</summary><div class="ef evef2">'+
-        fld('Details','note','<textarea name="details" rows="2" maxlength="4000" placeholder="Anything people should know">'+esc(e.details||'')+'</textarea>')+fld('Ends on another day','cal','<input type="date" name="ends_on" value="'+esc(e.ends_on||'')+'">')+'</div></details>'+
+      '<details class="evmore"'+(more?' open':'')+'><summary>Add details</summary><div class="ef evef2">'+
+        fld('Details','note','<textarea name="details" rows="2" maxlength="4000" placeholder="Anything people should know">'+esc(e.details||'')+'</textarea>')+'</div></details>'+
       (e.id&&!isRep(e)?'<div class="mvrow"><b>Move</b><button class="lbtn" data-mv="-1">&minus;1 day</button><button class="lbtn" data-mv="1">+1 day</button><button class="lbtn" data-mv="-7">&minus;1 week</button><button class="lbtn" data-mv="7">+1 week</button><button class="lbtn" data-mv="sat">Next Saturday</button></div>':'')+
       '</div><div class="evft">'+(e.id?'<button class="dbtn" data-c="delev">Delete</button>':'')+(e.id&&(e.invitees||[]).filter(function(m){return m!==me;}).length?'<button class="lbtn" data-c="resendev" title="Email the invitation again to everyone invited">Resend invite</button>':'')+'<span class="saved" id="evmsg"></span><span style="flex:1"></span><button class="lbtn" data-c="close">Cancel</button><button class="pbtn" data-c="saveev">'+(e.id?'Save':'Add event')+'</button></div></div>';
     var f=$('calform').querySelector('[name=title]');if(f&&!e.id)f.focus();pgCheck();}
@@ -1924,6 +1925,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var inv=[];box.querySelectorAll('[data-inv]').forEach(function(c){if(c.checked)inv.push(c.getAttribute('data-inv'));});
     String(ev.inv_other||'').split(/[\s,;]+/).forEach(function(m){m=m.trim().toLowerCase();if(m&&inv.indexOf(m)<0)inv.push(m);});delete ev.inv_other;ev.invitees=inv;
     var badm=inv.filter(function(m){return !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m);})[0];if(badm){$('evmsg').textContent='"'+badm+'" is not a valid email address.';return;}
+    if(ev.ends_on&&ev.starts_on&&ev.ends_on<ev.starts_on){$('evmsg').textContent='The end date is before the start date.';return;}
+    if(ev.ends_on&&ev.ends_on===ev.starts_on)ev.ends_on='';
     if(ev.remind&&!ev.start_time&&inv.length){$('evmsg').textContent='Pick a start time so the reminders know when to go out, or untick reminders.';return;}
     var dupe=CAL.events.filter(function(x){return String(x.id)!==String(ev.id||'')&&x.starts_on===ev.starts_on&&nkey(x.title)===nkey(ev.title);})[0];
     if(dupe){$('evmsg').textContent='"'+dupe.title+'" is already on the calendar that day. Open that event to change it instead.';return;}
