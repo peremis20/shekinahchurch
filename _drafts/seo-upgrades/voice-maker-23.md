@@ -1,0 +1,127 @@
+# Voice maker 23: batch 2 and batch 3 (Dec 4, 2026)
+
+Backups: packages/batch-2.pre-voice.json, packages/batch-3.pre-voice.json. Edited in place: packages/batch-2.json, packages/batch-3.json. Nothing published.
+
+Scope: new and changed text versus content-defaults.json (answer first openings, FAQ answers, new sections, CTAs). Targets: stock phrases (take heart, deserves, plenty of company, gentle correction, worth naming, warmly), not X but Y pairs, tidy summary lines, stacked fragments, repeated openings. Answer first openings varied in 5 posts (p4 no longer matches p18 "Most adults need"; p12 no longer matches p8 "To ..."; p19, p1, p9 rephrased). Left alone: quotes, references, sources, SEO key phrases, FAQ questions, headings, [[ lines, image lines, block quotes, all non body fields.
+
+## Edits (37: 21 in batch 2, 16 in batch 3)
+
+- batch 2 p41 body[78] (54 to 53 words): tidy summary line made plainer
+  - OLD: All of those local purposes serve the larger one: to show us God and lead us to His Son.
+  - NEW: Underneath them all runs the purpose John named, to show us God and bring us to His Son.
+- batch 2 p37 body[6] (99 to 93 words): not X but Y pair
+  - OLD: The question is not a sign of weak faith. It is the kind of question careful readers have asked for centuries, and the early church asked it too.
+  - NEW: Asking it does not mean your faith is weak. Careful readers have asked it for centuries, and so did the early church.
+- batch 2 p37 body[46] (91 to 84 words): balanced not X / Y pair
+  - OLD: The councils did not hand down a new list from above. They wrote down a settled agreement so that local churches would stop reading doubtful books in worship.
+  - NEW: So the councils were writing down an agreement already settled, so that local churches would stop reading doubtful books in worship.
+- batch 2 p37 body[94] (48 to 52 words): stock phrase take heart
+  - OLD: If questions about the Bible have unsettled you, take heart. Honest questions often lead to deeper faith, because they push us back to the source.
+  - NEW: If questions about the Bible have shaken you a little, that is all right. Honest questions often lead to deeper faith, because they send us back to the source.
+- batch 2 p29 body[84] (89 to 88 words): over polish
+  - OLD: You are warmly invited to Shekinah
+  - NEW: You are invited to Shekinah
+- batch 2 p26 body[34] (97 to 99 words): tidy not X summary
+  - OLD: So the church accepted Jude in spite of the citation, not as a way of accepting Enoch.
+  - NEW: The church kept Jude in spite of the citation, and it did not take Enoch in along with him.
+- batch 2 p26 body[75] (62 to 61 words): stacked dramatic lines
+  - OLD: No hidden group erased it. If anything, its survival shows how hard it would have been to hide.
+  - NEW: Nobody hid it away, and the fact that it survived at all argues against a cover up.
+- batch 2 p26 body[63] (131 to 128 words): filler
+  - OLD: Christians have read Genesis 6 in different ways, and you should know that.
+  - NEW: Christians have read Genesis 6 in more than one way.
+- batch 2 p18 body[52] (51 to 45 words): tidy summary line
+  - OLD: Put them together and you get the lesson of sun and skin: even good gifts are best used with balance.
+  - NEW: That matters for sun and skin, because even a good gift can be overdone.
+- batch 2 p18 body[73] (76 to 75 words): over polish
+  - OLD: You are also warmly invited to join us
+  - NEW: You are also welcome to join us
+- batch 2 p14 body[10] (84 to 83 words): stock deserves phrasing
+  - OLD: Whatever brought you here, it deserves more than a one line answer.
+  - NEW: Whatever brought you here, a one line answer will not do.
+- batch 2 p14 body[50] (61 to 54 words): not X but Y pair
+  - OLD: The question Adventists raise is not about anyone's sincerity. It is simply this: what does Scripture itself say, and will we follow it wherever it leads?
+  - NEW: Adventists are asking a different question: what does Scripture itself say, and will we follow it wherever it leads?
+- batch 2 p14 body[98] (91 to 90 words): over polish
+  - OLD: and you are warmly invited to stay for the meal
+  - NEW: and you are welcome to stay for the meal
+- batch 2 p4 body[1] (58 to 59 words): opening matched p18 (Most adults need)
+  - OLD: Most adults need at least 7 hours of sleep a night. The CDC
+  - NEW: Adults should aim for at least 7 hours of sleep a night. The CDC
+- batch 2 p4 body[5] (66 to 68 words): stock phrase
+  - OLD: If that sounds like your night, you have plenty of company.
+  - NEW: If that sounds like your night, you are far from the only one.
+- batch 2 p4 body[19] (76 to 75 words): stock gentle phrasing
+  - OLD: It also offers a gentle correction for the anxious striving that keeps so many of us awake.
+  - NEW: It also pushes back, kindly, on the anxious striving that keeps so many of us awake.
+- batch 2 p8 body[12] (71 to 70 words): stock phrase
+  - OLD: which says a lot about how useful they are
+  - NEW: a fair sign of how useful they are
+- batch 2 p8 body[69] (72 to 72 words): over polish
+  - OLD: cooked beans freeze beautifully for later meals
+  - NEW: cooked beans freeze well for later meals
+- batch 2 p12 body[1] (55 to 55 words): opening matched p8 (To make...)
+  - OLD: To manage stress, start with the basics the Mayo Clinic and the National Institute of Mental Health recommend:
+  - NEW: The Mayo Clinic and the National Institute of Mental Health point to the same basics to manage stress:
+- batch 2 p12 body[6] (84 to 80 words): balanced pair
+  - OLD: Both matter here: what health experts say about stress and the habits that help, and what God says about worry.
+  - NEW: So this article covers both, the habits health experts recommend and what God says about worry.
+- batch 2 p12 body[63] (68 to 67 words): repeated not X but Y
+  - OLD: If worry has become constant and overwhelming, that is a reason to seek support, not a reason for shame.
+  - NEW: If worry has become constant and overwhelming, please reach out for support. There is no shame in that.
+- batch 3 p33 body[43] (105 to 100 words): stock phrase
+  - OLD: Here is where interpretation comes in, and it is worth naming.
+  - NEW: This is where interpretation comes in.
+- batch 3 p33 body[53] (133 to 131 words): stock honest phrasing
+  - OLD: It also helps to be honest about modern food safety.
+  - NEW: Modern food safety belongs in this conversation too.
+- batch 3 p33 body[108] (104 to 103 words): over polish
+  - OLD: You are also warmly welcome to join us on Saturday
+  - NEW: You are also welcome to join us on Saturday
+- batch 3 p30 body[64] (59 to 59 words): repeated Whatever openings
+  - OLD: Whatever the name, it is the fresh paste
+  - NEW: Under any name, it is the fresh paste
+- batch 3 p30 body[68] (60 to 59 words): repeated Whatever openings
+  - OLD: Whatever you choose, the storage rules stay the same
+  - NEW: Either way, the storage rules stay the same
+- batch 3 p22 body[7] (70 to 67 words): stock deserves phrasing
+  - OLD: It is a fair question, and it deserves a careful answer. We also do not have to guess.
+  - NEW: It is a fair question, and we do not have to guess at the answer.
+- batch 3 p22 body[55] (97 to 90 words): not X but Y pair
+  - OLD: The real question is not whether someone edited the Bible. It is whether we follow the Bible or the customs that grew up beside it.
+  - NEW: The more useful question is whether we follow the Bible or the customs that grew up beside it.
+- batch 3 p22 body[85] (97 to 96 words): over polish
+  - OLD: You are also warmly welcome to join us any Saturday
+  - NEW: You are also welcome to join us any Saturday
+- batch 3 p19 body[7] (70 to 71 words): tidy closing fragment
+  - OLD: We hope you finish with more hope than fear. The coming of Jesus is good news.
+  - NEW: The coming of Jesus is good news, and we hope you finish with more hope than fear.
+- batch 3 p19 body[34] (61 to 57 words): not X but Y pair
+  - OLD: The coming of Jesus does not end the story. It opens the way for everything after it.
+  - NEW: So the coming of Jesus opens the way for everything that follows it.
+- batch 3 p19 body[1] (60 to 58 words): vary answer first opening
+  - OLD: The Bible says the second coming of Jesus will be personal, visible, and seen by the whole world.
+  - NEW: Jesus' second coming, the Bible says, will be personal and visible, seen by the whole world.
+- batch 3 p1 body[1] (60 to 56 words): vary answer first opening
+  - OLD: The meaning of Sabbath rest is trust in God.
+  - NEW: Sabbath rest means trusting God.
+- batch 3 p1 body[69] (66 to 65 words): over polish
+  - OLD: you are warmly welcome at 205 E Carver St
+  - NEW: you are welcome at 205 E Carver St
+- batch 3 p5 body[23] (55 to 62 words): stacked dramatic fragments
+  - OLD: Slaves never rest. Free people do.
+  - NEW: A slave never gets a day of rest, and a free person does.
+- batch 3 p9 body[1] (51 to 47 words): vary answer first opening, cut that repeats
+  - OLD: The main lessons from Abraham's faith are that faith obeys before it sees the whole map, that God's promises take time, that God stays faithful even when we stumble, and that our true home is the city God is building.
+  - NEW: Four lessons from Abraham's faith stand out: faith obeys before it sees the whole map, God's promises take time, God stays faithful even when we stumble, and our true home is the city God is building.
+- batch 3 p9 body[36] (69 to 68 words): stacked fragments
+  - OLD: Faith grows. It is a relationship, and it deepens as God proves Himself faithful.
+  - NEW: Faith grows the way a relationship does, deepening as God proves Himself faithful.
+
+## Validation (python)
+- Both files load as JSON; key order, body length and every field except body identical to the pre-voice backups.
+- Every OLD occurred exactly once in its post; every [[, #, !, > line unchanged.
+- Quoted strings and Bible references in each edited paragraph identical before and after.
+- Paragraph word change at most 10 in every edit; no em or en dashes or hyphens added.
+- Answer first paragraphs still 40 to 60 words (p4 59, p12 55, p19 58, p1 56, p9 47); keyword words in the first 100 words unchanged versus backup.
+- Note for headline/fact pairs: CTA paragraphs still name the church in page copy, as before; not changed here (facts).

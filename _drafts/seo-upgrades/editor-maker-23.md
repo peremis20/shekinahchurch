@@ -1,0 +1,867 @@
+# Editor maker pass 23: batch 2 and batch 3 (Dec 4, 2026)
+
+Files edited in place: /home/claude/seo/packages/batch-2.json and batch-3.json. Backups made first: batch-2.pre-editor.json and batch-3.pre-editor.json. Nothing published.
+
+Scope: body prose and headings only. No change to facts, KJV quotes, Bible references, sources, [[ lines, image lines, block quotes, or the protected fields (id, slug, cat, title, date, author, read, seoTitle, metaDesc, excerpt, verse, keywords). The short answer paragraphs were not touched. No new dashes or hyphens in prose.
+
+Line numbers refer to the body index in the pre-editor file.
+
+Decisions applied across posts:
+- AP numbers: figures for 10 and up, words for one through nine outside recipe amounts; KJV quotes and quoted phrases left as they are (for example "forty days and forty nights", "ten horns", "a thousand years" in Revelation passages).
+- AP times: "10:00 AM" became "10 a.m.", "11:30 AM" became "11:30 a.m.", "7:30 PM" became "7:30 p.m." in prose. [[ lines were not changed.
+- "BC" and "AD" left in house form (no periods) because the protected [[time]] and [[table]] lines use that form; changing prose only would make pages inconsistent.
+- Statement headings were turned into question headings only where the text below can answer in its first sentence, and only where the question does not duplicate an FAQ question on the same page. Scene headings (the relatable opening), recipe steps, numbered points, and standard closing sections were left as they are.
+- Where an FAQ answer copied a body sentence word for word, the FAQ answer was trimmed or reworded so it still stands alone.
+
+## Left for the headline pair or a later pass (not changed)
+- p26: a protected [[time]] line still says "twenty two sacred books" while the prose now says 22.
+- p22: the protected [[callout]] still says "about twenty canons" while the prose now says 20.
+- p9 line 3 writes "Genesis 12 through 25"; house range style is "to", but references were out of scope.
+
+## Validation (python, after edits)
+- Both files load as JSON; keys and order unchanged; every field except body identical to the pre-editor backup.
+- Every [[ line, image line and > block quote identical and in the same order.
+- Every quoted string from the pre-editor body still present (one exception by design: the p19 reader worry heading changed "two thousand" to "2,000"; it is not a Bible quote).
+- Every Bible reference from the pre-editor body still present.
+- No em or en dashes and no hyphens in any changed prose line except "Seventh-day".
+- No changed prose paragraph is a single sentence.
+- Every FAQ answer in both batches is now 40 to 70 words.
+- No denomination name added to the neutral posts (p22, p23, p33, p37, p41, p26).
+
+## Changes
+
+
+### p41: Who Wrote the Bible? The Writers, the Books, and the God Who Inspired Them
+
+- Line 5 (section: A fair question to ask)
+  - Before: If Constantine did not invent the Bible, then who wrote the Bible in the first place? Were the books written by shepherds and kings, by fishermen and scholars, or did they somehow come straight from heaven?
+  - After: If Constantine did not invent the Bible, then who did write it, and did those writers work alone, or did the words come from heaven?
+  - Why: Cut a stack of three rhetorical questions to one; the heading already frames the question.
+- Line 6 (section: A fair question to ask)
+  - Before: It is a good question to ask. The Bible
+  - After: The Bible
+  - Why: Filler; repeats the heading "A fair question to ask."
+- Line 9 (section: How many authors wrote the Bible?)
+  - Before: forty years
+  - After: 40 years
+  - Why: AP numerals for 10 and up.
+- Line 25 (section: Who wrote the Old Testament?)
+  - Before: over roughly a thousand years, according to the traditional view. Some books name their writer in the opening line, such as "The vision of Isaiah the son of Amoz" in Isaiah 1:1. Jewish readers call this collection the Tanakh, a name formed from its three parts: the Torah, the Prophets, and the Writings. Others,
+  - After: over roughly 1,000 years, according to the traditional view. Jewish readers call this collection the Tanakh, a name formed from its three parts: the Torah, the Prophets, and the Writings. Some books name their writer in the opening line, such as "The vision of Isaiah the son of Amoz" in Isaiah 1:1. Others,
+  - Why: Flow: the inserted Tanakh sentence split "Some books..." from "Others..."; moved it up. AP numerals.
+- Line 46 (section: Who wrote the New Testament?)
+  - Before: twelve disciples
+  - After: 12 disciples
+  - Why: AP numerals for 10 and up.
+- Line 55 (section: When were the books of the Bible written?)
+  - Before: roughly the fifteenth century BC
+  - After: roughly the 15th century BC
+  - Why: AP: figures for centuries 10th and up.
+- Line 62 (section: When were the books of the Bible written?)
+  - Before: Think about that span. Most of these writers
+  - After: Most of these writers
+  - Why: Trim filler opener.
+- Line 108 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 108 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+
+### p37: Who Decided Which Books Are in the Bible? How the Canon Was Formed
+
+- Line 3 (section: The short answer)
+  - Before: That is the heart of it, but the details matter, because the details are exactly where the myths grow.
+  - After: The details matter, because that is where the myths grow.
+  - Why: Trim filler and repeated "details".
+- Line 6 (section: A fair question with an honest answer)
+  - Before: This article keeps clear what the Bible itself says and where it offers an interpretation of the history.
+  - After: This article marks clearly where it moves from what the Bible says to an interpretation of the history.
+  - Why: Clarity: "it" was ambiguous (Bible or article).
+- Line 16 (section: How was the Bible canon formed for the Old Testament?)
+  - Before: twelve Minor Prophets
+  - After: 12 Minor Prophets
+  - Why: AP numerals for 10 and up.
+- Line 18 (section: Did a Jewish council at Jamnia decide the Hebrew Bible?)
+  - Before: In other words, the rabbis were talking about books already in use, not assembling a new collection from scratch.
+  - After: So the rabbis were talking about books already in use, not assembling a new collection.
+  - Why: Trim stock phrase "In other words" and filler.
+- Line 46 (section: Which council decided the books of the Bible?)
+  - Before: thirty years earlier
+  - After: 30 years earlier
+  - Why: AP numerals for 10 and up.
+- Line 54 (section: Did Constantine write the Bible?)
+  - Before: The Council of Nicaea, which he called in 325 AD, is often blamed for the canon, but it met over other questions, and a separate article on this site tells that story in full. Here we will look at one detail that is often left out.
+  - After: The Council of Nicaea, which he called in 325 AD, met over other questions, and a separate article tells that story in full.
+  - Why: Repeat: the opening section already says Nicaea is blamed but did not vote on the books; cut the signpost sentence.
+- Line 87 (section: Why does Athanasius list 22 Old Testament books instead of 39?)
+  - Before: twelve Minor Prophets
+  - After: 12 Minor Prophets
+  - Why: AP numerals for 10 and up.
+- Line 94 (section: A word of encouragement)
+  - Before: two thousand years
+  - After: 2,000 years
+  - Why: AP numerals.
+- Line 100 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 100 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 100 (section: Your next step)
+  - Before: 7:30 PM
+  - After: 7:30 p.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 81 (section: Did the Catholic Church decide which books are in the Bible?)
+  - Before: The Catholic Church did not create the authority of the Bible's books, though early church councils, which the Catholic Church counts as part of its own history, did write down official lists. The New Testament books were already being read across the churches before any council met, and regional synods at Rome, Hippo, and Carthage in the late 300s confirmed a list that churches already widely accepted. Catholics understand the church's role somewhat differently from Protestants, seeing these decisions as authoritative, while Protestants see them as faithful recognition of what God had given.
+  - After: The Catholic Church did not create the authority of the Bible's books, though early councils wrote down official lists. The New Testament books were read across the churches before any council met, and synods at Rome, Hippo, and Carthage in the late 300s confirmed a list already widely accepted. Catholics see these decisions as authoritative; Protestants see them as faithful recognition of what God had given.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 85 (section: Is the Bible canon closed, or could new books be added?)
+  - Before:  Any such message must agree with Scripture and be tested by it, because the Bible remains the standard by which all teaching and experience must be tested.
+  - After:  Any such message must agree with Scripture and be tested by it.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept. Removed a doubled "tested".
+- Line 85 (section: Is the Bible canon closed, or could new books be added?)
+  - Before: A newly discovered ancient letter, even a genuine one, would be a historical treasure but not new Scripture.
+  - After: A newly found ancient letter would be history, not Scripture.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 87 (section: Why does Athanasius list 22 Old Testament books instead of 39?)
+  - Before: In his count, the first and second books of Chronicles were one book, Samuel and Kings were counted as two books in place of four, and the 12 Minor Prophets were one book. His list is very close to the Hebrew Scriptures,
+  - After: He counted the two books of Chronicles as one, Samuel and Kings as two books instead of four, and the 12 Minor Prophets as one. His list is close to the Hebrew Scriptures,
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 85 (section: Is the Bible canon closed, or could new books be added?)
+  - Before: The books came through the prophets and apostles God chose, and that written foundation was complete with the apostolic generation.
+  - After: Scripture came through the prophets and apostles God chose, and that foundation was complete with them.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 85 (section: Is the Bible canon closed, or could new books be added?)
+  - Before: Many of these Christians also believe the Holy Spirit still gives spiritual gifts today, including prophecy, yet no later message is ever added to the Bible.
+  - After: Many also believe the Holy Spirit still gives gifts such as prophecy, yet no later message is added to the Bible.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 87 (section: Why does Athanasius list 22 Old Testament books instead of 39?)
+  - Before: Athanasius counted 22 Old Testament books because he had received a tradition that matched the number of books to the 22 letters of the Hebrew alphabet.
+  - After: Athanasius counted 22 Old Testament books, following a tradition that matched them to the 22 letters of the Hebrew alphabet.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 87 (section: Why does Athanasius list 22 Old Testament books instead of 39?)
+  - Before: He counted the two books of Chronicles as one, Samuel and Kings as two books instead of four,
+  - After: He counted Chronicles as one book, Samuel and Kings as two instead of four,
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+
+### p29: The Eight Laws of Health: One Small Habit a Week for the Whole Family
+
+- Line 6 (section: A plan for busy families)
+  - Before: Seventh-day Adventists have taught them for well over a century, and many churches today use the memory word NEWSTART to keep them in mind.
+  - After: Seventh-day Adventists have taught them for well over a century.
+  - Why: Repeat: NEWSTART is already in the short answer and explained in the next section.
+- Line 34 (section: E is for exercise: how much activity do you really need?)
+  - Before: on at least 2 days
+  - After: on at least two days
+  - Why: AP: spell out one through nine.
+- Line 35 (section: E is for exercise: how much activity do you really need?)
+  - Before: 30 minutes on 5 days
+  - After: 30 minutes on five days
+  - Why: AP: spell out one through nine.
+- Line 39 (section: W is for water: how much water should you drink a day?)
+  - Before: The same outline names an outward use of water
+  - After: The Adventist Family Ministries outline also names an outward use of water
+  - Why: Clarity: "the same outline" pointed back two sections.
+- Line 53 (section: A is for air: is indoor air really that different?)
+  - Before: often 2 to 5 times higher
+  - After: often two to five times higher
+  - Why: AP: spell out one through nine.
+- Line 84 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 84 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 73 (section: Are the eight laws of health only for Seventh-day Adventists?)
+  - Before: No, the eight laws of health are useful for anyone, whatever church they attend or whether they attend at all. Much of what they teach, such as eating more vegetables, moving every day, drinking water, and getting enough sleep, lines up with guidance from groups like the CDC
+  - After: No, the eight laws of health are useful for anyone, whether or not they attend church. Much of what they teach, such as eating more vegetables, moving every day, and getting enough sleep, lines up with guidance from the CDC
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 75 (section: Do natural remedies replace medicine?)
+  - Before: The eight laws describe healthy daily living that supports the body and can work alongside good medical care. God often works through doctors, nurses, and medicine, and there is no conflict between prayer and good care.
+  - After: The eight laws describe healthy daily living that can work alongside good medical care, and God often works through doctors, nurses, and medicine.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+
+### p26: Why Is the Book of Enoch Missing from the Bible? Dead Sea Scrolls & Canon History
+
+- Line 9 (section: What is the book of Enoch?)
+  - Before: The Enoch of the Bible is a very different thing from the book that borrowed his name.
+  - After: The Enoch of the Bible is very different from the book that borrowed his name.
+  - Why: Tighter wording.
+- Line 13 (section: What does 1 Enoch actually teach?)
+  - Before: two hundred angels
+  - After: 200 angels
+  - Why: AP numerals.
+- Line 31 (section: If Jude quoted it, why is it not Scripture?)
+  - Before: Both of these are interpretation, not direct statements of Scripture, and either way Jude never says that a book of Enoch is Scripture, and he uses
+  - After: Both of these are interpretations, not direct statements of Scripture. Either way, Jude never says that a book of Enoch is Scripture, and he uses
+  - Why: Split a run on sentence for grade 8 reading.
+- Line 34 (section: Did Jude help Enoch or did Enoch hurt Jude?)
+  - Before: People today often assume that Jude's quotation raised the standing of Enoch, but some in the early church reasoned the other way around.
+  - After: For some in the early church, the citation hurt Jude more than it helped Enoch. People today often assume that Jude's quotation raised the standing of Enoch, but some early Christians reasoned the other way around.
+  - Why: Question heading becomes an FAQ entry; first sentence now answers it directly.
+- Line 36 (section: Why did the Hebrew canon leave it out?)
+  - Before: only twenty two books
+  - After: only 22 books
+  - Why: AP numerals.
+- Line 36 (section: Why did the Hebrew canon leave it out?)
+  - Before: name all twenty two
+  - After: name all 22
+  - Why: AP numerals.
+- Line 36 (section: Why did the Hebrew canon leave it out?)
+  - Before: the twenty four books
+  - After: the 24 books
+  - Why: AP numerals.
+- Line 40 (section: How did the early church treat the book of Enoch?)
+  - Before: Thirty Ninth Festal Letter
+  - After: 39th Festal Letter
+  - Why: AP numerals; matches the canon article.
+- Line 63 (section: Does the content of Enoch conflict with Scripture?)
+  - Before: nothing of marriage, though some readers connect it with the sin of Sodom named in verse 7, and Revelation 12:7 to 9 places
+  - After: nothing of marriage, though some readers connect it with the sin of Sodom named in verse 7. Revelation 12:7 to 9 places
+  - Why: Split a run on sentence.
+- Line 75 (section: Was the book of Enoch banned by the church?)
+  - Before: The evidence points to a slow fading rather than a dramatic ban. Christian writers argued about Enoch for centuries, and copies of it were still known in the East after it had faded in the West.
+  - After: No, the evidence points to a slow fading rather than a dramatic ban. Christian writers argued about Enoch for centuries.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept. Direct "No" first.
+- Line 75 (section: Was the book of Enoch banned by the church?)
+  - Before: If anything, the fact that the book survived shows how hard it would have been to hide.
+  - After: If anything, its survival shows how hard it would have been to hide.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 77 (section: Is it wrong for a Christian to read the book of Enoch?)
+  - Before: It is not wrong to read it as a historical document, as long as you do not treat it as the Word of God. Scholars read it for just that reason, and it can shed light on the world Jude lived in. Still, it is wise to start with the Bible itself,
+  - After: No, it is not wrong to read it as a historical document, as long as you do not treat it as the Word of God. It can shed light on the world Jude lived in. Still, it is wise to start with the Bible itself,
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept. Direct "No" first.
+- Line 77 (section: Is it wrong for a Christian to read the book of Enoch?)
+  - Before: If you do read Enoch, read it slowly, with your Bible open beside it.
+  - After: If you do read Enoch, keep your Bible open beside it.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 79 (section: Could there be more books that God wants in the Bible?)
+  - Before:  You can open your 66 book Bible with confidence that nothing you need for eternal life is missing.
+  - After: 
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept. The point repeats the first sentence.
+- Line 75 (section: Was the book of Enoch banned by the church?)
+  - Before: Readers weighed it and did not receive it as Scripture, and no hidden group erased it.
+  - After: No hidden group erased it.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 77 (section: Is it wrong for a Christian to read the book of Enoch?)
+  - Before: Still, it is wise to start with the Bible itself, especially if you are new in faith, because stories about angels and giants can easily crowd out the gospel.
+  - After: Still, it is wise to start with the Bible itself, because stories about angels and giants can easily crowd out the gospel.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+
+### p18: Sunlight in the Shorter Days: Vitamin D, Mood, and God's Gift of Light
+
+- Line 7 (section: How sunlight helps your body make vitamin D)
+  - Before: ## How sunlight helps your body make vitamin D
+  - After: ## How does sunlight help your body make vitamin D?
+  - Why: Question heading for consistency; text below now answers it first.
+- Line 8 (section: How sunlight helps your body make vitamin D)
+  - Before: Vitamin D is a nutrient your body needs for strong bones, and the NIH explains that it helps your body absorb calcium. Harvard T.H. Chan School of Public Health calls vitamin D production in the skin the primary natural source of the vitamin. That process depends on a type of ultraviolet light called UVB reaching your skin, and Harvard notes that window glass completely blocks it.
+  - After: Sunlight helps your body make vitamin D when a type of ultraviolet light called UVB reaches your skin. Vitamin D is a nutrient your body needs for strong bones, and the NIH explains that it helps your body absorb calcium. Harvard T.H. Chan School of Public Health calls vitamin D production in the skin the primary natural source of the vitamin, and Harvard notes that window glass completely blocks UVB.
+  - Why: Answer first under the new question heading; same facts, reordered.
+- Line 9 (section: How sunlight helps your body make vitamin D)
+  - Before: for about 4 months of the year
+  - After: for about four months of the year
+  - Why: AP: spell out one through nine.
+- Line 16 (section: Darker skin and vitamin D: a word for Haitian families)
+  - Before:  In short, get outside but do not burn, and look to food and your doctor for vitamin D.
+  - After: 
+  - Why: Repeat of the closing line of the sun exposure section above.
+- Line 32 (section: Morning light, sleep, and mood)
+  - Before: ## Morning light, sleep, and mood
+  - After: ## How does daylight affect your sleep?
+  - Why: Question heading for consistency; mood is covered in the next section.
+- Line 33 (section: Morning light, sleep, and mood)
+  - Before: Sunlight also shapes our daily rhythm.
+  - After: Daylight helps set the body's daily rhythm, including when you feel sleepy.
+  - Why: Answer first under the new question heading (NIGMS facts that follow).
+- Line 38 (section: Winter blues or seasonal affective disorder?)
+  - Before: about 4 to 5 months a year
+  - After: about four to five months a year
+  - Why: AP: spell out one through nine.
+- Line 43 (section: What the Bible says about light)
+  - Before: ## What the Bible says about light
+  - After: ## What does the Bible say about light?
+  - Why: Question heading for consistency.
+- Line 44 (section: What the Bible says about light)
+  - Before: The Bible is not a nutrition textbook, and we should not read vitamin D into its pages. What Scripture gives us instead is a picture of light as a good gift from a loving Creator.
+  - After: The Bible presents light as a good gift from a loving Creator. It is not a nutrition textbook, and we should not read vitamin D into its pages.
+  - Why: Answer first under the question heading.
+- Line 51 (section: Sunlight and the eight natural remedies)
+  - Before: ## Sunlight and the eight natural remedies
+  - After: ## Is sunlight one of the eight natural remedies?
+  - Why: Question heading for consistency.
+- Line 52 (section: Sunlight and the eight natural remedies)
+  - Before: Seventh-day Adventists often speak of eight natural remedies for health: nutrition, exercise, water, sunlight, temperance, fresh air, rest, and trust in God. Sunlight is on that list, and so is temperance.
+  - After: Yes, sunlight is one of the eight natural remedies Seventh-day Adventists often teach: nutrition, exercise, water, sunlight, temperance, fresh air, rest, and trust in God. Temperance is on that list too.
+  - Why: Answer first under the question heading.
+- Line 58 (section: Can you get vitamin D through a window?)
+  - Before: A bright, sunny room may lift your spirits, but it does not raise your vitamin D level. To make vitamin D, bare skin needs direct sun outdoors. Even then, the American Academy of Dermatology recommends that healthy adults get their vitamin D from food rather than from sun exposure.
+  - After: A bright room may lift your spirits, but bare skin needs direct sun outdoors to make vitamin D. Even then, the American Academy of Dermatology recommends that healthy adults get their vitamin D from food.
+  - Why: FAQ trimmed toward 40 to 70 words; it repeated the body almost word for word.
+- Line 60 (section: Does darker skin make less vitamin D?)
+  - Before: Yes, darker skin makes less vitamin D from sunlight, and the NIH states plainly that the darker your skin, the less vitamin D you make from sun exposure. Harvard explains that melanin, the pigment that gives skin its color, acts like a shade and reduces vitamin D production. Harvard also cites United States data showing that about 75 percent of Black adults have vitamin D blood levels below 50 nmol/L, compared with about 20 percent of White adults. That is a good reason for Haitian families and anyone with darker skin to ask a doctor about a vitamin D blood test, especially in winter.
+  - After: Yes, darker skin makes less vitamin D from sunlight, the NIH states. Harvard explains that melanin, the pigment that gives skin its color, acts like a shade, and it cites United States data showing that about 75 percent of Black adults have vitamin D blood levels below 50 nmol/L, compared with about 20 percent of White adults. Ask your doctor about a blood test, especially in winter.
+  - Why: FAQ trimmed to 40 to 70 words; removed doubled wording from the body section.
+- Line 62 (section: What plant based foods have vitamin D?)
+  - Before: The main plant based sources of vitamin D are fortified foods, such as soy milk, almond milk, and oat milk labeled as fortified, along with mushrooms that have been exposed to ultraviolet light. The NIH notes that many plant milks are fortified much like cow's milk, which carries about 3 mcg (120 IU) per cup, but fortification varies by brand, so check the label. Harvard notes that people following a vegan diet are at higher risk of low vitamin D, so this takes a little planning. Oatmeal made with fortified soy or oat milk, or mushrooms folded into a vegetable legim, are simple ways to bring these foods to a Haitian table.
+  - After: The main plant based sources of vitamin D are fortified plant milks, such as soy, almond, and oat milk, and mushrooms exposed to ultraviolet light. The NIH notes that many plant milks are fortified much like cow's milk, which carries about 3 mcg (120 IU) per cup, but brands vary. Harvard notes that people following a vegan diet are at higher risk of low vitamin D.
+  - Why: FAQ trimmed to 40 to 70 words; the Haitian kitchen line repeated the body word for word.
+- Line 64 (section: Is low vitamin D linked to seasonal affective disorder?)
+  - Before: Low vitamin D is linked to seasonal affective disorder, since Mayo Clinic lists a low level of vitamin D among its risk factors, but a risk factor is not proof that it causes the condition. Mayo Clinic also points to reduced sunlight disrupting the body's internal clock, a drop in serotonin, and shifts in melatonin as possible causes. The National Institute of Mental Health includes vitamin D among four main types of treatment, while noting that studies of vitamin D supplements have shown mixed results. If low mood lasts for days or steals your joy, please talk with a health care provider, and call or text 988 if you have any thoughts of self harm.
+  - After: Yes, low vitamin D is linked to seasonal affective disorder: Mayo Clinic lists it among the risk factors, though a risk factor does not prove cause. The National Institute of Mental Health lists vitamin D among four main treatments, though studies of supplements show mixed results. If low mood lasts for days, see a health care provider, and call or text 988 if you have thoughts of self harm.
+  - Why: FAQ trimmed to 40 to 70 words with a direct "Yes" first; the list of other causes repeats the body section.
+- Line 73 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 73 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+
+### p14: Why Do Seventh-day Adventists Worship on Saturday?
+
+- Line 3 (section: The short answer)
+  - Before: Adventists keep Saturday as the Sabbath because the Bible consistently calls the seventh day holy, and nowhere in Scripture does God move that blessing to another day.
+  - After: Nowhere in Scripture does God move the blessing of the seventh day to another day.
+  - Why: Repeat: the short answer just gave the reason; kept only the new point.
+- Line 4 (section: The short answer)
+  - Before: The Sabbath runs from Friday at sunset to Saturday at sunset. That may sound unusual today, but it follows
+  - After: Starting the Sabbath at sunset on Friday may sound unusual today, but it follows
+  - Why: Repeat of the short answer; folded into the next sentence.
+- Line 54 (section: Is Saturday really the seventh day?)
+  - Before: ten dates were dropped
+  - After: 10 dates were dropped
+  - Why: AP numerals for 10 and up.
+- Line 54 (section: Is Saturday really the seventh day?)
+  - Before: Thursday, October 4 was followed by Friday, October 15.
+  - After: Thursday, Oct. 4, was followed by Friday, Oct. 15.
+  - Why: AP date style.
+- Line 67 (section: What about 1 Corinthians 16:2?)
+  - Before: ### What about 1 Corinthians 16:2?
+  - After: ### Does 1 Corinthians 16:2 describe a Sunday worship service?
+  - Why: Question heading that the answer can answer directly (becomes an FAQ entry).
+- Line 68 (section: What about 1 Corinthians 16:2?)
+  - Before: In this verse Paul asked believers
+  - After: No, 1 Corinthians 16:2 describes setting money aside at home, not a worship service. In this verse Paul asked believers
+  - Why: Answer first.
+- Line 68 (section: What about 1 Corinthians 16:2?)
+  - Before: It is a practical plan for gathering relief offerings, and it does not describe a worship service or mention any change to the Sabbath.
+  - After: It is a practical plan for gathering relief offerings, and it mentions no change to the Sabbath.
+  - Why: Avoid repeating the new first sentence.
+- Line 70 (section: Doesn't Colossians 2:16 say the Sabbath no longer matters?)
+  - Before: Colossians 2:16 to 17 mentions "holy days," "new moon," and "sabbath days," and calls them a shadow of things to come. Adventists understand this list as the yearly ceremonial feasts of Israel and their special sabbaths, which were tied
+  - After: No, Adventists understand Colossians 2:16 to 17 as speaking of Israel's yearly ceremonial feasts, not the weekly Sabbath. The passage mentions "holy days," "new moon," and "sabbath days," and calls them a shadow of things to come. Those feasts and their special sabbaths were tied
+  - Why: Answer first under the question heading.
+- Line 72 (section: Doesn't Romans 14:5 say every day is alike?)
+  - Before: Romans 14 deals with disputes among believers over food and over certain days connected with fasting and feasting. The word Sabbath does not appear anywhere in the chapter.
+  - After: No, Romans 14:5 is not about the Sabbath. The chapter deals with disputes among believers over food and over certain days connected with fasting and feasting, and the word Sabbath does not appear anywhere in it.
+  - Why: Answer first under the question heading.
+- Line 74 (section: Isn't Sunday the Lord's Day because of the resurrection?)
+  - Before: The resurrection is the heart of the gospel, and Adventists celebrate it with great joy. Without it, our faith would be empty.
+  - After: No, Adventists read the Bible as calling the Sabbath the Lord's day, while they celebrate the resurrection with great joy. The resurrection is the heart of the gospel, and without it our faith would be empty.
+  - Why: Answer first under the question heading.
+- Line 75 (section: What Sabbath actually looks like)
+  - Before: ## What Sabbath actually looks like
+  - After: ## What does a Sabbath day actually look like?
+  - Why: Question heading for consistency.
+- Line 76 (section: What Sabbath actually looks like)
+  - Before: Many people imagine the Sabbath as a long list of things you are not allowed to do. In practice, for most Adventist families, it feels much more like a weekly holiday with God and the people you love.
+  - After: For most Adventist families, the Sabbath feels like a weekly holiday with God and the people they love, not a long list of things they are not allowed to do.
+  - Why: Answer first under the question heading.
+- Line 80 (section: What Sabbath actually looks like)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 80 (section: What Sabbath actually looks like)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 85 (section: Why do SDA worship on Saturday?)
+  - Before: The Seventh-day Adventist Church sets out this teaching in Fundamental Belief 20, which describes the Sabbath as a memorial of Creation.
+  - After: Fundamental Belief 20 of the Seventh-day Adventist Church describes the Sabbath as a memorial of Creation.
+  - Why: FAQ repeated a body sentence word for word.
+- Line 89 (section: Is keeping the Sabbath legalism?)
+  - Before: The Sabbath is a weekly rest in what God has already done, which is why resting on it is one of the clearest pictures of grace there is.
+  - After: The Sabbath is a weekly rest in what God has already done, a way of trusting grace rather than earning it.
+  - Why: FAQ repeated a body sentence word for word.
+- Line 98 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 98 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+
+### p4: The Gift of Rest: Why Sleep Is Part of Our Worship
+
+- Line 3 (section: The short answer)
+  - Before: Spiritually, the Bible invites us to see sleep as an act of trust. When we lie down
+  - After: When we lie down
+  - Why: Repeat of the short answer.
+- Line 5 (section: When the night runs late)
+  - Before: Then the clock says one in the morning,
+  - After: Then the clock says 1 a.m.,
+  - Why: AP time style.
+- Line 19 (section: What does the Bible say about sleep?)
+  - Before: The Bible does not give us a sleep schedule,
+  - After: It does not give us a sleep schedule,
+  - Why: Avoid two sentences in a row opening "The Bible".
+- Line 28 (section: Elijah under the juniper tree)
+  - Before: ## Elijah under the juniper tree
+  - After: ## What does Elijah's story teach about rest?
+  - Why: Question heading for consistency.
+- Line 29 (section: Elijah under the juniper tree)
+  - Before: One of the most tender stories about rest in Scripture comes from the life of Elijah.
+  - After: Elijah's story teaches that God cares for a worn out body before He asks anything more of it.
+  - Why: Answer first under the question heading (the section ends "Rest and food came first").
+- Line 35 (section: Jesus invites tired disciples to rest)
+  - Before: ## Jesus invites tired disciples to rest
+  - After: ## Did Jesus tell His disciples to rest?
+  - Why: Question heading for consistency.
+- Line 36 (section: Jesus invites tired disciples to rest)
+  - Before: The same compassion shows up in the ministry of Jesus. After the disciples
+  - After: Yes, Jesus told His tired disciples to rest. After they
+  - Why: Answer first under the question heading.
+- Line 39 (section: Why Adventists see sleep as part of worship)
+  - Before: ## Why Adventists see sleep as part of worship
+  - After: ## Why do Adventists see sleep as part of worship?
+  - Why: Question heading for consistency; first sentence already answers it.
+- Line 45 (section: Practical ways to sleep better)
+  - Before: ## Practical ways to sleep better
+  - After: ## How can you sleep better?
+  - Why: Question heading for consistency.
+- Line 46 (section: Practical ways to sleep better)
+  - Before: Good intentions are not enough on their own, and most of us need a few simple habits that make sleep easier to receive. The suggestions below come from the CDC, Mayo Clinic, and the Sleep Foundation. None of them require special equipment.
+  - After: You can sleep better by building a few simple habits, because good intentions are not enough on their own. The suggestions below come from the CDC, Mayo Clinic, and the Sleep Foundation, and none of them require special equipment.
+  - Why: Answer first under the question heading.
+- Line 57 (section: Know when to see a doctor)
+  - Before: so asking for help is common and wise. Seeing a doctor about sleep is not a lack of faith. It is good stewardship of the body God gave you.
+  - After: so asking for help is common and wise.
+  - Why: The FAQ below answers the faith question; removed the repeat.
+- Line 63 (section: Is going to bed early a sign of laziness?)
+  - Before: Going to bed early is not laziness, because the Bible presents rest as a gift from a loving Creator rather than a weakness. Psalm 127:2 warns against the anxious habit of rising early and sitting up late, and it says that God "giveth his beloved sleep." That verse does not condemn hard work, which Scripture honors in many places, but it reminds us that everything does not depend on us. Choosing
+  - After: No, going to bed early is not laziness, because the Bible presents rest as a gift. Psalm 127:2 warns against the anxious habit of rising early and sitting up late, and it says that God "giveth his beloved sleep." Choosing
+  - Why: FAQ trimmed toward 40 to 70 words; removed a sentence copied from the body.
+- Line 65 (section: What Bible verse can I pray when I cannot sleep?)
+  - Before: Psalm 4:8 is one of the best Bible verses to pray when you cannot sleep: "I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety." David also wrote in Psalm 3:5 that he laid down and slept and awoke because the Lord sustained him. Psalm 121:4 reminds us that the One who keeps Israel never slumbers nor sleeps, so we can rest while He keeps watch. You can also write down what weighs on you and give it to God, following Peter's counsel in 1 Peter 5:7 to cast all your care upon Him.
+  - After: Psalm 4:8 is one of the best Bible verses to pray when you cannot sleep: "I will both lay me down in peace, and sleep: for thou, LORD, only makest me dwell in safety." Psalm 3:5 and Psalm 121:4 add that the Lord sustains us and never slumbers. You can also write down your worries and give them to God, as 1 Peter 5:7 counsels.
+  - Why: FAQ trimmed toward 40 to 70 words; fixed "laid down" (lay).
+- Line 67 (section: What should I do if I cannot fall asleep after 20 minutes?)
+  - Before:  A steady bedtime and wake time each day, including weekends, also helps your body settle into a healthy rhythm over time.
+  - After: 
+  - Why: FAQ trimmed; repeats the "Keep a steady schedule" section.
+- Line 69 (section: Is seeing a doctor about sleep problems a lack of faith?)
+  - Before: Seeing a doctor about sleep problems is not a lack of faith but good stewardship of the body God gave you. Mayo Clinic advises contacting your health care provider if trouble sleeping happens often, so that any underlying cause can be found and treated. The National Heart, Lung, and Blood Institute estimates that 50 to 70 million Americans have chronic sleep disorders, so asking for help is common and wise.
+  - After: No, seeing a doctor about sleep problems is good stewardship of the body God gave you, not a lack of faith. Mayo Clinic advises contacting your health care provider if trouble sleeping happens often, and the National Heart, Lung, and Blood Institute estimates that 50 to 70 million Americans have chronic sleep disorders.
+  - Why: FAQ: direct "No" first, trimmed toward 40 to 70 words.
+- Line 80 (section: Your next step)
+  - Before: 7:30 PM
+  - After: 7:30 p.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 69 (section: Is seeing a doctor about sleep problems a lack of faith?)
+  - Before: Seventh-day Adventists believe caring for our bodies is part of how we honor God, and that includes getting good care when we need it.
+  - After: Seventh-day Adventists see good care for the body as part of honoring God.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+
+### p8: Diri ak Pwa the Healthy Way
+
+- Line 8 (section: What makes brown rice different)
+  - Before: ### What makes brown rice different
+  - After: ### What makes brown rice different?
+  - Why: Question heading punctuation; text answers it.
+- Line 9 (section: What makes brown rice different)
+  - Before: Every grain of rice starts as a whole kernel with three parts. The Mayo Clinic describes them simply: the bran is the hard outer coating that holds most of the fiber, the germ contains vitamins and healthy fats, and the endosperm is the starchy center. Brown rice keeps all three parts. White rice has the bran and germ removed, and with them most of the fiber.
+  - After: Brown rice keeps all three parts of the grain, while white rice has the bran and germ removed, and with them most of the fiber. The Mayo Clinic describes the parts simply: the bran is the hard outer coating that holds most of the fiber, the germ contains vitamins and healthy fats, and the endosperm is the starchy center.
+  - Why: Answer first under the question heading; same facts.
+- Line 11 (section: What beans bring to the table)
+  - Before: ### What beans bring to the table
+  - After: ### What do beans bring to the table?
+  - Why: Question heading for consistency.
+- Line 12 (section: What beans bring to the table)
+  - Before: Beans are humble food, and they do a lot of good. Harvard describes legumes as a source of protein, fiber, folate, and iron, and notes
+  - After: Beans bring protein, fiber, folate, and iron to the table, according to Harvard, which also notes
+  - Why: Answer first under the question heading; cut filler opener.
+- Line 37 (section: How to make a simple plant based epis)
+  - Before: within 4 days
+  - After: within four days
+  - Why: AP: spell out one through nine.
+- Line 69 (section: Tips, substitutions, and storage)
+  - Before: for 3 to 4 days
+  - After: for three to four days
+  - Why: AP: spell out one through nine.
+- Line 72 (section: Is Haitian rice and beans healthy?)
+  - Before:  Together they make a filling plate of fiber and plant protein that fits the plant based eating many Seventh-day Adventists enjoy.
+  - After: 
+  - Why: FAQ trimmed toward 40 to 70 words; repeats the body.
+- Line 78 (section: How long does diri ak pwa last in the fridge?)
+  - Before: Diri ak pwa keeps well in a covered container in the refrigerator for 3 to 4 days. Cool leftovers quickly and refrigerate them, and cooked beans also freeze beautifully for later meals. When you reheat it, heat it until steaming hot, to 165°F as FoodSafety.gov recommends, adding a splash of water to loosen the rice. Making a big pot on Friday is a lovely way to prepare for the Sabbath.
+  - After: Diri ak pwa keeps well in a covered container in the refrigerator for three to four days, and cooked beans freeze well for later meals. Cool leftovers quickly. When you reheat it, heat it until steaming hot, to 165°F as FoodSafety.gov recommends, adding a splash of water to loosen the rice.
+  - Why: AP numbers; trimmed the Sabbath line repeated from the storage section.
+- Line 74 (section: What beans are used in diri ak pwa?)
+  - Before: The classic diri ak pwa is usually made with red kidney beans, though many Haitian cooks use pinto or other beans too. Black beans and small red beans also work well in this recipe.
+  - After: The classic diri ak pwa is usually made with red kidney beans, though pinto, black, and small red beans also work well.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+- Line 76 (section: Can I use canned beans for diri ak pwa?)
+  - Before: You can use canned beans for diri ak pwa when you are short on time, using two 15 ounce cans of beans, rinsed.
+  - After: Yes, you can use canned beans for diri ak pwa when you are short on time: two 15 ounce cans, rinsed.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept. Direct "Yes" first.
+
+### p12: Stress Less: Trusting God With Your Worries
+
+- Line 16 (section: How to manage stress with everyday habits)
+  - Before: ## How to manage stress with everyday habits
+  - After: ## How can you manage stress with everyday habits?
+  - Why: Question heading for consistency.
+- Line 17 (section: How to manage stress with everyday habits)
+  - Before: The best stress habits are simple ones you can repeat.
+  - After: You can manage stress with simple habits you repeat every day.
+  - Why: Answer first under the question heading.
+- Line 22 (section: How much exercise and sleep help with stress?)
+  - Before: 30 minutes on 5 days, plus muscle strengthening activity on at least 2 days
+  - After: 30 minutes on five days, plus muscle strengthening activity on at least two days
+  - Why: AP: spell out one through nine.
+- Line 77 (section: Your next step)
+  - Before: Sabbath School begins Saturday at 10:00 AM and Divine Service at 11:30 AM
+  - After: Sabbath School begins Saturday at 10 a.m. and Divine Service at 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 63 (section: Is it a sin to worry?)
+  - Before: Jesus' words in Matthew 6 are an invitation to trust the Father, spoken to people He loved, and Scripture responds to worried people with compassion rather than condemnation.
+  - After: Jesus' words in Matthew 6 are an invitation to trust the Father, spoken with compassion rather than condemnation.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+
+### p33: Clean and Unclean Foods in the Bible: Leviticus 11, Acts 10, and Pork
+
+- Line 2 (section: The short answer)
+  - Before:  That is the summary, but each piece deserves a closer look.
+  - After: 
+  - Why: Trim filler.
+- Line 35 (section: How does Deuteronomy 14 repeat the list?)
+  - Before: almost forty years later (Deuteronomy 1:3 places these sermons in the fortieth year)
+  - After: almost 40 years later (Deuteronomy 1:3 places these sermons in the 40th year)
+  - Why: AP numerals for 10 and up.
+- Line 43 (section: Were clean and unclean animals known before Moses?)
+  - Before: In other words, the distinction
+  - After: So the distinction
+  - Why: Trim stock phrase.
+- Line 53 (section: Why did God give these food laws?)
+  - Before: with a 3 minute rest
+  - After: with a three minute rest
+  - Why: AP: spell out one through nine.
+- Line 69 (section: Did Jesus declare all foods clean in Mark 7?)
+  - Before: In the King James Version, "meat" usually means
+  - After: In King James English, "meat" usually means
+  - Why: Avoid two sentences in a row opening "In the King James Version".
+- Line 76 (section: What about Romans 14 and 1 Timothy 4?)
+  - Before: Paul describes them this way. Their message had nothing to do with holiness. It taught people to reject gifts God had blessed.
+  - After: Their message had nothing to do with holiness, since it taught people to reject gifts God had blessed. Paul describes them this way.
+  - Why: Flow: "this way" now sits right before the quote it introduces.
+- Line 98 (section: Is it a sin to eat pork?)
+  - Before: The Bible calls the pig unclean in Leviticus 11:7 and Deuteronomy 14:8, and this article reads those passages as still describing God's wise guidance for His people.
+  - After: This article teaches that God's people should still avoid pork, because the Bible calls the pig unclean in Leviticus 11:7 and Deuteronomy 14:8.
+  - Why: FAQ first sentence now gives a direct answer, matching the article's own conclusion in "Can Christians eat pork today?"
+- Line 108 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 108 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 98 (section: Is it a sin to eat pork?)
+  - Before: If you are learning this for the first time, God meets you with patience, and the right response is a willing heart, not fear or guilt.
+  - After: If this is new to you, God meets you with patience, and the right response is a willing heart, not fear or guilt.
+  - Why: FAQ trimmed to the 40 to 70 word range in the brief; facts and references kept.
+
+### p30: Haitian Epis Recipe: The Green Seasoning Behind Every Haitian Kitchen
+
+- Line 7 (section: Why every Haitian kitchen keeps a jar)
+  - Before: Below you will learn what goes into epis and how to blend it in about fifteen minutes. We also take storage seriously,
+  - After: We take storage seriously,
+  - Why: Signpost repeated the short answer (15 minutes).
+- Line 33 (section: How to make epis in a blender)
+  - Before: about fifteen minutes
+  - After: about 15 minutes
+  - Why: AP numerals for 10 and up.
+- Line 43 (section: How long does epis last in the fridge?)
+  - Before: within 4 days
+  - After: within four days
+  - Why: AP: spell out one through nine.
+- Line 44 (section: How long does epis last in the fridge?)
+  - Before: within 2 hours, or within 1 hour above 90 °F
+  - After: within two hours, or within one hour above 90 °F
+  - Why: AP: spell out one through nine.
+- Line 57 (section: Is homemade epis healthy?)
+  - Before: Homemade epis adds flavor with fresh herbs and vegetables instead of salty cubes.
+  - After: Yes, homemade epis can be a healthy way to add flavor, because it uses fresh herbs and vegetables instead of salty cubes.
+  - Why: Answer the question heading directly.
+- Line 58 (section: Herbs for the service of man)
+  - Before: ## Herbs for the service of man
+  - After: ## What does the Bible say about herbs?
+  - Why: Question heading for consistency; first sentence answers it.
+- Line 80 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 80 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+
+### p23: Ancient Empires and Prophecy: The Daniel 2 Timeline Decoded
+
+- Line 3 (section: The short answer)
+  - Before: Shekinah church in Alvarado, Texas offers free Bible studies, and this chapter is a good place to begin. You can go one chapter at a time, at your own pace, and every question is welcome. No background is needed.
+  - After: Shekinah church in Alvarado, Texas, offers free Bible studies, and this chapter is a good place to begin. You can go one chapter at a time, at your own pace.
+  - Why: AP comma after the state; cut lines repeated in "Your next step."
+- Line 102 (section: Your next step)
+  - Before: Alvarado, Texas offers
+  - After: Alvarado, Texas, offers
+  - Why: AP comma after the state.
+
+### p22: Did Constantine Really Change the Bible? The Truth About the Council of Nicaea (325 AD)
+
+- Line 3 (section: The short answer)
+  - Before: Alvarado, Texas offers
+  - After: Alvarado, Texas, offers
+  - Why: AP comma after the state.
+- Line 7 (section: Why this question keeps coming up)
+  - Before: more than a hundred New Testament manuscripts
+  - After: more than 100 New Testament manuscripts
+  - Why: AP numerals.
+- Line 13 (section: Why do these stories spread so easily?)
+  - Before: in sixty seconds
+  - After: in 60 seconds
+  - Why: AP numerals.
+- Line 15 (section: Where did the idea that Nicaea chose the books come from?)
+  - Before: more than five hundred years
+  - After: more than 500 years
+  - Why: AP numerals.
+- Line 21 (section: What else did the bishops discuss?)
+  - Before: about twenty short rules
+  - After: about 20 short rules
+  - Why: AP numerals.
+- Line 26 (section: Was Jesus called God before the Council of Nicaea?)
+  - Before: more than two hundred years
+  - After: more than 200 years
+  - Why: AP numerals.
+- Line 31 (section: When were the books of the Bible recognized?)
+  - Before: (2 Peter 3:16, KJV). In other words, Peter already placed Paul's letters alongside the other Scriptures.
+  - After: (2 Peter 3:16, KJV), so he already placed Paul's letters alongside the other Scriptures.
+  - Why: Trim stock phrase; join the restatement to the quote.
+- Line 34 (section: What do the early church writers show?)
+  - Before: more than forty years after Nicaea
+  - After: more than 40 years after Nicaea
+  - Why: AP numerals.
+- Line 34 (section: What do the early church writers show?)
+  - Before: the fourteen letters of Paul
+  - After: the 14 letters of Paul
+  - Why: AP numerals.
+- Line 55 (section: Why does the difference matter?)
+  - Before: The real question was never whether someone edited the Bible. It is whether
+  - After: The real question is not whether someone edited the Bible. It is whether
+  - Why: Tense agreement.
+- Line 70 (section: Did the Council of Nicaea decide which books are in the Bible?)
+  - Before: its twenty canons
+  - After: its 20 canons
+  - Why: AP numerals.
+- Line 85 (section: Your next step)
+  - Before: Alvarado, Texas offers
+  - After: Alvarado, Texas, offers
+  - Why: AP comma after the state.
+- Line 85 (section: Your next step)
+  - Before: 10:00 AM
+  - After: 10 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 85 (section: Your next step)
+  - Before: 11:30 AM
+  - After: 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+
+### p19: What Does the Bible Say About the Second Coming of Jesus?
+
+- Line 7 (section: Why this question stays with us)
+  - Before: In this article we will open the Scriptures together and look at how Jesus will come,
+  - After: Below, we open the Scriptures together on how Jesus will come,
+  - Why: Trim signpost phrasing.
+- Line 8 (section: Jesus promised to come back)
+  - Before: ## Jesus promised to come back
+  - After: ## Did Jesus promise to come back?
+  - Why: Question heading for consistency.
+- Line 9 (section: Jesus promised to come back)
+  - Before: The Second Coming is not an idea the church invented to make people behave. It begins with a promise Jesus made on the night before He died,
+  - After: Yes, Jesus promised to come back, and the Second Coming is not an idea the church invented to make people behave. He made the promise on the night before He died,
+  - Why: Answer first under the question heading.
+- Line 13 (section: What will the Second Coming be like?)
+  - Before: Many people carry a picture of the return of Jesus shaped more by movies and rumors than by Scripture. The Bible is actually quite specific. The New Testament often uses the Greek word parousia, meaning "coming" or "presence," for His return, as in Matthew 24:27 and 1 Thessalonians 4:15. When we read the main passages side by side, four words rise to the surface, the same four words the Adventist statement of belief uses.
+  - After: The Bible describes the Second Coming as literal, personal, visible, and worldwide, a picture quite different from the one many people get from movies and rumors. The New Testament often uses the Greek word parousia, meaning "coming" or "presence," for His return, as in Matthew 24:27 and 1 Thessalonians 4:15. Those four words, which the Adventist statement of belief also uses, rise to the surface when we read the main passages side by side.
+  - Why: The question heading was not answered until the callout; answer now comes first.
+- Line 16 (section: The same Jesus, coming in the same way)
+  - Before: for forty days
+  - After: for 40 days
+  - Why: AP numerals.
+- Line 22 (section: What happens to God's people when Jesus returns)
+  - Before: ## What happens to God's people when Jesus returns
+  - After: ## What happens to God's people when Jesus returns?
+  - Why: Question heading punctuation.
+- Line 23 (section: What happens to God's people when Jesus returns)
+  - Before: For many readers, the most personal question is this one: what about the people I love who have already died in faith? The believers in Thessalonica were asking the same thing.
+  - After: When Jesus returns, the dead in Christ are raised and living believers are caught up with them to meet the Lord. For many readers, the most personal question is about loved ones who have already died in faith, and the believers in Thessalonica were asking the same thing.
+  - Why: Answer first under the question heading.
+- Line 26 (section: What happens to God's people when Jesus returns)
+  - Before: He describes the same moment in another letter.
+  - After: Paul describes the same moment in another letter.
+  - Why: Clarity: "He" followed a sentence about Jesus but meant Paul.
+- Line 34 (section: What happens to God's people when Jesus returns)
+  - Before: a thousand year reign
+  - After: a 1,000 year reign
+  - Why: AP numerals; matches the timeline.
+- Line 37 (section: What are the signs of the second coming?)
+  - Before: Jesus warned that many would come claiming to be Christ, that false prophets would rise, and that there would be wars, famines, pestilences, and earthquakes. Then He added, "see
+  - After: Of these troubles He said, "see
+  - Why: Repeat: the new answer first sentence already lists the signs.
+- Line 43 (section: Will Jesus return secretly? The rapture and the Second Coming)
+  - Before: ## Will Jesus return secretly? The rapture and the Second Coming
+  - After: ## Will Jesus return secretly in a rapture?
+  - Why: Clean question heading (old one did not end in a question mark).
+- Line 44 (section: Will Jesus return secretly? The rapture and the Second Coming)
+  - Before: People ask this often, and it deserves a careful, kind answer. Many sincere Christians believe in a pretribulation rapture.
+  - After: People ask this often, and the short answer is that Seventh-day Adventists read the Bible as describing one visible return of Jesus, not a secret one. Many sincere Christians believe in a pretribulation rapture.
+  - Why: Answer first under the question heading.
+- Line 44 (section: Will Jesus return secretly? The rapture and the Second Coming)
+  - Before: the twentieth century
+  - After: the 20th century
+  - Why: AP numerals.
+- Line 45 (section: Will Jesus return secretly? The rapture and the Second Coming)
+  - Before: Based on the passages below, Adventists understand the Bible to describe one return of Christ, in which His visible appearing and the gathering of His people happen together.
+  - After: Based on the passages below, Adventists see His visible appearing and the gathering of His people happening together.
+  - Why: Avoid repeating the new answer first sentence.
+- Line 62 (section: "It has been almost two thousand years. Is He really coming?")
+  - Before: ### "It has been almost two thousand years. Is He really coming?"
+  - After: ### "It has been almost 2,000 years. Is He really coming?"
+  - Why: AP numerals.
+- Line 63 (section: "It has been almost two thousand years. Is He really coming?")
+  - Before: Peter heard this objection in his own lifetime,
+  - After: Yes, and Peter heard this same objection in his own lifetime,
+  - Why: Question heading becomes an FAQ entry; answer first.
+- Line 66 (section: How to be ready for the return of Jesus)
+  - Before: ## How to be ready for the return of Jesus
+  - After: ## How can you be ready for the return of Jesus?
+  - Why: Question heading for consistency.
+- Line 67 (section: How to be ready for the return of Jesus)
+  - Before: Jesus ended His teaching on the last days with a call to readiness, not a timeline.
+  - After: You get ready by living faithfully every day, because Jesus ended His teaching on the last days with a call to readiness, not a timeline.
+  - Why: Answer first under the question heading.
+- Line 72 (section: How to be ready for the return of Jesus)
+  - Before: Sabbath School at 10:00 AM and the Divine Service at 11:30 AM
+  - After: Sabbath School at 10 a.m. and the Divine Service at 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+- Line 72 (section: How to be ready for the return of Jesus)
+  - Before: evening at 7:30 PM
+  - After: evening at 7:30 p.m.
+  - Why: AP time style (a.m./p.m., no :00)
+
+### p1: Resting in His Presence: What the Sabbath Teaches Us About Trust
+
+- Line 9 (section: Learning trust in the wilderness: the manna and the double portion)
+  - Before: ## Learning trust in the wilderness: the manna and the double portion
+  - After: ## What did the manna teach Israel about the Sabbath?
+  - Why: Question heading for consistency.
+- Line 10 (section: Learning trust in the wilderness: the manna and the double portion)
+  - Before: One of the first places the Bible names the Sabbath
+  - After: The manna taught Israel that God provides before He asks His people to stop. One of the first places the Bible names the Sabbath
+  - Why: Answer first under the question heading.
+- Line 10 (section: Learning trust in the wilderness: the manna and the double portion)
+  - Before: for forty years
+  - After: for 40 years
+  - Why: AP numerals.
+- Line 12 (section: Learning trust in the wilderness: the manna and the double portion)
+  - Before:  Hoarding did not work. God wanted them to depend on Him, one morning at a time.
+  - After:  Hoarding did not work.
+  - Why: Repeat of "one day at a time" two sentences earlier.
+- Line 15 (section: Learning trust in the wilderness: the manna and the double portion)
+  - Before: This is the heart of Sabbath trust. God provides first, and then He invites us to stop. Every Friday,
+  - After: This is the heart of Sabbath trust. Every Friday,
+  - Why: Repeat: the section now opens with this point.
+- Line 39 (section: What trusting rest can look like on the Sabbath)
+  - Before: ## What trusting rest can look like on the Sabbath
+  - After: ## What can trusting rest look like on the Sabbath?
+  - Why: Question heading for consistency.
+- Line 40 (section: What trusting rest can look like on the Sabbath)
+  - Before: Once the Sabbath begins, the hardest part is often the letting go.
+  - After: Trusting rest on the Sabbath means letting go, and once the day begins, that is often the hardest part.
+  - Why: Answer first under the question heading.
+- Line 64 (section: A word of encouragement)
+  - Before: forty years of manna
+  - After: 40 years of manna
+  - Why: AP numerals.
+- Line 69 (section: Your next step)
+  - Before: Sabbath School begins at 10:00 AM and the Divine Service at 11:30 AM
+  - After: Sabbath School begins at 10 a.m. and the Divine Service at 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
+
+### p5: Soup Joumou, Plant Based: A Freedom Tradition for the Whole Table
+
+- Line 24 (section: Freedom through the eyes of Scripture)
+  - Before: ## Freedom through the eyes of Scripture
+  - After: ## What does the Bible say about freedom?
+  - Why: Question heading for consistency.
+- Line 25 (section: Freedom through the eyes of Scripture)
+  - Before: The story of soup joumou echoes one of the oldest themes in the Bible.
+  - After: The Bible presents freedom as one of God's oldest gifts, and the story of soup joumou echoes it.
+  - Why: Answer first under the question heading.
+- Line 69 (section: Tips, substitutions, and storage)
+  - Before: keep for 3 to 4 days in the refrigerator and 2 to 3 months in the freezer
+  - After: keep for three to four days in the refrigerator and two to three months in the freezer
+  - Why: AP: spell out one through nine.
+- Line 78 (section: How long does soup joumou last in the fridge?)
+  - Before: keeps for 3 to 4 days in the refrigerator and 2 to 3 months in the freezer
+  - After: keeps for three to four days in the refrigerator and two to three months in the freezer
+  - Why: AP: spell out one through nine.
+- Line 11 (section: A soup that was forbidden)
+  - Before: During the colonial period, the land we now call Haiti was the French colony of Saint Domingue, and enslaved Africans did the brutal work of its plantations. According to UNESCO, joumou soup was originally reserved for slave owners. Al Jazeera's report on the UNESCO decision explains that enslaved Haitians prepared the soup but were never allowed to eat it themselves. / People spent hours cutting, stirring, and seasoning a meal they could smell but never taste. The soup became a daily reminder of who was considered free and who was not.
+  - After: (merged into one paragraph)
+  - Why: Grouped the two sentence fragment paragraph into the paragraph before it.
+- Line 8 (section: A pot that waits for New Year's morning)
+  - Before: In this article we will look at the history behind soup joumou, why UNESCO recognized it as part of the world's cultural heritage, and what the Bible says about the freedom it celebrates. Then we will walk through a full plant based soup joumou recipe, packed with squash, vegetables, pasta, and epis, with chickpeas standing in for the beef so the whole table can share one pot.
+  - After: (paragraph removed)
+  - Why: Signpost paragraph ("In this article we will...") repeated the recipe summary above; removed as filler.
+
+### p9: Faith for the Journey: Lessons from Abraham
+
+- Line 14 (section: Abraham's journey, step by step)
+  - Before: ## Abraham's journey, step by step
+  - After: ## Abraham's road, step by step
+  - Why: Stock word "journey"; matches "long road" in the next line.
+- Line 28 (section: Running ahead of God)
+  - Before: After ten years in Canaan
+  - After: After 10 years in Canaan
+  - Why: AP numerals for 10 and up.
+- Line 28 (section: Running ahead of God)
+  - Before: still fourteen years before
+  - After: still 14 years before
+  - Why: AP numerals for 10 and up.
+- Line 42 (section: Living in tents, looking for a city)
+  - Before: ## Living in tents, looking for a city
+  - After: ## Why did Abraham live in tents?
+  - Why: Question heading for consistency.
+- Line 43 (section: Living in tents, looking for a city)
+  - Before: Abraham never owned much of the land God promised him.
+  - After: Abraham lived in tents because he never owned much of the land God promised him, and he was looking for a lasting home.
+  - Why: Answer first under the question heading.
+- Line 50 (section: Is it wrong to leave home to start a new life?)
+  - Before: The Bible does not treat leaving home as wrong in itself,
+  - After: No, the Bible does not treat leaving home as wrong in itself,
+  - Why: FAQ first sentence gives a direct answer.
+- Line 67 (section: Your next step)
+  - Before: Sabbath School at 10:00 AM and Divine Service at 11:30 AM
+  - After: Sabbath School at 10 a.m. and Divine Service at 11:30 a.m.
+  - Why: AP time style (a.m./p.m., no :00)
