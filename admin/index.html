@@ -1036,6 +1036,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
 .up-note{background:#FFFBF2;border:1px solid #F0D9A8;border-radius:10px;padding:8px 12px;color:#5A4413;font-size:14px;margin-bottom:10px}
 .up-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.up-a label{font-size:13.5px;font-weight:700;color:#5D6A80;display:flex;align-items:center;gap:6px}
 #caldays .chip.cspan{font-size:0!important;height:6px!important;min-height:0!important;padding:0!important;margin:4px 0!important;border:0!important;border-radius:3px!important;background:var(--cfg)!important;display:block!important;width:100%!important;box-shadow:none!important;opacity:.5;-webkit-line-clamp:unset}
+.pj-done td.nm b,.pj-done .pj-amt{text-decoration:line-through;text-decoration-thickness:2px;color:#8B95A7!important}.pj-done td.nm>span{opacity:.6}
 </style>
 </head>
 <body>
@@ -3127,13 +3128,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else $('pjlist').innerHTML='<div class="pj-empty">Could not load projects. '+esc(e.message)+'</div>';});}
   function pjDepts(){var all=PJ.depts.slice();PJ.list.forEach(function(p){if(p.dept&&all.indexOf(p.dept)<0)all.push(p.dept);});return all;}
   function renderProj(){
-    var L=PJ.list,isIn=function(p){return p.money_type==='Income';},total=L.reduce(function(a,p){return a+(isIn(p)?0:Number(p.cost||0));},0),income=L.reduce(function(a,p){return a+(isIn(p)?Number(p.cost||0):0);},0),net=income-total,by={},cnt={};
+    var L=PJ.list,isIn=function(p){return p.money_type==='Income';},isDone=function(p){return p.status==='Completed';},done=L.reduce(function(a,p){return a+(!isIn(p)&&isDone(p)?Number(p.cost||0):0);},0),total=L.reduce(function(a,p){return a+(isIn(p)||isDone(p)?0:Number(p.cost||0));},0),income=L.reduce(function(a,p){return a+(isIn(p)?Number(p.cost||0):0);},0),net=income-total,by={},cnt={};
     L.forEach(function(p){var d=p.dept||'Other';if(!isIn(p))by[d]=(by[d]||0)+Number(p.cost||0);cnt[p.status]=(cnt[p.status]||0)+1;});
     var deps=Object.keys(by).sort(function(a,b){return by[b]-by[a];});
-    var k='<div class="pj-kpi main"><div class="ic">'+pjI('layers')+'</div><div style="min-width:0"><b>'+usd(total)+'</b><span>Total Expenses</span></div></div>'+
+    var k='<div class="pj-kpi main"><div class="ic">'+pjI('layers')+'</div><div style="min-width:0"><b>'+usd(total)+'</b><span>Open expenses</span></div></div>'+
       '<div class="pj-kpi"><div class="ic" style="background:#E3F6E8;color:#157A2F">'+pjI('coins')+'</div><div style="min-width:0"><b style="color:#157A2F">'+usd(income)+'</b><span>Total Income</span></div></div>'+
       '<div class="pj-kpi"><div class="ic" style="background:#F1E8FF;color:#7C3AED">'+pjI('target')+'</div><div style="min-width:0"><b'+(net<0?' style="color:#B42318"':'')+'>'+(net<0?'-':'')+usd(Math.abs(net))+'</b><span>Net balance</span></div></div>'+
-      '<div class="pj-kpi"><div class="ic" style="background:#E3EDFF;color:#1D5FE0">'+pjI('clip')+'</div><div><b>'+L.length+'</b><span>Total Projects</span></div></div>';
+      '<div class="pj-kpi"><div class="ic" style="background:#E3EDFF;color:#1D5FE0">'+pjI('clip')+'</div><div style="min-width:0"><b>'+usd(done)+'</b><span>Completed</span></div></div>';
     $('pjkpis').innerHTML=k;
     // status donut
     var order=['In Progress','Planned','Not Started','Completed'],C=2*Math.PI*42,off=0,arcs='';
@@ -3142,10 +3143,10 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<text x="60" y="60" text-anchor="middle" style="font:900 30px Mulish,sans-serif;fill:#0E1B3D;stroke:none">'+L.length+'</text><text x="60" y="80" text-anchor="middle" style="font:600 12px Mulish,sans-serif;fill:#1F2A44;stroke:none">Projects</text></svg>'+
       '<div class="pj-leg">'+order.map(function(st){return '<div><i style="background:'+PJ_ST[st][1]+'"></i>'+st+'<b>'+(cnt[st]||0)+'</b></div>';}).join('')+'</div></div>';
     // budget
-    var B=PJ.budget,pct=B?Math.round(total/B*100):0,rem=B-total;
-    $('pjbudget').innerHTML='<div class="pj-bud">'+(B?'<div class="top"><b>'+usd(total)+'</b> of '+usd(B)+'</div><div class="bar"><div class="pj-track"><i style="width:'+Math.min(100,pct)+'%;background:'+(pct>100?'#E5484D':'#1E9B3B')+'"></i></div><span class="pj-pct"'+(pct>100?' style="background:#FDE8E8;color:#B42318"':'')+'>'+pct+'%</span></div>'
+    var B=PJ.budget,pct=B?Math.round((total+done)/B*100):0,rem=B-total-done;
+    $('pjbudget').innerHTML='<div class="pj-bud">'+(B?'<div class="top"><b>'+usd(total+done)+'</b> of '+usd(B)+'</div><div class="bar"><div class="pj-track"><i style="width:'+Math.min(100,pct)+'%;background:'+(pct>100?'#E5484D':'#1E9B3B')+'"></i></div><span class="pj-pct"'+(pct>100?' style="background:#FDE8E8;color:#B42318"':'')+'>'+pct+'%</span></div>'
         :'<p style="margin:0 0 6px;color:#5D6A80;font-weight:600">No budget set yet.</p>')+
-      '<div class="two"><div><div class="ic" style="background:#E3F6E8;color:#157A2F">'+pjI('coins')+'</div><div><b>'+usd(total)+'</b><span>Spent / Committed</span></div></div>'+
+      '<div class="two"><div><div class="ic" style="background:#E3F6E8;color:#157A2F">'+pjI('coins')+'</div><div><b>'+usd(total+done)+'</b><span>Spent / Committed</span></div></div>'+
       '<div><div class="ic" style="background:#F1E8FF;color:#7C3AED">'+pjI('target')+'</div><div><b'+(B&&rem<0?' style="color:#B42318"':'')+'>'+(B?(rem<0?'-':'')+usd(Math.abs(rem)):'—')+'</b><span>Remaining</span></div></div></div>'+
       (PJ.manage?'<p style="margin:12px 0 0;text-align:right"><button class="pj-link" id="pjbedit">'+(B?'Change budget':'Set the budget')+'</button></p>':'')+'</div>';
     var be=$('pjbedit');if(be)be.onclick=function(){$('pjbval').value=B?String(B):'';$('pjbmsg').textContent='';$('pjbmodal').classList.remove('hide');$('pjbval').focus();};
@@ -3161,10 +3162,10 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var list=L.filter(function(p){return (!dv||(p.dept||'Other')===dv)&&(!sv||p.status===sv)&&(!q||[p.name,p.dept,p.purpose,p.status].join(' ').toLowerCase().indexOf(q)>=0);});
     $('pjlist').innerHTML=list.length?'<table><thead><tr><th>Project Name</th><th>Department</th><th>Amount</th><th>Status</th><th>Board</th><th>Dates</th><th>Actions</th></tr></thead><tbody>'+list.map(function(p){
       var m=pjDep(p.dept||'Other'),st=PJ_ST[p.status]||PJ_ST.Planned,pr=Math.max(0,Math.min(100,+p.progress||0));
-      return '<tr><td class="nm"><b>'+esc(p.name)+'</b>'+(p.purpose?'<span>'+esc(p.purpose)+'</span>':'')+((p.files||[]).length?'<div class="pj-clips">'+p.files.map(function(f){return '<button type="button" data-pjf="'+f.id+'" title="Download '+esc(f.name)+'">'+pjI('file')+' '+esc(f.name)+'</button>';}).join('')+'</div>':'')+'</td>'+
+      return '<tr'+(p.status==='Completed'?' class="pj-done"':'')+'><td class="nm"><b>'+esc(p.name)+'</b>'+(p.purpose?'<span>'+esc(p.purpose)+'</span>':'')+((p.files||[]).length?'<div class="pj-clips">'+p.files.map(function(f){return '<button type="button" data-pjf="'+f.id+'" title="Download '+esc(f.name)+'">'+pjI('file')+' '+esc(f.name)+'</button>';}).join('')+'</div>':'')+'</td>'+
         '<td data-l="Department">'+(p.dept?'<span class="pj-chip" style="background:'+m[2]+';color:'+m[1]+'">'+pjI(m[0])+'<span>'+esc(p.dept)+'</span></span>':'')+'</td>'+
-        '<td class="m" data-l="Amount">'+(isIn(p)?'<span style="color:#157A2F">+'+usd(p.cost)+'</span><small class="pj-mty in">Income</small>':usd(p.cost)+'<small class="pj-mty">Expense</small>')+'</td>'+
-        '<td data-l="Status"><span class="pj-st" style="background:'+st[2]+';color:'+st[3]+'"><span style="color:'+st[1]+';display:grid">'+pjI(st[0])+'</span>'+esc(p.status)+'</span></td>'+
+        '<td class="m" data-l="Amount">'+(isIn(p)?'<span class="pj-amt" style="color:#157A2F">+'+usd(p.cost)+'</span><small class="pj-mty in">Income</small>':'<span class="pj-amt">'+usd(p.cost)+'</span><small class="pj-mty">Expense</small>')+'</td>'+
+        '<td data-l="Status">'+(pjMine(p)?'<select class="pj-ap pj-stsel" data-pjst="'+p.id+'" style="background:'+st[2]+';color:'+st[3]+'" aria-label="Status for '+esc(p.name)+'">'+PJ.statuses.map(function(x){return '<option'+(x===p.status?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>':'<span class="pj-st" style="background:'+st[2]+';color:'+st[3]+'"><span style="color:'+st[1]+';display:grid">'+pjI(st[0])+'</span>'+esc(p.status)+'</span>')+'</td>'+
         '<td data-l="Board">'+pjAppr(p)+'</td>'+
         '<td class="m pj-dt" data-l="Dates">'+(p.start_on||p.end_on?esc(p.start_on?pjDay(p.start_on):'Start not set')+'<small>to '+esc(p.end_on?pjDay(p.end_on):'not set')+'</small>':'<span>Added '+esc(fmtDate(p.added_on))+'</span>')+
           (p.end_on&&p.status!=='Completed'&&p.end_on<new Date().toISOString().slice(0,10)?'<em class="pj-late">Past due</em>':'')+'</td>'+
@@ -3175,6 +3176,11 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function pjAppr(p){var a=p.approval||'Waiting',c=PJ_AP[a]||PJ_AP.Waiting,t=p.approval_on?' title="'+esc(a+' on '+fmtDate(p.approval_on)+(p.approval_by?' by '+p.approval_by:''))+'"':'';
     if(!PJ.manage)return '<span class="pj-ap" style="background:'+c[0]+';color:'+c[1]+'"'+t+'>'+esc(a)+'</span>';
     return '<select class="pj-ap" data-ap="'+p.id+'" style="background:'+c[0]+';color:'+c[1]+'"'+t+' aria-label="Board approval for '+esc(p.name)+'">'+Object.keys(PJ_AP).map(function(x){return '<option'+(x===a?' selected':'')+'>'+x+'</option>';}).join('')+'</select>';}
+  // Quick status change from the list (Jimmy, Dec 6): choosing Completed strikes the project through and takes its cost off the open expenses.
+  document.addEventListener('change',function(e){var t=e.target;if(!t.matches||!t.matches('[data-pjst]'))return;var p=PJ.list.filter(function(x){return String(x.id)===t.getAttribute('data-pjst');})[0];if(!p)return;
+    var o={id:p.id,name:p.name,dept:p.dept||'',purpose:p.purpose||'',cost:p.cost,actual_cost:p.actual_cost!=null?p.actual_cost:p.cost,status:t.value,progress:t.value==='Completed'?100:(p.progress||0),start_on:p.start_on||'',end_on:p.end_on||'',money_type:p.money_type||'Expense'};
+    t.disabled=true;pjPost('/projects/save',{project:o}).then(function(j){var n=j.project;n.files=p.files||[];var i=PJ.list.indexOf(p);if(i>=0)PJ.list[i]=n;renderProj();toast(n.status==='Completed'?'Marked completed':'Status saved');})
+    .catch(function(err){t.disabled=false;t.value=p.status;toast('Not saved: '+err.message);});});
   function pjSide(){var L=PJ.list,today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+60*864e5).toISOString().slice(0,10),need=[];
     L.forEach(function(p){if(p.status==='Completed')return;
       if(p.end_on&&p.end_on<today)need.push([0,p,'Past due since '+pjDay(p.end_on),'#B4232F']);
