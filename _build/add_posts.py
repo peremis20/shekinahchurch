@@ -165,3 +165,5 @@ if __name__ == '__main__':
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     main(sys.argv[1])
+    import slim_posts  # Dec 6, 2026: keep pages light after the POSTS sync
+    slim_posts.run(ROOT)

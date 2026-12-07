@@ -22,7 +22,7 @@
 #site-edit-bar{position:fixed;right:16px;bottom:16px;z-index:100000;display:flex;align-items:center;gap:10px;background:#13294B;color:#fff;font:600 14px/1.3 -apple-system,BlinkMacSystemFont,sans-serif;padding:10px 10px 10px 16px;border-radius:40px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 #site-edit-bar button{border:none;border-radius:40px;background:#E2B85C;color:#13294B;font:700 14px/1 -apple-system,BlinkMacSystemFont,sans-serif;padding:10px 16px;cursor:pointer}
 #site-edit-bar .x{background:transparent;color:#fff;padding:10px 8px}</style>
-<script>document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;var b=t.closest('.mm-btn');if(b){var g=b.previousElementSibling&&b.previousElementSibling.classList.contains('mm')?b.previousElementSibling:b.parentElement;g.classList.add('open');return;}if(!window.matchMedia('(max-width:760px)').matches)return;var h=t.closest('.mf > * > :first-child');if(h)h.parentElement.classList.toggle('open');});</script>
+<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href*="youtube.com"],a[href*="youtu.be"]');if(a&&window.gtag)try{gtag('event','watch_live_click',{link_url:a.href});}catch(x){}},true);/* Dec 6, 2026: count Watch Live and YouTube clicks */document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;var b=t.closest('.mm-btn');if(b){var g=b.previousElementSibling&&b.previousElementSibling.classList.contains('mm')?b.previousElementSibling:b.parentElement;g.classList.add('open');return;}if(!window.matchMedia('(max-width:760px)').matches)return;var h=t.closest('.mf > * > :first-child');if(h)h.parentElement.classList.toggle('open');});</script>
 <script>(function(){
   var on=/[?&]edit(=|&|$)/.test(location.search);
   if(!on) return;
@@ -713,7 +713,7 @@ image-slot::part(credit){display:none !important}
         <input id="pr-name" placeholder="Your name (optional)" style="padding:14px;border:1px solid #D9CFB8;border-radius:8px;background:#FFFFFF;color:#1B2433">
         <input id="pr-contact" placeholder="Email or phone (optional)" style="padding:14px;border:1px solid #D9CFB8;border-radius:8px;background:#FFFFFF;color:#1B2433">
         <textarea id="pr-msg" placeholder="Your prayer request" rows="5" style="padding:14px;border:1px solid #D9CFB8;border-radius:8px;background:#FFFFFF;color:#1B2433;resize:vertical"></textarea><div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><input id="hp-pr" type="text" tabIndex="-1" autoComplete="off" placeholder="Leave empty"></div>
-        <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:#3D4554"><input id="pr-private" type="checkbox" style="width:18px;height:18px;accent-color:#0E4A36">Keep my request private (pastor only)</label>
+        <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:#3D4554"><input id="pr-private" type="checkbox" style="width:18px;height:18px;accent-color:#0E4A36">Keep my request private (only the pastor and our website administrator can read it)</label>
         <label style="display:flex;gap:10px;align-items:center;font-size:15px;color:#3D4554;cursor:pointer"><input id="pr-sub" type="checkbox" style="width:18px;height:18px;accent-color:#0E4A36;flex:none">Email me the free 7 Days of Hope devotional and newsletter</label>
         <button onClick="{{ sendPrayer }}" style="background:#0E4A36;color:#FFFFFF;border:none;border-radius:40px;padding:16px;font-size:16px;font-weight:700" style-hover="background:#0A3A2A">{{ t.sendPrayer }}</button>
       </sc-if>
@@ -1703,7 +1703,7 @@ function routeFromLocation() {
   if (/^\/kreyol\/planifye-vizit\/?$/.test(path)) return { page: 'visit', vLang: 'kr' };
   const m = path.match(/^\/blog\/([^/]+)\/?$/);
   if (m && MOVED_POSTS[m[1]]) { location.replace(MOVED_POSTS[m[1]]); return { page: 'home' }; }
-  if (m) { const p = POSTS.find(x => postSlug(x) === m[1] || x.id === m[1]); return { page: 'post', postSlug: m[1], postId: p ? p.id : null }; }
+  if (m) { const p = POSTS.find(x => postSlug(x) === m[1] || x.id === m[1]); if (p && p.body) { try { sessionStorage.removeItem('slimrl:' + m[1]); } catch (e) {} } if (p && !p.body) { let k = 'slimrl:' + m[1], done = false; try { done = sessionStorage.getItem(k) === '1'; sessionStorage.setItem(k, '1'); } catch (e) { done = true; } if (!done) { location.reload(); } } return { page: 'post', postSlug: m[1], postId: p ? p.id : null }; }
   const norm = path.replace(/\/?$/, '/');
   for (const k in ROUTE_PATHS) { if (k !== 'home' && norm === ROUTE_PATHS[k]) return { page: k }; }
   return { page: 'home' };
@@ -1755,7 +1755,7 @@ class Component extends DCLogic {
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); el._commitView && el._commitView(); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   }
-  nav(page, extra) { return e => { if (e && e.preventDefault) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); } this.go(page, extra); }; }
+  nav(page, extra) { return e => { if (e && e.preventDefault) { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return; e.preventDefault(); } if (page === 'post' && extra) { const tp = POSTS.find(x => x.id === extra.postId); if (tp && !tp.body) { location.href = postPath(tp); return; } } this.go(page, extra); }; }
   go(page, extra) { this.setState({ page, menuOpen: false, ...(extra || {}) }, () => this.syncVisitHead()); window.scrollTo(0, 0); try { const want = page === 'post' ? postPath(POSTS.find(p => p.id === ((extra && extra.postId) || this.state.postId))) : (ROUTE_PATHS[page] || '/'); if (location.pathname !== want || location.hash) history.pushState(null, '', want); } catch (e) {} }
   syncVisitHead() { const on = this.state.page === 'visit'; const pg = this.state.page; const SP = window.__SEO_PAGES || {}; let S = (on && this.state.vLang === 'kr' && SP.visitkr) ? SP.visitkr : (SP[pg] || (on ? window.__SEO_VISIT : window.__SEO_HOME)); if (pg === 'post') { const P = POSTS.find(x => x.id === this.state.postId); if (P) S = { title: P.title + ' | Shekinah Haitian SDA Church', desc: P.excerpt || (S && S.desc) || '', url: 'https://shekinahsda.org' + postPath(P), ogTitle: P.title }; } if (S) { document.title = S.title; const set = (sel, attr, v) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, v); }; set('meta[name="description"]', 'content', S.desc); set('link[rel="canonical"]', 'href', S.url); set('meta[property="og:url"]', 'content', S.url); set('meta[property="og:title"]', 'content', S.ogTitle); set('meta[property="og:description"]', 'content', S.desc); } const LP = pg === 'post' ? POSTS.find(x => x.id === this.state.postId) : null; document.documentElement.lang = (on && this.state.vLang === 'kr') || (LP && String(LP.lang || '').startsWith('ht')) ? 'ht' : 'en'; }
   componentDidUpdate(pp, ps) { if (ps.page !== this.state.page || ps.postId !== this.state.postId || ps.vLang !== this.state.vLang) this.syncVisitHead(); }

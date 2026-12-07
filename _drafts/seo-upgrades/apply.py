@@ -55,3 +55,6 @@ for f in files:
     u = t[:a0] + posts_js + t[e:]
     if u != t: open(f, 'w', encoding='utf-8').write(u); n += 1
 print('synced POSTS in', n, 'files')
+sys.path.insert(0, os.path.join(ROOT, '_build'))
+import slim_posts  # Dec 6, 2026: pages carry only their own article text
+slim_posts.run(ROOT)
