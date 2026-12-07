@@ -1641,7 +1641,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'team',grp:'ppl',label:'Team',icon:'team',title:'Team',sub:'Who can sign in and what they can do.',need:'team_manage'},
     {k:'rsvp',grp:'mng',label:'RSVP',icon:'ticket',title:'RSVP',sub:'Invite people with a QR code and see who is coming.'},
     {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'Any church order: shirts, meals, books, tickets, sign ups. Payments and pickup.',need:'calendar_edit',need2:'team_manage'},
-    {k:'giving',grp:'mng',label:'Giving',icon:'money',title:'Giving Causes',sub:'The causes on the public giving page, what came in for each, and who gave.',need:'calendar_edit',need2:'team_manage'},
+    {k:'giving',hidden:true,grp:'mng',label:'Giving',icon:'money',title:'Giving Causes',sub:'The causes on the public giving page, what came in for each, and who gave.',need:'calendar_edit',need2:'team_manage'},
     {k:'meetings',grp:'mng',label:'Meetings',icon:'clip',title:'Meetings',sub:'Business and board meetings: agenda, votes, action items and minutes.',need:'meetings'},
     {k:'assets',grp:'mng',label:'Asset Library',icon:'image',title:'Asset Library',sub:'Mail card designs for our Lob campaigns. One place, always up to date.'},
     {k:'reports',grp:'mng',label:'Reports',icon:'chart',title:'Reports',sub:'How the website is serving people, by the numbers.',need:'messages_manage'},
@@ -1656,7 +1656,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(n.k==='messages')return nw.filter(function(i){return i.kind!=='newsletter';}).length;var kd=({prayer:'prayer',contact:'contact',visit:'visit',newsletter:'newsletter'})[n.k];
     return kd?nw.filter(function(i){return i.kind===kd;}).length:0;}
   function renderNav(){
-    var list=NAV.filter(function(n){if(n.area&&!n.area.some(sees)&&!(n.orPerm&&can(n.orPerm)))return false;return !n.need||can(n.need)||(n.need2&&can(n.need2));});
+    var list=NAV.filter(function(n){if(n.hidden)return false;if(n.area&&!n.area.some(sees)&&!(n.orPerm&&can(n.orPerm)))return false;return !n.need||can(n.need)||(n.need2&&can(n.need2));});
     var btn=function(n){var c=navCount(n);return '<button data-nav="'+n.k+'" class="'+(n.k===cur?'on':'')+'" title="'+esc(n.label)+'">'+I(n.icon)+'<span>'+n.label+'</span>'+(c?(n.k==='newsletter'?'<span class="badge nb-new">'+(c>1?c+' New':'New')+'</span>':'<span class="badge">'+c+'</span>'):'')+'</button>';};
     var h='',done={};
     list.forEach(function(n){
