@@ -30,7 +30,8 @@
     "guide": "Guide",
     "journal": "Journal",
     "printable": "Printable",
-    "sample": "Free sample"
+    "sample": "Free sample",
+    "devotional": "Devotional"
   },
   "items": [
     {
@@ -398,6 +399,22 @@
       "file": "files/he-sees-your-tears-preview.pdf",
       "parent": "he-sees-your-tears",
       "summary": "The cover, the How to use page, the help page for hard days and all of Day 1, Jesus Wept."
+    },
+    {
+      "id": "7-days-of-hope",
+      "title": "7 Days of Hope",
+      "category": "peace",
+      "type": "devotional",
+      "format": "Read online",
+      "language": "English",
+      "access": "free",
+      "status": "available",
+      "order": 3,
+      "added": "2026-12-06",
+      "cover": "img/7-days-of-hope/cover.jpg",
+      "cover_alt": "7 Days of Hope, a free devotional with one Bible promise for each day of the week",
+      "page": "../7-days-of-hope/",
+      "summary": "Seven short readings for hard days: a Bible promise, a few honest words and one small step for each day. Free to read online."
     },
     {
       "id": "learn-to-pray-again",
