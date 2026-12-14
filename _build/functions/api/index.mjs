@@ -1419,7 +1419,7 @@ const ROUTES = {
   'POST /members/updates': updatesList, 'POST /members/updates/approve': updatesApprove, 'POST /members/updates/dismiss': updatesDismiss,
   'POST /members/households': householdSuggest, 'POST /members/household': householdAnswer, 'POST /members/list': memberList, 'POST /members/find': memberFind, 'POST /members/save': memberSave, 'POST /members/delete': memberDelete, 'POST /members/merge': memberMerge, 'POST /members/read': memberRead, 'POST /members/import': memberImport,
   'POST /admin/cards/save': cardsSave, 'POST /admin/cards/key': cardsKey, 'POST /admin/cards/preview': cardsPreview,
-  'POST /rsvp/event': rsvpEventSave, 'POST /rsvp/event/delete': rsvpEventDelete, 'POST /rsvp/responses': rsvpResponses, 'POST /rsvp/response/delete': rsvpResponseDelete, 'POST /rsvp/response/add': rsvpResponseAdd, 'POST /rsvp/response/update': rsvpResponseUpdate,
+  'POST /rsvp/event': rsvpEventSave, 'POST /rsvp/event/delete': rsvpEventDelete, 'POST /rsvp/responses': rsvpResponses, 'POST /rsvp/response/delete': rsvpResponseDelete, 'POST /rsvp/response/add': rsvpResponseAdd, 'POST /rsvp/response/update': rsvpResponseUpdate, 'POST /rsvp/key': rsvpKey,
   'POST /orders/item': orderItemSave, 'POST /orders/item/delete': orderItemDelete, 'POST /orders/list': orderList, 'POST /orders/add': orderAdd, 'POST /orders/update': orderUpdate,
   'POST /meetings/get': meetingGet, 'POST /meetings/save': meetingSave, 'POST /meetings/delete': meetingDelete, 'POST /meetings/motion': motionSave, 'POST /meetings/motion/delete': motionDelete,
   'POST /meetings/action': actionSave, 'POST /meetings/action/delete': actionDelete, 'POST /meetings/search': meetingSearch,
@@ -1579,7 +1579,32 @@ async function rsvpEvents(me) {
       (SELECT count(*) FROM rsvps r WHERE r.event_id = e.id AND NOT r.coming)::int AS declined,
       (SELECT coalesce(sum(guests), 0) FROM rsvps r WHERE r.event_id = e.id AND r.coming)::int AS people
     FROM rsvp_events e ORDER BY e.starts_on DESC, e.id DESC`);
-  return { events, can_edit: !!(me.perms.calendar_edit || me.perms.team_manage) };
+  const out = { events, can_edit: !!(me.perms.calendar_edit || me.perms.team_manage) };
+  if (me.perms.team_manage) { const k = await one("SELECT value, to_char(updated_at, 'Mon DD') AS d FROM automation_status WHERE key = 'gh_dispatch_key'"); out.preview_key = k && k.value ? { on: true, last4: k.value.slice(-4), since: k.d } : { on: false }; }
+  return out;
+}
+// Instant share previews (Jimmy, Dec 13, 2026): GitHub often skips the 10 minute schedule of the share page job,
+// so saving an event starts that job right away when an admin has saved a GitHub key (Actions write on this one repo).
+const GH_JOB = 'https://api.github.com/repos/peremis20/shekinahchurch/actions/workflows/rsvp-pages.yml/dispatches';
+async function ghKick(key) {
+  try {
+    const r = await fetch(GH_JOB, { method: 'POST', headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json', 'User-Agent': 'shekinah-api', 'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: 'main' }), signal: AbortSignal.timeout(6000) });
+    return r.status;
+  } catch { return 0; }
+}
+async function rsvpPreviewKick() {
+  const k = await one("SELECT value FROM automation_status WHERE key = 'gh_dispatch_key'");
+  return k && k.value ? (await ghKick(k.value)) === 204 : false;
+}
+async function rsvpKey(me, b) {
+  allow(me, 'team_manage');
+  const key = str(b && b.key, 300).trim();
+  if (!key) { await q("DELETE FROM automation_status WHERE key = 'gh_dispatch_key'"); return { ok: true, removed: true }; }
+  need(/^(github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{30,})$/.test(key), 400, 'That is not a GitHub key. It starts with github_pat_');
+  const st = await ghKick(key);
+  need(st === 204, 400, st === 401 ? 'GitHub did not accept that key. Please copy it again.' : st === 403 || st === 404 ? 'That key cannot start the job. Give it access to the shekinahchurch repository with Actions set to Read and write.' : 'Could not reach GitHub. Please try again.');
+  await q(`INSERT INTO automation_status (key, value, updated_at) VALUES ('gh_dispatch_key', $1, now()) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`, [key]);
+  return { ok: true, last4: key.slice(-4) };
 }
 async function rsvpEventSave(me, b) {
   rsvpEdit(me);
@@ -1591,12 +1616,13 @@ async function rsvpEventSave(me, b) {
   if (id) {
     const r = await wrote(`UPDATE rsvp_events SET title = $2, starts_on = $3::date, start_time = $4, location = $5, description = $6, closed = $7, updated_at = now() WHERE id = $1 RETURNING ${RSVP_COLS}`, [id, title, date, time, location, description, closed]);
     need(r, 404, 'That event was not found.');
-    return { event: r };
+    return { event: r, preview: await rsvpPreviewKick() };
   }
   for (let i = 0; i < 5; i++) {
     const code = randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 6);
     if (code.length < 6 || await one('SELECT 1 AS x FROM rsvp_events WHERE code = $1', [code])) continue;
-    return { event: await wrote(`INSERT INTO rsvp_events (code, title, starts_on, start_time, location, description, closed, created_by) VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8) RETURNING ${RSVP_COLS}`, [code, title, date, time, location, description, closed, me.email]) };
+    const event = await wrote(`INSERT INTO rsvp_events (code, title, starts_on, start_time, location, description, closed, created_by) VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8) RETURNING ${RSVP_COLS}`, [code, title, date, time, location, description, closed, me.email]);
+    return { event, preview: await rsvpPreviewKick() };
   }
   throw new Fail(500, 'Please try again.');
 }

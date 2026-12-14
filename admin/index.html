@@ -268,7 +268,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .rv-k{flex:1 1 170px;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #E3E8F0;border-radius:16px;padding:16px 18px;box-shadow:0 8px 24px rgba(19,37,79,.05)}
 .rv-k .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none}.rv-k .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rv-k b{display:block;font-size:26px;line-height:1.1;color:#0B2152;font-weight:800}.rv-k span{font-size:13.5px;color:#5D6A80;font-weight:700}
-.rv-new{height:48px;align-self:center;display:inline-flex;align-items:center;gap:8px;padding:0 20px;border:0;border-radius:12px;background:linear-gradient(180deg,#22A052,#178441);color:#fff;font:800 15px Mulish,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(27,138,74,.28);transition:transform .12s;white-space:nowrap}.rv-new:hover{transform:translateY(-1px)}.rv-new svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+.rv-pk{margin:0 0 14px;padding:12px 14px;border:1px solid #D6E8DA;background:#F2FAF4;border-radius:6px;font-size:14px;color:#2F3642}.rv-pk.off{border-color:#EADFC6;background:#FBF7EE}.rv-pk b{color:#13294B}.rv-pkx{background:none;border:0;color:#9A3412;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}.rv-pkf{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.rv-pkf input{flex:1;min-width:220px;padding:9px 11px;border:1px solid #CFD6E3;border-radius:6px;font:inherit}.rv-new{height:48px;align-self:center;display:inline-flex;align-items:center;gap:8px;padding:0 20px;border:0;border-radius:12px;background:linear-gradient(180deg,#22A052,#178441);color:#fff;font:800 15px Mulish,system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(27,138,74,.28);transition:transform .12s;white-space:nowrap}.rv-new:hover{transform:translateY(-1px)}.rv-new svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
 .rv-form{background:#fff;border:1px solid #E3E8F0;border-radius:16px;padding:22px 24px;margin-bottom:20px;box-shadow:0 8px 24px rgba(19,37,79,.06)}
 .rv-form h3{margin:0 0 16px;font-size:19px;color:#0B2152;font-weight:800}
 .rv-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}.rv-grid .w{grid-column:1/-1}.rv-grid .w2{grid-column:span 2}
@@ -2964,7 +2964,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function rvSvg(e){var q=rvQr(e);return q?q.createSvgTag({cellSize:4,margin:2,scalable:true}):'';}
   function rvState(e){return e.past?['p','Past']:e.closed?['c','Closed']:['o','Open'];}
   function loadRsvp(){var b=$('rv');b.innerHTML='<div class="rv-empty">Loading...</div>';
-    api('/rsvp/events').then(function(j){RV.list=j.events||[];RV.can=!!j.can_edit;if(RV.open&&!RV.list.some(function(e){return e.id===RV.open;}))RV.open=null;rvRender();})
+    api('/rsvp/events').then(function(j){RV.list=j.events||[];RV.can=!!j.can_edit;RV.pk=j.preview_key||null;if(RV.open&&!RV.list.some(function(e){return e.id===RV.open;}))RV.open=null;rvRender();})
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
   function rvFormHtml(e){e=e||{};var isNew=!e.id;
     return '<div class="rv-form" id="rvform"><h3>'+(isNew?'New RSVP event':'Edit event')+'</h3><div class="rv-grid">'+
@@ -2983,6 +2983,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('ticket')+'</div><div><b>'+n+'</b><span>RSVPs</span></div></div>'+
       '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+rvI('users')+'</div><div><b>'+pp+'</b><span>People coming</span></div></div>'+
       (RV.can?'<button type="button" class="rv-new" data-rv="new">'+rvI('plus')+'New RSVP event</button>':'')+'</div>';
+    if(RV.pk)k+=RV.pk.on?'<div class="rv-pk"><b>Instant share previews are on.</b> New events get their share image in about 2 minutes. <button type="button" class="rv-pkx" data-rv="pkoff">Remove key ending '+esc(RV.pk.last4)+'</button></div>'
+      :'<div class="rv-pk off"><b>Instant share previews are off.</b> Shared links can wait hours for their image. Paste the GitHub key here to turn them on. <span class="rv-pkf"><input type="password" id="rvpk" placeholder="github_pat_..." autocomplete="off"><button type="button" class="rv-b pri" data-rv="pksave">Save key</button></span></div>';
     var f=RV.edit?rvFormHtml(RV.edit==='new'?null:RV.list.filter(function(e){return e.id===RV.edit;})[0]):'';
     var L=RV.list.length?'<div class="rv-list">'+RV.list.map(function(e){var s=rvState(e);
       return '<article class="rv-ev"><div class="rv-h"><div class="rv-d"><i>'+esc(rvDate(e.date,{month:'short'}).toUpperCase())+'</i><b>'+esc(String(+e.date.slice(8)))+'</b></div><div style="min-width:0"><h4>'+esc(e.title)+'</h4><p>'+esc(rvDate(e.date,{weekday:'short',month:'short',day:'numeric'}))+(e.time?' at '+esc(rvTime(e.time)):'')+(e.location?' &middot; '+esc(e.location):'')+'</p></div><span class="rv-st '+s[0]+'">'+s[1]+'</span></div>'+
@@ -3041,6 +3043,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   $('rv').addEventListener('change',function(ev){var g=ev.target.closest('[data-g]');if(!g)return;var v=Math.round(Number(g.value));if(!(v>=1&&v<=50)){toast('Use a number from 1 to 50.');rvSync(true);return;}
     rvPost('/rsvp/response/update',{id:Number(g.getAttribute('data-g')),guests:v}).then(function(){toast('Saved');rvSync(true);}).catch(function(x){toast(x.message);});});
   $('rv').addEventListener('click',function(ev){var b=ev.target.closest('[data-rv]');if(!b)return;var a=b.getAttribute('data-rv'),id=Number(b.getAttribute('data-id'));
+    if(a==='pksave'||a==='pkoff'){var v=a==='pksave'?(($('rvpk')||{}).value||'').trim():'';if(a==='pksave'&&!v){toast('Paste the key first');return;}b.disabled=true;
+      api('/rsvp/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:v})}).then(function(){toast(v?'Key saved. Instant share previews are on.':'Key removed');loadRsvp();}).catch(function(x){b.disabled=false;toast(x.message);});return;}
     var e=RV.list.filter(function(x){return x.id===id;})[0];
     if(a==='new'){RV.edit='new';rvRender();}
     else if(a==='cancel'){RV.edit=null;rvRender();}
@@ -3051,7 +3055,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     else if(a==='copy'&&e){var u=rvUrl(e);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');},function(){window.prompt('Copy this link',u);});}
     else if(a==='save'){var o={title:$('rvt').value.trim(),date:$('rvd').value,time:$('rvh').value,location:$('rvl').value.trim(),description:$('rvs').value.trim()};if(RV.edit!=='new'){o.id=RV.edit;o.closed=!!($('rvc')&&$('rvc').checked);}
       if(!o.title){toast('Please add a title.');$('rvt').focus();return;}if(!o.date){toast('Please pick the date.');$('rvd').focus();return;}
-      b.disabled=true;rvPost('/rsvp/event',o).then(function(j){var isNew=RV.edit==='new';RV.edit=null;toast(isNew?'Event created. Its QR code is ready.':'Saved');if(!isNew){loadRsvp();return;}api('/rsvp/events').then(function(k){RV.list=k.events||[];RV.can=!!k.can_edit;rvOpen(j.event.id);});}).catch(function(x){b.disabled=false;toast(x.message);});}
+      b.disabled=true;rvPost('/rsvp/event',o).then(function(j){var isNew=RV.edit==='new';RV.edit=null;toast(isNew?(j.preview?'Event created. Its QR code is ready, and the share image will be ready in about 2 minutes.':'Event created. Its QR code is ready.'):'Saved');if(!isNew){loadRsvp();return;}api('/rsvp/events').then(function(k){RV.list=k.events||[];RV.can=!!k.can_edit;rvOpen(j.event.id);});}).catch(function(x){b.disabled=false;toast(x.message);});}
     else if(a==='del'&&e){if(!window.confirm('Delete "'+e.title+'" and its '+e.responses+' RSVP'+(e.responses===1?'':'s')+'? This cannot be undone.'))return;rvPost('/rsvp/event/delete',{id:id}).then(function(){toast('Event deleted');RV.open=null;loadRsvp();}).catch(function(x){toast(x.message);});}
     else if(a==='flip'){var rf=RV.resp.filter(function(x){return x.id===id;})[0];if(!rf)return;rvPost('/rsvp/response/update',{id:id,coming:!rf.coming}).then(function(){toast(rf.coming?'Marked can\'t come':'Marked coming');rvSync();}).catch(function(x){toast(x.message);});}
     else if(a==='rm'){var r=RV.resp.filter(function(x){return x.id===id;})[0];if(!r||!window.confirm('Remove '+r.name+' from this list?'))return;rvPost('/rsvp/response/delete',{id:id}).then(function(){toast('Removed');rvSync();}).catch(function(x){toast(x.message);});}
