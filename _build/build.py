@@ -210,18 +210,27 @@ def head_block(s, extra_ld=None, noindex=False, key=None, post=None):
     return '\n'.join(parts) + '\n'
 
 
+TPL_URL_RE = re.compile(r'(\s)(href|src)="(\{\{[^"]*\}\})"')
+
+
 def assemble(s, ssr_html, extra_ld=None, noindex=False, key=None, post=None):
     h = template_src
     anchor = '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
     assert h.count(anchor) == 1
     h = h.replace(anchor, anchor + head_block(s, extra_ld, noindex, key, post))
     xs, xe = h.index('<x-dc>'), h.index('</x-dc>') + len('</x-dc>')
-    boot = ('<script>(function(){var t=document.getElementById("dc-src");if(t)t.replaceWith(t.content);'
+    # Template links (Dec 14, 2026, tech): href="{{ x }}" and src="{{ x }}" inside the inert template were read by
+    # crawlers as real links and led to 404 pages such as /blog/{{ n.href }}. Ship them as data-tpl-href and
+    # data-tpl-src. The boot script below and parseDcText in support.js put them back before the runtime reads them.
+    tpl = TPL_URL_RE.sub(r'\1data-tpl-\2="\3"', h[xs:xe])
+    boot = ('<script>(function(){var t=document.getElementById("dc-src");'
+            'if(t){var x=document.createElement("template");x.innerHTML=t.innerHTML.replace(/(\\s)data-tpl-(href|src)="/g,"$1$2=\\"");'
+            't.replaceWith(x.content);}'
             'var o=new MutationObserver(function(){var r=document.getElementById("dc-root");'
             'if(r&&r.childElementCount){var s=document.getElementById("ssr");if(s)s.remove();o.disconnect();}});'
             'o.observe(document.documentElement,{childList:true,subtree:true});})();</script>')
     ssr = '<div id="ssr">' + ssr_html + '</div>\n' if ssr_html else ''
-    return h[:xs] + ssr + '<template id="dc-src">' + h[xs:xe] + '</template>' + boot + h[xe:]
+    return h[:xs] + ssr + '<template id="dc-src">' + tpl + '</template>' + boot + h[xe:]
 
 
 def clean_ssr(markup):

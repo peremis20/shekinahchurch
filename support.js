@@ -40,7 +40,7 @@
     if (!openMatch) return null;
     const close = src.lastIndexOf("</x-dc>");
     if (close === -1 || close < openMatch.index) return null;
-    const template = src.slice(openMatch.index + openMatch[0].length, close);
+    const template = src.slice(openMatch.index + openMatch[0].length, close).replace(/(\s)data-tpl-(href|src)="/g, '$1$2="'); /* Dec 14, 2026: undo build.py data-tpl- link guard */
     const doc = new DOMParser().parseFromString(src, "text/html");
     const scriptEl = doc.querySelector("script[data-dc-script]");
     const { props, preview } = parseDataProps(
