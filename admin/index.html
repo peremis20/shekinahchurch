@@ -2161,6 +2161,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     return '<div class="rbody">'+
       (c.length&&i.kind!=='newsletter'?'<div class="contact" style="margin:0 0 8px">'+c.join('')+'</div>':'')+
       (i.message?'<div class="msg">'+esc(i.message)+'</div>':'')+
+      (!i.email&&!i.phone&&i.kind!=='newsletter'?'<div class="meta" style="font-style:italic">No email or phone was given, so a reply isn\'t possible. You can still pray, add a note and update the status.</div>':'')+
       (extra.length?'<div class="meta">'+extra.join(' &nbsp;|&nbsp; ')+'</div>':'')+
       (i.is_private?'<div class="meta" style="color:#C0283A;font-weight:700">Private, pastor only</div>':'')+
       '<div class="act"><select data-f="status">'+[['new','New'],['in_progress','In progress'],['done','Done'],['archived','Archived']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===i.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
