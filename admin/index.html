@@ -2166,6 +2166,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<div class="act"><select data-f="status">'+[['new','New'],['in_progress','In progress'],['done','Done'],['archived','Archived']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===i.status?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'+
       (can('messages_manage')?'<select data-f="assign" title="Assign to"><option value="">Not assigned</option>'+admins.concat(i.assigned_to&&admins.indexOf(i.assigned_to)<0?[i.assigned_to]:[]).map(function(a){return '<option value="'+esc(a)+'"'+(a===i.assigned_to?' selected':'')+'>'+(a===me?'Me ('+esc(a)+')':esc(a))+'</option>';}).join('')+'</select>':(i.assigned_to?'<span class="meta" style="margin:0">Assigned to '+esc(i.assigned_to)+'</span>':''))+
       '<textarea data-f="note" rows="1" placeholder="Private note for the team">'+esc(i.admin_note||'')+'</textarea>'+
+      '<button class="pbtn" data-a="saverow">Save</button>'+
       (can('messages_manage')&&i.email&&i.kind!=='newsletter'?'<button class="pbtn" data-a="reply">Reply</button>':'')+(can('messages_manage')?'<button class="lbtn" data-a="edit">Edit</button>':'')+(can('messages_delete')?'<button class="dbtn" data-a="delete">Delete</button>':'')+'<span class="saved"></span></div>'+
       '<div class="replybox"></div>'+
       ((replies[i.id]||[]).length?'<div class="meta" style="margin-top:10px">'+replies[i.id].map(function(r){return '<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><b style="color:var(--okgreen)">Replied by '+esc(r.sent_by)+'</b> on '+esc(when(r.sent_at))+'<div style="white-space:pre-wrap;color:var(--ink);margin-top:4px">'+esc(r.body)+'</div></div>';}).join('')+'</div>':'')+
@@ -2421,6 +2422,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       var it=byId(id);show();if(openId&&it&&it.status==='new'){/* opening does not change status */}return;}
     if(a==='menu'){e.stopPropagation();var id2=rowEl.getAttribute('data-id');menuId=String(menuId)===id2?null:id2;show();return;}
     if(a.indexOf('st:')===0){menuId=null;setStatus(rowEl.getAttribute('data-id'),a.slice(3));return;}
+    if(a==='saverow'){saveRow(rowEl);return;}
     if(a==='edit'){var it2=byId(rowEl.getAttribute('data-id'));menuId=null;rowEl.outerHTML=form(it2);return;}
     if(a==='delete'){menuId=null;del(rowEl.getAttribute('data-id'));return;}
     if(a==='reply'){var id3=rowEl.getAttribute('data-id');menuId=null;if(String(openId)!==id3){openId=id3;show();rowEl=document.querySelector('.row[data-id="'+id3+'"]');}openReply(rowEl);return;}
@@ -2431,7 +2433,21 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   });
   $('addbox').addEventListener('click',function(e){var b=e.target.closest('[data-a]');if(!b)return;var a=b.getAttribute('data-a');
     if(a==='savef')submitForm(b.closest('.card'));else if(a==='cancel')$('addbox').innerHTML='';});
-  $('list').addEventListener('change',function(e){var f=e.target.getAttribute('data-f');if(f==='status')setStatus(e.target.closest('[data-id]').getAttribute('data-id'),e.target.value);else if(f==='assign')assign(e.target);else if(f==='note')saveNote(e.target);});
+  // Status, assignment and note are saved together with the Save button (Dec 13, 2026)
+  $('list').addEventListener('input',markRow);$('list').addEventListener('change',markRow);
+  function markRow(e){var f=e.target.getAttribute('data-f');if(f!=='status'&&f!=='assign'&&f!=='note')return;var r=e.target.closest('[data-id]'),m=r&&r.querySelector('.act .saved');if(m){m.textContent='Not saved yet';m.style.color='#C0283A';}}
+  function saveRow(rowEl){
+    var id=rowEl.getAttribute('data-id'),it=byId(id)||{},g=function(f){return rowEl.querySelector('[data-f="'+f+'"]');},msg=rowEl.querySelector('.act .saved'),btn=rowEl.querySelector('[data-a="saverow"]');
+    var st=g('status'),as=g('assign'),nt=g('note'),up={id:id},jobs=[],sent=false;
+    if(st&&st.value!==it.status)up.status=st.value;
+    if(nt&&nt.value!==(it.admin_note||''))up.admin_note=nt.value;
+    if(up.status!==undefined||up.admin_note!==undefined)jobs.push(function(){return api('/admin/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(up)}).then(function(){if(up.status!==undefined)it.status=up.status;if(up.admin_note!==undefined)it.admin_note=up.admin_note;});});
+    if(as&&(as.value||null)!==(it.assigned_to||null))jobs.push(function(){return api('/admin/assign',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:id,email:as.value||null})}).then(function(){it.assigned_to=as.value||null;sent=!!(as.value&&as.value!==me);});});
+    if(!jobs.length){toast('Nothing changed');if(msg)msg.textContent='';return;}
+    btn.disabled=true;if(msg){msg.style.color='';msg.textContent='Saving...';}
+    jobs.reduce(function(p,f){return p.then(f);},Promise.resolve()).then(function(){toast(sent?'Saved. '+as.value+' got an email.':'Saved');refreshAll();})
+      .catch(function(e){btn.disabled=false;if(msg){msg.style.color='#C0283A';msg.textContent='Not saved: '+e.message;}});
+  }
   function openAdd(preset){if($('app').classList.contains('hide'))go('dash');$('addbox').innerHTML=form(null,preset);var n=$('addbox').querySelector('[name="name"]');n&&n.focus();$('inbox').scrollIntoView({behavior:'smooth',block:'start'});}
   $('addentry').onclick=function(){openAdd(curType()||undefined);};
   $('qa').addEventListener('click',function(e){var b=e.target.closest('[data-q]');if(!b)return;var q=b.getAttribute('data-q');
