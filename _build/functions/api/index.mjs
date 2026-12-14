@@ -1190,7 +1190,14 @@ async function submit(req) {
     // Who it is (name, email, phone) is shown for everything except private requests (Jimmy, Nov 23, 2026). Messages stay in the admin.
     const who = row.is_private ? '' : [row.name ? 'Name: ' + row.name : '', row.email ? 'Email: ' + row.email : '', row.phone ? 'Phone: ' + row.phone : ''].filter(Boolean).join('\n');
     const text = 'A new ' + what + ' came in through shekinahsda.org' + (row.is_private || !row.name ? '' : ' from ' + row.name) + '.\n\n' + (who ? who + '\n\n' : '') + 'Sign in to read it and follow up:\n' + SITE + '/admin/';
-    for (const to of await alertList()) await mail({ to, subject: 'New ' + what + ' on the website', tag: 'staff-alert', text });
+    // Only team members who can open this message get its alert (Jimmy, Dec 13, 2026). Addresses that are not team members still get every alert.
+    const team = new Map((await rows('SELECT email, role, title, perms, can_see_private FROM admins WHERE suspended_at IS NULL')).map((a) => [a.email.toLowerCase(), a]));
+    const gone = new Set((await rows('SELECT email FROM admins WHERE suspended_at IS NOT NULL')).map((a) => a.email.toLowerCase()));
+    for (const to of await alertList()) {
+      const a = team.get(to);
+      if (gone.has(to) || (a && !canSee(access(a), row))) continue;
+      await mail({ to, subject: 'New ' + what + ' on the website', tag: 'staff-alert', text });
+    }
   }
   // "Email me the newsletter" box on the prayer, Bible study, contact and visit forms (Nov 23, 2026). No second team alert.
   if (b.subscribe === true && e.kind !== 'newsletter' && EMAIL_RE.test(e.email)) {
