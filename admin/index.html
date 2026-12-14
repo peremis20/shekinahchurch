@@ -3018,6 +3018,33 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     x.fillStyle='#13294B';x.font='800 60px Mulish, Arial, sans-serif';x.fillText('Scan to RSVP',W/2,oy+qs+95);
     x.font='600 30px Mulish, Arial, sans-serif';x.fillStyle='#5D6A80';x.fillText(rvUrl(e).replace(/^https?:\/\//,''),W/2,oy+qs+145);
     return c;}
+  // Share banner (Dec 13, 2026): the same 1200x630 picture _build/tools/rsvp_pages.py draws, made here so the api can publish it at once.
+  function rvBanner(e){return new Promise(function(done){
+    var logo=new Image();logo.onload=draw;logo.onerror=function(){done(null);};logo.src='/assets/logo-dark.png';
+    function wrap(x,t,w,n){var o=[],c='';t.split(/\s+/).forEach(function(s){if(!s)return;var k=(c+' '+s).trim();if(x.measureText(k).width<=w)c=k;else{if(c)o.push(c);c=s;}});if(c)o.push(c);
+      if(o.length>n){o=o.slice(0,n);while(x.measureText(o[n-1]+'...').width>w&&o[n-1].indexOf(' ')>0)o[n-1]=o[n-1].replace(/ \S+$/,'');o[n-1]+='...';}return o;}
+    function rr(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();x.fill();}
+    function draw(){try{
+      var W=1200,H=630,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d'),NAVY='#13294B',GOLD='#E2B85C',M='Mulish, Arial, sans-serif';
+      var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,NAVY);g.addColorStop(1,'#0B1B36');x.fillStyle=g;x.fillRect(0,0,W,H);
+      x.fillStyle=GOLD;x.fillRect(0,H-14,W,14);
+      x.drawImage(logo,64,52,300,Math.round(logo.height*300/logo.width));
+      var p=e.date.split('-').map(Number),d=new Date(p[0],p[1]-1,p[2]),tx=900,ty=150,tw=236,th=252;
+      x.fillStyle='#fff';rr(x,tx,ty,tw,th,28);x.fillStyle=GOLD;rr(x,tx,ty,tw,74,28);x.fillRect(tx,ty+46,tw,28);
+      x.textAlign='center';x.textBaseline='middle';x.fillStyle=NAVY;
+      x.font='800 40px '+M;x.fillText(d.toLocaleDateString('en-US',{month:'short'}).toUpperCase(),tx+tw/2,ty+38);
+      x.font='800 118px '+M;x.fillText(String(d.getDate()),tx+tw/2,ty+74+(th-74)/2-6);
+      x.font='700 26px '+M;x.fillStyle='#C9D0DC';x.fillText(d.toLocaleDateString('en-US',{weekday:'long'}),tx+tw/2,ty+th+34);
+      x.textAlign='left';x.textBaseline='top';var L=64,mw=790;
+      x.font='800 26px '+M;x.fillStyle=GOLD;x.fillText("YOU'RE INVITED",L,196);
+      var sz=64,ls;while(true){x.font='700 '+sz+'px "Libre Baskerville", Georgia, serif';ls=wrap(x,e.title,mw,2);if(sz<=44||ls.every(function(l){return x.measureText(l).width<=mw;}))break;sz-=4;}
+      var y=238;x.fillStyle='#fff';ls.forEach(function(l){x.fillText(l,L,y);y+=Math.floor(sz*1.28);});y+=14;
+      x.font='700 32px '+M;x.fillStyle='#E9EEF6';x.fillText(d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+(e.time?'  |  '+rvTime(e.time):''),L,y);y+=48;
+      if(e.location){x.fillStyle='#C9D0DC';x.fillText(wrap(x,e.location,mw,1)[0]||'',L,y);y+=48;}
+      x.font='800 30px '+M;var lb='Tap to RSVP',pw=Math.round(x.measureText(lb).width)+64,py=Math.min(Math.max(y+18,500),H-14-30-64);
+      x.fillStyle=GOLD;rr(x,L,py,pw,64,32);x.fillStyle=NAVY;x.textAlign='center';x.textBaseline='middle';x.fillText(lb,L+pw/2,py+32);
+      done(c.toDataURL('image/png'));}catch(_){done(null);}}
+  });}
   function rvPng(e){var c=rvCanvas(e);if(!c)return;var a=document.createElement('a');a.download='RSVP '+e.title.replace(/[^\w ]+/g,'').trim()+'.png';a.href=c.toDataURL('image/png');document.body.appendChild(a);a.click();a.remove();toast('QR code downloaded. Print it or share it.');}
   // QR viewer (Nov 27, 2026): see the QR code, copy it to paste anywhere, no download needed.
   var RVQ=null;
@@ -3055,7 +3082,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     else if(a==='copy'&&e){var u=rvUrl(e);(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');},function(){window.prompt('Copy this link',u);});}
     else if(a==='save'){var o={title:$('rvt').value.trim(),date:$('rvd').value,time:$('rvh').value,location:$('rvl').value.trim(),description:$('rvs').value.trim()};if(RV.edit!=='new'){o.id=RV.edit;o.closed=!!($('rvc')&&$('rvc').checked);}
       if(!o.title){toast('Please add a title.');$('rvt').focus();return;}if(!o.date){toast('Please pick the date.');$('rvd').focus();return;}
-      b.disabled=true;rvPost('/rsvp/event',o).then(function(j){var isNew=RV.edit==='new';RV.edit=null;toast(isNew?(j.preview?'Event created. Its QR code is ready, and the share image will be ready in about 2 minutes.':'Event created. Its QR code is ready.'):'Saved');if(!isNew){loadRsvp();return;}api('/rsvp/events').then(function(k){RV.list=k.events||[];RV.can=!!k.can_edit;rvOpen(j.event.id);});}).catch(function(x){b.disabled=false;toast(x.message);});}
+      b.disabled=true;(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){return rvBanner(o);}).then(function(png){if(png)o.share_png=png;return rvPost('/rsvp/event',o);}).then(function(j){var isNew=RV.edit==='new';RV.edit=null;toast(j.preview==='fast'?(isNew?'Event created. The share image will be live in about 1 minute.':'Saved. The share image will update in about 1 minute.'):isNew?(j.preview?'Event created. Its QR code is ready, and the share image will be ready in about 2 minutes.':'Event created. Its QR code is ready.'):'Saved');if(!isNew){loadRsvp();return;}api('/rsvp/events').then(function(k){RV.list=k.events||[];RV.can=!!k.can_edit;rvOpen(j.event.id);});}).catch(function(x){b.disabled=false;toast(x.message);});}
     else if(a==='del'&&e){if(!window.confirm('Delete "'+e.title+'" and its '+e.responses+' RSVP'+(e.responses===1?'':'s')+'? This cannot be undone.'))return;rvPost('/rsvp/event/delete',{id:id}).then(function(){toast('Event deleted');RV.open=null;loadRsvp();}).catch(function(x){toast(x.message);});}
     else if(a==='flip'){var rf=RV.resp.filter(function(x){return x.id===id;})[0];if(!rf)return;rvPost('/rsvp/response/update',{id:id,coming:!rf.coming}).then(function(){toast(rf.coming?'Marked can\'t come':'Marked coming');rvSync();}).catch(function(x){toast(x.message);});}
     else if(a==='rm'){var r=RV.resp.filter(function(x){return x.id===id;})[0];if(!r||!window.confirm('Remove '+r.name+' from this list?'))return;rvPost('/rsvp/response/delete',{id:id}).then(function(){toast('Removed');rvSync();}).catch(function(x){toast(x.message);});}

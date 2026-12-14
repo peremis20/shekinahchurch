@@ -1596,6 +1596,77 @@ async function rsvpPreviewKick() {
   const k = await one("SELECT value FROM automation_status WHERE key = 'gh_dispatch_key'");
   return k && k.value ? (await ghKick(k.value)) === 204 : false;
 }
+// Fast share previews (Jimmy, Dec 13, 2026): the admin draws the banner in the browser and sends it with the save.
+// With the GitHub key (Contents: Read and write on this repo) the function commits rsvp/<code>/ itself in one commit,
+// so the page is live after GitHub Pages publishes (about a minute) instead of waiting for the Actions job.
+// It writes the same index.html and .banner stamp as _build/tools/rsvp_pages.py, so that job finds nothing to change.
+const GH_API = 'https://api.github.com/repos/peremis20/shekinahchurch';
+const pyEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function pyDate(d, long = true) {
+  const [y, m, day] = d.split('-').map(Number), w = new Date(Date.UTC(y, m - 1, day)).getUTCDay();
+  return long ? `${DAYS[w]}, ${MONTHS[m - 1]} ${day}, ${y}` : `${DAYS[w].slice(0, 3)}, ${MONTHS[m - 1].slice(0, 3)} ${day}`;
+}
+function pyTime(t) {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+function rsvpStamp(e) {
+  const sig = '[' + [e.title, e.date, e.time, e.location].map((v) => JSON.stringify(v === undefined ? null : v)).join(', ') + ']';
+  return createHash('sha1').update(sig).digest('hex').slice(0, 8);
+}
+function rsvpPage(template, e, v) {
+  const url = `${SITE}/rsvp/${e.code}/`, title = `You're invited: ${e.title}`;
+  const when = pyDate(e.date, false) + (e.time ? ' at ' + pyTime(e.time) : '');
+  let desc = when + (e.location ? ', ' + e.location : '') + '. ' + (e.description || '').trim();
+  desc = desc.replace(/\s+/g, ' ').trim();
+  if (desc.length > 190) { const c = desc.slice(0, 187), i = c.lastIndexOf(' '); desc = (i >= 0 ? c.slice(0, i) : c) + '...'; }
+  desc += ' Tap to RSVP.';
+  const img = `${SITE}/rsvp/${e.code}/share.png?v=${v}`, q = pyEsc;
+  const tags = `<link rel="canonical" href="${q(url)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Shekinah Haitian SDA Church">`
+    + `<meta property="og:title" content="${q(title)}"><meta property="og:description" content="${q(desc)}"><meta property="og:url" content="${q(url)}">`
+    + `<meta property="og:image" content="${q(img)}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">`
+    + `<meta property="og:image:alt" content="${q(title)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${q(title)}">`
+    + `<meta name="twitter:description" content="${q(desc)}"><meta name="twitter:image" content="${q(img)}">`;
+  let out = template.replace('<title>RSVP | Shekinah SDA Church</title>', () => `<title>${q(title)} | Shekinah SDA Church</title>`);
+  out = out.replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${q(desc)}">`);
+  return out.replace('<meta charset="utf-8">', () => '<meta charset="utf-8">' + tags);
+}
+async function gh(key, method, path, data, raw) {
+  const r = await fetch(GH_API + path, { method, headers: { Authorization: 'Bearer ' + key, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'User-Agent': 'shekinah-api', 'X-GitHub-Api-Version': '2022-11-28', ...(data ? { 'Content-Type': 'application/json' } : {}) }, body: data ? JSON.stringify(data) : undefined, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('github ' + method + ' ' + path + ' ' + r.status);
+  return raw ? r.text() : r.json();
+}
+// Returns true when the share page was committed.
+async function rsvpPublish(key, e, png) {
+  try {
+    const b64 = String(png || '').replace(/^data:image\/png;base64,/, '');
+    if (!/^[A-Za-z0-9+/=]{1000,}$/.test(b64) || !/^[a-z0-9]{4,12}$/.test(e.code) || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return false;
+    const ev = { ...e, time: e.time || '', location: e.location || '', description: e.description || '' };
+    const v = rsvpStamp(e);
+    const template = await gh(key, 'GET', '/contents/rsvp/index.html?ref=main', null, true);
+    const ref = await gh(key, 'GET', '/git/ref/heads/main');
+    const base = await gh(key, 'GET', '/git/commits/' + ref.object.sha);
+    const blob = await gh(key, 'POST', '/git/blobs', { content: b64, encoding: 'base64' });
+    const dir = 'rsvp/' + e.code + '/';
+    const tree = await gh(key, 'POST', '/git/trees', { base_tree: base.tree.sha, tree: [
+      { path: dir + 'share.png', mode: '100644', type: 'blob', sha: blob.sha },
+      { path: dir + 'index.html', mode: '100644', type: 'blob', content: rsvpPage(template, ev, v) },
+      { path: dir + '.banner', mode: '100644', type: 'blob', content: v },
+    ] });
+    const c = await gh(key, 'POST', '/git/commits', { message: 'RSVP share page: ' + e.code, tree: tree.sha, parents: [ref.object.sha] });
+    await gh(key, 'PATCH', '/git/refs/heads/main', { sha: c.sha });
+    return true;
+  } catch (x) { console.error('rsvp publish', String(x.message || x)); return false; }
+}
+async function rsvpShare(event, png) {
+  const k = await one("SELECT value FROM automation_status WHERE key = 'gh_dispatch_key'");
+  if (!k || !k.value) return { event, preview: false };
+  if (png && await rsvpPublish(k.value, event, png)) return { event, preview: 'fast' };
+  return { event, preview: (await ghKick(k.value)) === 204 };
+}
 async function rsvpKey(me, b) {
   allow(me, 'team_manage');
   const key = str(b && b.key, 300).trim();
@@ -1616,13 +1687,13 @@ async function rsvpEventSave(me, b) {
   if (id) {
     const r = await wrote(`UPDATE rsvp_events SET title = $2, starts_on = $3::date, start_time = $4, location = $5, description = $6, closed = $7, updated_at = now() WHERE id = $1 RETURNING ${RSVP_COLS}`, [id, title, date, time, location, description, closed]);
     need(r, 404, 'That event was not found.');
-    return { event: r, preview: await rsvpPreviewKick() };
+    return rsvpShare(r, b.share_png);
   }
   for (let i = 0; i < 5; i++) {
     const code = randomBytes(6).toString('base64').replace(/[^a-zA-Z0-9]/g, '').toLowerCase().slice(0, 6);
     if (code.length < 6 || await one('SELECT 1 AS x FROM rsvp_events WHERE code = $1', [code])) continue;
     const event = await wrote(`INSERT INTO rsvp_events (code, title, starts_on, start_time, location, description, closed, created_by) VALUES ($1, $2, $3::date, $4, $5, $6, $7, $8) RETURNING ${RSVP_COLS}`, [code, title, date, time, location, description, closed, me.email]);
-    return { event, preview: await rsvpPreviewKick() };
+    return rsvpShare(event, b.share_png);
   }
   throw new Fail(500, 'Please try again.');
 }
