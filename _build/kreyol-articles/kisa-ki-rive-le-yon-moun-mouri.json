@@ -3,6 +3,19 @@
  "source": "/home/claude/lanmo-script-kreyol.txt (Audio script Kreyòl: Kisa ki rive lè yon moun mouri?)",
  "sections": [
   {
+   "h": "Lè yon moun mouri, kote nanm li ale?",
+   "p": [
+    "Dapre Bib la, lè yon moun mouri, nanm li pa ale okenn kote. Kò a retounen nan pousyè, souf lavi Bondye te ba li a retounen kote Bondye, e moun nan repoze nan dòmi lanmò a jiskaske Jezi retounen pou leve l.",
+    {
+     "quote": "Paske konsa pousyè la va retounen nan tè a jan li te ye a, e lespri a va retounen kote Bondye ki te bay li a.",
+     "cite": "Eklezyas 12:7",
+     "bsa": true
+    },
+    "Nou konprann mo \"lespri\" nan vèsè sa a vle di souf lavi Bondye te soufle nan moun nan (Jenèz 2:7), pa yon moun ki kontinye viv poukont li. Nan Bib la, nanm nan se tout moun nan, kò a ak lavi a ansanm. Se pou sa Eklezyas 9:5 di mò yo pa konnen anyen, e Jezi rele lanmò yon dòmi (Jan 11:11).",
+    "Bon nouvèl la se ke dòmi sa a pa dènye mo a. Lè Jezi retounen, moun ki mouri nan Kris yo pral leve (1 Tesalonisyen 4:16). Ann gade sa pi pre, etap pa etap."
+   ]
+  },
+  {
    "h": "Kisa pou n di timoun nan?",
    "p": [
     "Gen yon kesyon ki rive nan tout fanmi, yon jou oswa yon lòt: kisa ki rive lè yon moun mouri? Kote li ale? Èske l ap gade nou? Petèt se yon timoun ki leve je l gade w apre antèman an, li mande w: Manmi, Papi, kote granmè ale? Kisa ou ta reponn li?",
@@ -51,6 +64,30 @@
     "Sa pa la pou fè nou pè, men pou fè nou lib. Nou pa bezwen pè mò yo, ni mete manje pou yo. Moun nou renmen yo ap repoze nan men Bondye, an sekirite, e pèsonn pa ka twouble yo.",
     "Gen kèk vèsè moun konn poze kesyon sou yo. Nan Lik 23:43, Jezi di vòlè sou kwa a: an verite m di ou, jodi a ou pral avè m nan paradi. Lang grèk orijinal la pa t gen vigil, e anpil etidyan Bib la li l konsa: m ap di ou jodi a, ou pral avè m nan paradi. Paske nan Jan 20:17, apre rezirèksyon an, Jezi di Mari li poko monte bò kot Papa l.",
     "Istwa nonm rich la ak Laza nan Lik 16 se yon parabòl pou anseye ke chwa nou fè kounye a gen enpòtans. Epi lè Pòl di nan Filipyen 1:23 li ta renmen ale pou l avèk Kris, se paske depi li fèmen je l, pwochen bagay li pral konnen se Kris."
+   ]
+  },
+  {
+   "h": "Lòt kesyon moun konn poze sou lanmò",
+   "p": [
+    "Men repons kout pou kèk kesyon moun konn poze lè yo pèdi yon moun yo renmen."
+   ],
+   "faq": [
+    {
+     "q": "Èske yon moun ale nan syèl touswit lè li mouri?",
+     "a": "Non, Bib la pa anseye sa. Pyè di menm wa David pa t monte nan syèl la; li mouri, yo antere l, e tonm li la toujou (Travay 2:29 ak 34). Moun ki mouri nan Kris yo ap dòmi jiskaske Jezi retounen, lè yo pral leve pou yo resevwa lavi etènèl (Jan 5:28 ak 29, 1 Tesalonisyen 4:16 ak 17)."
+    },
+    {
+     "q": "Kisa sa vle di lè w reve yon moun ki mouri deja?",
+     "a": "Rèv sa yo souvan soti nan lanmou ak lapenn nou genyen pou moun nan. Yo pa vle di moun ki mouri a vin vizite w. Bib la di mò yo pa konnen anyen (Eklezyas 9:5), kidonk yo pa ka vin pote mesaj, ni bay okenn nimewo oswa siy nan rèv. Si yon rèv twouble w, pale ak Bondye sou sa, e pataje lapenn ou ak yon moun ou fè konfyans."
+    },
+    {
+     "q": "Èske moun ki mouri yo ka pale ak nou?",
+     "a": "Non. Bib la montre mò yo repoze san konesans (Eklezyas 9:5 ak 6, Sòm 146:4). Se poutèt sa Bondye di pèp li a pa al chache konsèy bò kote mò yo (Detewonòm 18:10 rive 12, Ezayi 8:19). Lè nou bezwen gid, nou ka pale ak Bondye nan lapriyè, e li tande nou."
+    },
+    {
+     "q": "Kisa Bib la pwomèt moun k ap kriye yon moun yo pèdi?",
+     "a": "Pòl ekri pou nou pa atriste tankou moun ki pa gen espwa (1 Tesalonisyen 4:13). Jezi di li se rezirèksyon an ak lavi a (Jan 11:25), e Bondye pwomèt yon jou kote p ap gen lanmò, ni kriye, ni doulè ankò (Revelasyon 21:4)."
+    }
    ]
   },
   {
