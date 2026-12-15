@@ -3000,8 +3000,6 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('ticket')+'</div><div><b>'+n+'</b><span>RSVPs</span></div></div>'+
       '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+rvI('users')+'</div><div><b>'+pp+'</b><span>People coming</span></div></div>'+
       (RV.can?'<button type="button" class="rv-new" data-rv="new">'+rvI('plus')+'New RSVP event</button>':'')+'</div>';
-    if(RV.pk)k+=RV.pk.on?'<div class="rv-pk"><b>Instant share previews are on.</b> New events get their share image in about 2 minutes. <button type="button" class="rv-pkx" data-rv="pkoff">Remove key ending '+esc(RV.pk.last4)+'</button></div>'
-      :'<div class="rv-pk off"><b>Instant share previews are off.</b> Shared links can wait hours for their image. Paste the GitHub key here to turn them on. <span class="rv-pkf"><input type="password" id="rvpk" placeholder="github_pat_..." autocomplete="off"><button type="button" class="rv-b pri" data-rv="pksave">Save key</button></span></div>';
     var f=RV.edit?rvFormHtml(RV.edit==='new'?null:RV.list.filter(function(e){return e.id===RV.edit;})[0]):'';
     var L=RV.list.length?'<div class="rv-list">'+RV.list.map(function(e){var s=rvState(e);
       return '<article class="rv-ev"><div class="rv-h"><div class="rv-d"><i>'+esc(rvDate(e.date,{month:'short'}).toUpperCase())+'</i><b>'+esc(String(+e.date.slice(8)))+'</b></div><div style="min-width:0"><h4>'+esc(e.title)+'</h4><p>'+esc(rvDate(e.date,{weekday:'short',month:'short',day:'numeric'}))+(e.time?' at '+esc(rvTime(e.time)):'')+(e.location?' &middot; '+esc(e.location):'')+'</p></div><span class="rv-st '+s[0]+'">'+s[1]+'</span></div>'+
