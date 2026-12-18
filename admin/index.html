@@ -1037,6 +1037,15 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
 .up-a{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.up-a label{font-size:13.5px;font-weight:700;color:#5D6A80;display:flex;align-items:center;gap:6px}
 #caldays .chip.cspan{font-size:0!important;height:6px!important;min-height:0!important;padding:0!important;margin:4px 0!important;border:0!important;border-radius:3px!important;background:var(--cfg)!important;display:block!important;width:100%!important;box-shadow:none!important;opacity:.5;-webkit-line-clamp:unset}
 .pj-done td.nm b,.pj-done .pj-amt{text-decoration:line-through;text-decoration-thickness:2px;color:#8B95A7!important}.pj-done td.nm>span{opacity:.6}
+
+/* stat tiles: size to content, never stretch across the page (Dec 18) */
+@media (min-width:701px){
+.rv-top,#stats:not(.hide),#tkpis:not(.hide),.pj-kpis,.pj-top #pjkpis,.calkpis,.wr-k,#reports .wr-k,#rep .wr-k{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important;gap:10px!important}
+.rv-k,#stats:not(.hide)>*,#tkpis>.tk,.pj-kpi,.wr-k .kpi,#reports .wr-k .kpi,#rep .wr-k .kpi{flex:0 0 auto!important;width:auto!important;min-width:150px!important;max-width:230px!important}
+.rv-k{padding:12px 18px 12px 14px!important;border-radius:12px!important;gap:12px!important}
+.rv-k .ic{width:38px!important;height:38px!important;border-radius:10px!important}.rv-k .ic svg{width:19px!important;height:19px!important}
+.rv-k b{font-size:22px!important}
+}
 </style>
 </head>
 <body>
