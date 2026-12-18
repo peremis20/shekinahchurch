@@ -60,6 +60,14 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
 .simple .err{font-size:15px}
 .box{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:28px 24px;text-align:center}
 .box h2{margin:0 0 10px;font-size:22px}.box p{font-size:17px;margin:0 0 8px}
+.hh{font-size:22px;margin:40px 0 4px}
+.how{margin:0;padding:0;list-style:none;counter-reset:h}
+.how li{counter-increment:h;position:relative;padding:14px 0 14px 44px;border-bottom:1px solid var(--line);font-size:17px;line-height:1.6}
+.how li:before{content:counter(h);position:absolute;left:0;top:14px;width:28px;height:28px;border-radius:50%;border:1px solid var(--gold);color:var(--gold);font:400 15px/26px 'Libre Baskerville',serif;text-align:center}
+.how b{color:var(--navy)}
+.why{font-size:17px;line-height:1.7;margin:24px 0 0;color:var(--ink)}
+.help{font-size:15px;color:var(--muted);margin:14px 0 0}
+.box.soon{margin-top:24px}
 .tick{width:64px;height:64px;border-radius:50%;background:#2F6B3A;color:#fff;font-size:34px;line-height:64px;margin:0 auto 14px}
 .msg{max-width:640px;margin:40px auto;text-align:center}
 @media (max-width:880px){.jump{display:flex;align-items:center;justify-content:center;height:52px;margin-top:24px;border-radius:3px;background:var(--navy);color:#fff;font:800 16px Mulish,sans-serif;text-decoration:none}.grid{grid-template-columns:1fr;gap:40px}.panel{position:static}.facts{grid-template-columns:1fr 1fr}.facts div{border-right:0;margin:0;padding:14px 0}.facts div:nth-child(odd){border-right:1px solid var(--line);margin-right:18px}.facts div:nth-child(-n+2){border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr}}
@@ -81,6 +89,19 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
     (e.signup_until?'<div><small>Sign ups close</small><b>'+esc(day(e.signup_until))+'</b></div>':'')+
     (e.event_date?'<div><small>Exchange day</small><b>'+esc(day(e.event_date))+'</b></div>':'')+
     '<div><small>Angels so far</small><b>'+e.people+'</b></div></div>';}
+  // Plain explanation shown on every state of the page (Dec 18, 2026)
+  function how(e){var lim=e&&e.price_cents?'up to '+usd(e.price_cents):'within the gift limit';
+    return '<h2 class="hh">How it works</h2><ol class="how">'+
+      '<li><b>Sign up.</b> Write your name, your email and a gift you would like.</li>'+
+      '<li><b>We draw names.</b> When sign ups close, the website picks a name for each person. Nobody gets their own name, and nobody knows who picked them.</li>'+
+      '<li><b>Check your email.</b> You will get the name of one person to buy a gift for, and what they would like.</li>'+
+      '<li><b>Bring your gift.</b> Spend '+lim+', wrap it, write their name on it, and bring it to church on the exchange day.</li></ol>'+
+      '<p class="why">A Secret Angel quietly blesses someone in our church family at Christmas. It is a small way to show God&rsquo;s love, and a fun surprise on exchange day.</p>'+
+      '<p class="help">Questions? Call or email the <a href="/contact/">church office</a>.</p>';}
+  function empty(){document.title='Secret Angel Gift Exchange | Shekinah SDA Church';
+    app.innerHTML='<div class="simple"><h1>Secret Angel Gift Exchange</h1>'+
+      '<p class="lede">Each Christmas, our church family exchanges gifts in secret. Everyone who signs up buys one gift for one person, and gets a gift from someone else.</p>'+
+      '<div class="box soon"><h2>Sign ups open soon</h2><p>When the gift exchange opens, the sign up form will be right here on this page.</p></div>'+how(null)+'</div>';}
   function msg(h,p){app.innerHTML='<div class="msg"><p class="eye">Secret Angel</p><h1 style="font-size:34px">'+h+'</h1><p class="lede" style="margin:16px auto 0">'+p+'</p></div>';}
 
   // ---------- public page: sign up ----------
@@ -96,7 +117,7 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
     app.innerHTML='<div class="simple"><h1>Secret Angel Gift Exchange</h1>'+
       '<p class="lede">Sign up below. We will email you the name of one person to buy a gift for. Keep it a secret!</p>'+
       '<ul class="rules"><li>Spend up to <b>'+usd(e.price_cents)+'</b></li>'+(e.signup_until?'<li>Sign up by <b>'+esc(day(e.signup_until,{weekday:'long',month:'long',day:'numeric'}))+'</b></li>':'')+(when?'<li>Bring your gift on <b>'+esc(when)+'</b></li>':'')+'</ul>'+
-      body+'</div>';
+      body+how(e)+'</div>';
     if(!e.open)return;
     $('f').onsubmit=function(ev){ev.preventDefault();var go=$('go'),er=$('err');er.textContent='';
       var nm=$('nm').value.trim(),em=$('em').value.trim();
@@ -111,7 +132,7 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
   }
 
   function start(){
-    fetch(API+'/gx').then(function(r){return r.json();}).then(function(j){if(!j.exchange){msg('No gift exchange right now','When the next one opens, you will be able to sign up here. <a href="/">Back to the home page</a>.');return;}document.title=j.exchange.title+' | Shekinah SDA Church';landing(j.exchange);})
+    fetch(API+'/gx').then(function(r){return r.json();}).then(function(j){if(!j.exchange){empty();return;}document.title=j.exchange.title+' | Shekinah SDA Church';landing(j.exchange);})
       .catch(function(){msg('Something went wrong','Please refresh the page and try again.');});
   }
   start();
