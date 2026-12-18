@@ -1426,7 +1426,7 @@ const ROUTES = {
   'POST /members/updates': updatesList, 'POST /members/updates/approve': updatesApprove, 'POST /members/updates/dismiss': updatesDismiss,
   'POST /members/households': householdSuggest, 'POST /members/household': householdAnswer, 'POST /members/list': memberList, 'POST /members/find': memberFind, 'POST /members/save': memberSave, 'POST /members/delete': memberDelete, 'POST /members/merge': memberMerge, 'POST /members/read': memberRead, 'POST /members/import': memberImport,
   'POST /admin/cards/save': cardsSave, 'POST /admin/cards/key': cardsKey, 'POST /admin/cards/preview': cardsPreview,
-  'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw, 'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete,
+  'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw, 'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish,
   'POST /rsvp/event': rsvpEventSave, 'POST /rsvp/event/delete': rsvpEventDelete, 'POST /rsvp/responses': rsvpResponses, 'POST /rsvp/response/delete': rsvpResponseDelete, 'POST /rsvp/response/add': rsvpResponseAdd, 'POST /rsvp/response/update': rsvpResponseUpdate, 'POST /rsvp/key': rsvpKey,
   'POST /orders/item': orderItemSave, 'POST /orders/item/delete': orderItemDelete, 'POST /orders/list': orderList, 'POST /orders/add': orderAdd, 'POST /orders/update': orderUpdate,
   'POST /meetings/get': meetingGet, 'POST /meetings/save': meetingSave, 'POST /meetings/delete': meetingDelete, 'POST /meetings/motion': motionSave, 'POST /meetings/motion/delete': motionDelete,
@@ -1781,18 +1781,17 @@ async function rsvpPublicPost(req) {
   return rsvpPut(e.id, b);
 }
 
-// ---------- Secret Angel gift exchange (Jimmy, Dec 18, 2026) ----------
-// People sign up at shekinahsda.org/gift-exchange/ with a wish list and get a private link by email.
-// A team member draws names in Admin > Gift Exchange. The draw is one random circle: everyone gives exactly one gift
-// and gets exactly one, nobody draws themselves, and nobody (the team included) can see who drew whom.
-// Each person sees only their own match, through their private link. Notes between a giver and their match stay anonymous.
+// ---------- Secret Angel gift exchange (Jimmy, Dec 18, 2026; made simpler the same day) ----------
+// People sign up at shekinahsda.org/gift-exchange/ with their name, email and wish list. That is all they do.
+// On the day after sign ups close, the website draws names by itself (a team member can also draw early in Admin).
+// The draw is one random circle: everyone gives exactly one gift and gets exactly one, nobody draws themselves,
+// and nobody (the team included) can see who drew whom. Each person gets one email with their match and wish list.
 const GX_TODAY = "(now() AT TIME ZONE 'America/Chicago')::date";
 const GX_COLS = `e.id, e.title, e.price_cents, to_char(e.event_date, 'YYYY-MM-DD') AS event_date, to_char(e.signup_until, 'YYYY-MM-DD') AS signup_until,
   e.status, e.drawn_at, (e.status = 'open' AND (e.signup_until IS NULL OR e.signup_until >= ${GX_TODAY})) AS open,
+  (e.status <> 'drawn' AND e.signup_until IS NOT NULL AND e.signup_until < ${GX_TODAY}) AS due,
   (SELECT count(*)::int FROM gx_people p WHERE p.exchange_id = e.id) AS people`;
 const gxEdit = (me) => need(!!(me.perms.calendar_edit || me.perms.team_manage), 403, 'You do not have permission to run the gift exchange.');
-const gxLink = (t) => SITE + '/gift-exchange/?t=' + t;
-const gxToken = () => randomBytes(18).toString('base64url');
 const gxDay = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
 // One random circle through everyone: a fair shuffle, then each person gives to the next one around.
 export function gxCircle(ids) {
@@ -1802,114 +1801,82 @@ export function gxCircle(ids) {
 }
 async function gxCurrent() { return one(`SELECT ${GX_COLS} FROM gx_exchanges e ORDER BY e.id DESC LIMIT 1`); }
 function gxPublic(e) { return e && { title: e.title, price_cents: e.price_cents, event_date: e.event_date, signup_until: e.signup_until, open: e.open, drawn: e.status === 'drawn', people: e.people }; }
-async function gxMailJoin(e, p, token, again) {
-  const first = String(p.name).split(' ')[0];
-  return mail({ to: p.email, tag: 'gift-exchange', reply_to: STAFF_INBOX,
-    subject: again ? 'Your private Secret Angel link' : 'You are in! ' + e.title,
-    text: `Hello ${first},
+async function gxMailJoin(e, p) {
+  return mail({ to: p.email, tag: 'gift-exchange', reply_to: STAFF_INBOX, subject: 'You are in! ' + e.title,
+    text: `Hello ${String(p.name).split(' ')[0]},
 
-${again ? 'Here is your private link for ' + e.title + '.' : 'You are signed up for ' + e.title + ' at Shekinah. We are so glad you are joining in.'}
+You are signed up for ${e.title} at Shekinah. We are so glad you are joining in.
 
-Your private link:
-${gxLink(token)}
+${e.signup_until ? 'Names will be drawn after sign ups close on ' + gxDay(e.signup_until) + '.' : 'Names will be drawn after sign ups close.'} You will get one email with the person you are blessing and their wish list. Keep it a secret!
 
-Keep it to yourself. It is how you add your wish list, and once names are drawn it is where you will find the person you are blessing.
+Gift limit: ${usd(e.price_cents)}${e.event_date ? '\nGift exchange: ' + gxDay(e.event_date) : ''}
 
-Gift limit: ${usd(e.price_cents)}${e.signup_until ? '\nSign ups close: ' + gxDay(e.signup_until) : ''}${e.event_date ? '\nGift exchange: ' + gxDay(e.event_date) : ''}
+Need to change your wish list or cannot take part? Just reply to this email.
 
 "Every good gift and every perfect gift is from above." James 1:17
 
 Shekinah Haitian SDA Church` });
 }
-async function gxMailMatch(e, p, r, token) {
-  const first = String(p.name).split(' ')[0];
-  return mail({ to: p.email, tag: 'gift-exchange', reply_to: STAFF_INBOX,
-    subject: 'Your Secret Angel match is here',
-    text: `Hello ${first},
+async function gxMailMatch(e, p, r) {
+  return mail({ to: p.email, tag: 'gift-exchange', reply_to: STAFF_INBOX, subject: 'Your Secret Angel match is here',
+    text: `Hello ${String(p.name).split(' ')[0]},
 
 Names have been drawn for ${e.title}. You are the Secret Angel for:
 
 ${r.name}
 
-${r.wish ? 'Their wish list:\n' + r.wish + '\n' : 'They have not added a wish list yet. Your private link always shows their latest one.\n'}
-Gift limit: ${usd(e.price_cents)}${e.event_date ? '\nBring your gift on ' + gxDay(e.event_date) + '.' : ''}
+${r.wish ? 'Their wish list:\n' + r.wish : 'They did not add a wish list, so follow your heart.'}
 
-Keep it a secret! Your private link:
-${gxLink(token)}
+Gift limit: ${usd(e.price_cents)}${e.event_date ? '\nBring your wrapped gift with their name on it on ' + gxDay(e.event_date) + '.' : ''}
+
+Keep it a secret!
 
 Shekinah Haitian SDA Church` });
 }
-async function gxPublicGet() { return { exchange: gxPublic(await gxCurrent()) }; }
-async function gxPerson(t) {
-  t = str(t, 60);
-  need(/^[A-Za-z0-9_-]{20,40}$/.test(t), 404, 'This link is not valid. Please use the newest link we emailed you.');
-  const p = await one('SELECT id, exchange_id, name, email, wish, receiver_id FROM gx_people WHERE token_hash = $1', [sha(t)]);
-  need(p, 404, 'This link is not valid. Please use the newest link we emailed you.');
-  return p;
+// Draws one exchange and emails everyone their match. Returns { people, sent }.
+async function gxDraw(e) {
+  const people = await rows('SELECT id, name, email, wish FROM gx_people WHERE exchange_id = $1', [e.id]);
+  need(people.length >= 3, 400, 'At least 3 people need to sign up before names can be drawn.');
+  const pairs = gxCircle(people.map((p) => p.id)), by = new Map(people.map((p) => [p.id, p]));
+  // One statement sets every match, so a draw is never half done.
+  await q(`UPDATE gx_people p SET receiver_id = m.r FROM (SELECT (x->>0)::int AS g, (x->>1)::int AS r FROM jsonb_array_elements($1::jsonb) x) m WHERE p.id = m.g AND p.exchange_id = $2`, [JSON.stringify(pairs), e.id]);
+  await q("UPDATE gx_exchanges SET status = 'drawn', drawn_at = now() WHERE id = $1", [e.id]);
+  let sent = 0;
+  for (const [g, r] of pairs) if ((await gxMailMatch(e, by.get(g), by.get(r))).ok) sent++;
+  return { people: people.length, sent };
+}
+// Daily (Neon trigger) and on every page visit: draw any exchange whose sign ups have closed. Safe to run any time.
+async function gxAuto() {
+  const due = await rows(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.status <> 'drawn' AND e.signup_until IS NOT NULL AND e.signup_until < ${GX_TODAY}`);
+  const out = [];
+  for (const e of due) {
+    if (e.people < 3) { out.push({ id: e.id, skipped: 'fewer than 3 people' }); continue; }
+    // Claim it first so two runs at the same moment never draw twice.
+    const claim = await wrote("UPDATE gx_exchanges SET status = 'drawn' WHERE id = $1 AND status <> 'drawn' RETURNING id", [e.id]);
+    if (!claim) continue;
+    out.push({ id: e.id, ...(await gxDraw(e)) });
+  }
+  return { drawn: out };
+}
+async function gxPublicGet() {
+  let e = await gxCurrent();
+  if (e && e.due && e.people >= 3) { try { await gxAuto(); e = await gxCurrent(); } catch (x) { console.error('gx auto', x); } }
+  return { exchange: gxPublic(e) };
 }
 async function gxPublicPost(req) {
-  const b = await body(req), act = str(b && b.action, 20);
+  const b = await body(req);
   if (b && str(b.website, 100)) return { ok: true }; // hidden field: robots fill it, people do not
-  need(await limit('gx-ip:' + ip(req), 120, 60), 429, 'Please wait a few minutes and try again.');
-  if (act === 'join') {
-    const e = await gxCurrent();
-    need(e && e.open, 400, 'Sign ups are closed for now.');
-    const name = str(b.name, 80), email = lower(b.email), wish = str(b.wish, 1000);
-    need(name, 400, 'Please add your name.');
-    need(EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
-    need(await limit('gx-mail:' + email, 4, 1440), 429, 'We already sent you a few emails today. Please check your inbox.');
-    const token = gxToken(), had = await one('SELECT id, name, email FROM gx_people WHERE exchange_id = $1 AND email = $2', [e.id, email]);
-    if (had) { // already signed up: send a fresh private link, but never change their details from here
-      await q('UPDATE gx_people SET token_hash = $2 WHERE id = $1', [had.id, sha(token)]);
-      await gxMailJoin(e, had, token, true);
-      return { ok: true, again: true };
-    }
-    const p = await wrote('INSERT INTO gx_people (exchange_id, name, email, wish, token_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id, name, email', [e.id, name, email, wish, sha(token)]);
-    need(p, 409, 'Please try again.');
-    await gxMailJoin(e, p, token, false);
-    return { ok: true, t: token };
-  }
-  const p = await gxPerson(b && b.t);
-  const e = await one(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.id = $1`, [p.exchange_id]);
-  const drawn = e.status === 'drawn';
-  if (act === 'me') {
-    const match = drawn && p.receiver_id ? await one('SELECT name, wish FROM gx_people WHERE id = $1', [p.receiver_id]) : null;
-    const notes = drawn ? await rows(`SELECT kind, body, created_at FROM gx_notes WHERE to_id = $1 ORDER BY id DESC LIMIT 30`, [p.id]) : [];
-    const sent = drawn ? await rows(`SELECT kind, body, created_at FROM gx_notes WHERE from_id = $1 ORDER BY id DESC LIMIT 30`, [p.id]) : [];
-    return { me: { name: p.name, email: p.email, wish: p.wish }, exchange: gxPublic(e), match, notes, sent };
-  }
-  if (act === 'wish') {
-    await q('UPDATE gx_people SET wish = $2 WHERE id = $1', [p.id, str(b.wish, 1000)]);
-    return { ok: true };
-  }
-  if (act === 'leave') {
-    need(!drawn, 400, 'Names are already drawn, so please ask the church office if you cannot take part.');
-    await q('DELETE FROM gx_people WHERE id = $1', [p.id]);
-    return { ok: true };
-  }
-  if (act === 'note') { // kind 'angel': from me to my match (they do not know it is me). 'thanks': to my Secret Angel.
-    need(drawn, 400, 'Notes open once names are drawn.');
-    const kind = b.kind === 'thanks' ? 'thanks' : 'angel', text = str(b.body, 600);
-    need(text.length >= 2, 400, 'Please write a short note.');
-    need(await limit('gx-note:' + p.id, 6, 1440), 429, 'That is a lot of notes for one day. Please try again tomorrow.');
-    const to = kind === 'angel' ? (p.receiver_id ? await one('SELECT id, name, email FROM gx_people WHERE id = $1', [p.receiver_id]) : null)
-      : await one('SELECT id, name, email FROM gx_people WHERE receiver_id = $1', [p.id]);
-    need(to, 400, 'We could not find who this note goes to.');
-    await q('INSERT INTO gx_notes (exchange_id, from_id, to_id, kind, body) VALUES ($1, $2, $3, $4, $5)', [e.id, p.id, to.id, kind, text]);
-    const first = String(to.name).split(' ')[0];
-    await mail({ to: to.email, tag: 'gift-exchange', subject: kind === 'angel' ? 'A note from your Secret Angel' : 'Your match sent you a thank you',
-      text: `Hello ${first},
-
-${kind === 'angel' ? 'Your Secret Angel sent you a note:' : p.name.split(' ')[0] + ', the person you blessed, sent you a thank you:'}
-
-"${text}"
-
-${kind === 'angel' ? 'You will find out who it is on the day of the exchange.' : 'Thank you for being a blessing.'}
-
-Shekinah Haitian SDA Church` });
-    return { ok: true };
-  }
-  throw new Fail(400, 'Unknown request.');
+  need(await limit('gx-ip:' + ip(req), 60, 60), 429, 'Please wait a few minutes and try again.');
+  const e = await gxCurrent();
+  need(e && e.open, 400, 'Sign ups are closed for now.');
+  const name = str(b && b.name, 80), email = lower(b && b.email), wish = str(b && b.wish, 1000);
+  need(name, 400, 'Please add your name.');
+  need(EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
+  const p = await wrote('INSERT INTO gx_people (exchange_id, name, email, wish, token_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (exchange_id, email) DO NOTHING RETURNING id, name, email',
+    [e.id, name, email, wish, randomBytes(16).toString('hex')]);
+  if (!p) return { ok: true, already: true };
+  await gxMailJoin(e, p);
+  return { ok: true, people: e.people + 1 };
 }
 // Admin: the team sees who signed up and their wish lists, never who drew whom.
 async function gxAdminList(me) {
@@ -1941,27 +1908,21 @@ async function gxAdminDraw(me, b) {
   const e = await one(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.id = $1`, [Number(b && b.id) || 0]);
   need(e, 404, 'That gift exchange was not found.');
   need(e.status !== 'drawn' || b.redo === true, 400, 'Names are already drawn.');
-  const people = await rows('SELECT id, name, email, wish FROM gx_people WHERE exchange_id = $1', [e.id]);
-  need(people.length >= 3, 400, 'At least 3 people need to sign up before you can draw names.');
-  const pairs = gxCircle(people.map((p) => p.id)), by = new Map(people.map((p) => [p.id, p])), tokens = new Map(people.map((p) => [p.id, gxToken()]));
-  // One statement sets every match and a fresh private link for each person, so a draw is never half done.
-  await q(`UPDATE gx_people p SET receiver_id = m.r, token_hash = m.h FROM (SELECT (x->>0)::int AS g, (x->>1)::int AS r, x->>2 AS h FROM jsonb_array_elements($1::jsonb) x) m WHERE p.id = m.g AND p.exchange_id = $2`,
-    [JSON.stringify(pairs.map(([g, r]) => [g, r, sha(tokens.get(g))])), e.id]);
-  await q("UPDATE gx_exchanges SET status = 'drawn', drawn_at = now() WHERE id = $1", [e.id]);
-  if (b.redo === true) await q('DELETE FROM gx_notes WHERE exchange_id = $1', [e.id]);
-  let sent = 0;
-  for (const [g, r] of pairs) if ((await gxMailMatch(e, by.get(g), by.get(r), tokens.get(g))).ok) sent++;
-  return { ok: true, people: people.length, sent };
+  return { ok: true, ...(await gxDraw(e)) };
 }
-async function gxAdminResend(me, b) { // a fresh private link for one person (lost email)
+async function gxAdminResend(me, b) { // send one person their email again (lost it)
   gxEdit(me);
   const p = await one('SELECT id, exchange_id, name, email, receiver_id FROM gx_people WHERE id = $1', [Number(b && b.id) || 0]);
   need(p, 404, 'That person was not found.');
-  const e = await one(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.id = $1`, [p.exchange_id]), token = gxToken();
-  await q('UPDATE gx_people SET token_hash = $2 WHERE id = $1', [p.id, sha(token)]);
+  const e = await one(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.id = $1`, [p.exchange_id]);
   const r = e.status === 'drawn' && p.receiver_id ? await one('SELECT name, wish FROM gx_people WHERE id = $1', [p.receiver_id]) : null;
-  const m = r ? await gxMailMatch(e, p, r, token) : await gxMailJoin(e, p, token, true);
+  const m = r ? await gxMailMatch(e, p, r) : await gxMailJoin(e, p);
   need(m.ok, 502, 'The email did not go out. Please try again.');
+  return { ok: true };
+}
+async function gxAdminWish(me, b) {
+  gxEdit(me);
+  await q('UPDATE gx_people SET wish = $2 WHERE id = $1', [Number(b && b.id) || 0, str(b && b.wish, 1000)]);
   return { ok: true };
 }
 async function gxAdminRemove(me, b) {
@@ -1981,7 +1942,7 @@ async function gxAdminDelete(me, b) {
 // The gift exchange also runs as its own small Neon function ("gifts", Dec 18, 2026) built from gifts.mjs,
 // so it can ship without redeploying the whole api. Same database, same sign in.
 const GX_ADMIN = { 'GET /gx/admin': gxAdminList, 'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw,
-  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete };
+  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish };
 export async function gxFetch(req) {
   const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/', key = req.method + ' ' + path, pub = path === '/gx' || path === '/';
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req, pub) };
@@ -1991,6 +1952,7 @@ export async function gxFetch(req) {
     if (key === 'GET /' || key === 'GET /health') out = { ok: true, service: 'shekinah gifts' };
     else if (key === 'GET /gx') out = await gxPublicGet();
     else if (key === 'POST /gx') out = await gxPublicPost(req);
+    else if (key === 'POST /gx/cron') out = await gxAuto();
     else if (GX_ADMIN[key]) { const me = await who(req); out = await GX_ADMIN[key](me, req.method === 'POST' ? await body(req) : {}); }
     else throw new Fail(404, 'Not found.');
     return new Response(JSON.stringify(out), { status: 200, headers });

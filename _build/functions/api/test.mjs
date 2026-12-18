@@ -737,40 +737,32 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/gx/admin/save', { token: O, body: { title: 'Secret Angel 2026', price: '25', event_date: '2099-12-20', signup_until: '2099-12-15' } }); const gid = r.j.id;
   ok(r.status === 200 && gid, 'gx: team makes an exchange', r.j);
   r = await call('GET', '/gx'); ok(r.j.exchange && r.j.exchange.open && r.j.exchange.price_cents === 2500 && !('id' in r.j.exchange), 'gx: public sees it open', r.j);
-  const toks = {}; const m0 = mails.length;
-  for (const [n, e] of [['Ann Pierre', 'ann@x.org'], ['Ben Joseph', 'ben@x.org']]) { r = await call('POST', '/gx', { body: { action: 'join', name: n, email: e, wish: 'Books for ' + n }, ip: '9.9.9.' + n.length }); toks[e] = r.j.t; }
-  ok(toks['ann@x.org'] && mails.length === m0 + 2 && mails[m0].text.includes('/gift-exchange/?t=' + toks['ann@x.org']), 'gx: sign up sends a private link', mails[m0]);
-  r = await call('POST', '/gx', { body: { action: 'join', name: 'Someone else', email: 'ANN@x.org' } }); ok(r.status === 200 && r.j.again && !r.j.t, 'gx: same email gets a new link, not a second spot', r.j);
-  r = await call('POST', '/gx', { body: { action: 'me', t: toks['ann@x.org'] } }); ok(r.status === 404, 'gx: old link stops working after a new one');
+  const m0 = mails.length;
+  r = await call('POST', '/gx', { body: { name: 'Ann Pierre', email: 'ann@x.org', wish: 'Books' } });
+  ok(r.status === 200 && r.j.ok && !r.j.already && mails.length === m0 + 1 && /You are signed up/.test(mails[m0].text) && !/\?t=/.test(mails[m0].text), 'gx: sign up sends one simple email', mails[m0]);
+  r = await call('POST', '/gx', { body: { name: 'Someone else', email: 'ANN@x.org', wish: 'hack' } }); ok(r.j.already && mails.length === m0 + 1, 'gx: same email is not signed up twice and nothing changes', r.j);
+  r = await call('POST', '/gx', { body: { name: 'Bad', email: 'nope' } }); ok(r.status === 400, 'gx: email checked');
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 400, 'gx: needs 3 people to draw');
-  for (const [n, e] of [['Cal Louis', 'cal@x.org'], ['Dee Noel', 'dee@x.org']]) { r = await call('POST', '/gx', { body: { action: 'join', name: n, email: e } }); toks[e] = r.j.t; }
-  r = await call('POST', '/gx', { body: { action: 'wish', t: toks['dee@x.org'], wish: 'A Bible cover' } }); ok(r.status === 200, 'gx: wish list saved');
-  r = await call('POST', '/gx', { body: { action: 'me', t: toks['dee@x.org'] } }); ok(r.j.me.wish === 'A Bible cover' && r.j.match === null, 'gx: no match before the draw', r.j);
-  r = await call('POST', '/gx', { body: { action: 'leave', t: toks['ben@x.org'] } }); ok(r.status === 200, 'gx: can leave before the draw');
-  r = await call('POST', '/gx', { body: { action: 'join', name: 'Eve Paul', email: 'eve@x.org' } }); toks['eve@x.org'] = r.j.t;
-  r = await call('POST', '/gx/admin/people', { token: O, body: { id: gid } }); ok(r.j.people.length === 4 && !JSON.stringify(r.j).includes('receiver') && r.j.people.every((p) => p.matched === false), 'gx: team sees 4 people', r.j);
+  for (const [n, e] of [['Ben Joseph', 'ben@x.org'], ['Cal Louis', 'cal@x.org'], ['Dee Noel', 'dee@x.org']]) await call('POST', '/gx', { body: { name: n, email: e } });
+  r = await call('POST', '/gx/admin/people', { token: O, body: { id: gid } }); ok(r.j.people.length === 4 && r.j.people.find((p) => p.email === 'ann@x.org').wish === 'Books', 'gx: team sees 4 people and wish lists', r.j);
+  const dee = r.j.people.find((p) => p.email === 'dee@x.org').id;
+  r = await call('POST', '/gx/admin/wish', { token: O, body: { id: dee, wish: 'A Bible cover' } }); ok(r.status === 200, 'gx: office can update a wish list');
+  // sign ups closed yesterday: the daily run (or the next page visit) draws by itself
+  await db.query("UPDATE gx_exchanges SET signup_until = (now() AT TIME ZONE 'America/Chicago')::date - 1 WHERE id = $1", [gid]);
+  r = await call('POST', '/gx', { body: { name: 'Late', email: 'late@x.org' } }); ok(r.status === 400, 'gx: no sign ups after closing');
   const m1 = mails.length;
-  r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 200 && r.j.people === 4 && r.j.sent === 4, 'gx: draw emails everyone', r.j);
-  const lk = {}; mails.slice(m1).forEach((m) => { lk[m.to] = /\?t=([A-Za-z0-9_-]+)/.exec(m.text)[1]; });
-  ok(mails.slice(m1).every((m) => /You are the Secret Angel for/.test(m.text)), 'gx: match emails');
-  const mine = {}; for (const e of Object.keys(lk)) { r = await call('POST', '/gx', { body: { action: 'me', t: lk[e] } }); mine[e] = r.j; }
-  const names = Object.values(mine).map((x) => x.match && x.match.name);
-  ok(new Set(names).size === 4 && Object.values(mine).every((x) => x.match.name !== x.me.name), 'gx: each person sees one different match, never themselves', names);
-  r = await call('POST', '/gx/admin/people', { token: O, body: { id: gid } }); ok(r.j.people.every((p) => p.matched) && !JSON.stringify(r.j).match(/receiver_id/), 'gx: team sees matched, not who', r.j);
-  r = await call('POST', '/gx', { body: { action: 'me', t: toks['dee@x.org'] } }); ok(r.status === 404, 'gx: old links replaced by the draw');
-  r = await call('POST', '/gx', { body: { action: 'join', name: 'Late', email: 'late@x.org' } }); ok(r.status === 400, 'gx: no sign ups after the draw');
-  r = await call('GET', '/gx'); ok(r.j.exchange.drawn && !r.j.exchange.open && r.j.exchange.people === 4, 'gx: public shows drawn', r.j);
-  const ann = 'ann@x.org', to = mine[ann].match.name, m2 = mails.length;
-  r = await call('POST', '/gx', { body: { action: 'note', kind: 'angel', t: lk[ann], body: 'Merry Christmas!' } }); ok(r.status === 200 && mails[m2] && mails[m2].subject === 'A note from your Secret Angel' && !mails[m2].text.includes('Ann'), 'gx: angel note is anonymous', mails[m2]);
-  const toEmail = mails[m2].to; r = await call('POST', '/gx', { body: { action: 'note', kind: 'thanks', t: lk[toEmail], body: 'Thank you so much' } });
-  ok(r.status === 200 && mails[m2 + 1].to === ann, 'gx: thank you reaches the right angel', mails[m2 + 1]);
-  r = await call('POST', '/gx', { body: { action: 'me', t: lk[toEmail] } }); ok(r.j.notes.length === 1 && r.j.notes[0].kind === 'angel' && !JSON.stringify(r.j.notes).includes('ann@'), 'gx: notes show without names', r.j.notes);
-  r = await call('POST', '/gx/admin/remove', { token: O, body: { id: (await call('POST', '/gx/admin/people', { token: O, body: { id: gid } })).j.people[0].id } }); ok(r.status === 400, 'gx: no removing after the draw');
+  r = await call('POST', '/gx/cron', {}); ok(r.status === 200 && r.j.drawn.length === 1 && r.j.drawn[0].sent === 4, 'gx: draws itself after sign ups close', r.j);
+  const got = mails.slice(m1); const names = got.map((m) => /Secret Angel for:\n\n(.+)\n/.exec(m.text)[1]);
+  ok(got.length === 4 && new Set(names).size === 4 && got.every((m, i) => !m.text.includes('Hello ' + names[i].split(' ')[0] + ',')), 'gx: each person gets one different match, never themselves', names);
+  ok(got.some((m) => m.text.includes('A Bible cover')), 'gx: match email carries the wish list');
+  r = await call('POST', '/gx/cron', {}); ok(r.j.drawn.length === 0 && mails.length === m1 + 4, 'gx: never draws twice');
+  r = await call('GET', '/gx'); ok(r.j.exchange.drawn && !r.j.exchange.open, 'gx: public shows drawn', r.j);
+  r = await call('POST', '/gx/admin/people', { token: O, body: { id: gid } }); ok(r.j.people.every((p) => p.matched) && !/receiver/.test(JSON.stringify(r.j)), 'gx: team sees matched, not who', r.j);
+  r = await call('POST', '/gx/admin/resend', { token: O, body: { id: dee } }); ok(r.status === 200 && /Secret Angel for/.test(mails[mails.length - 1].text), 'gx: resend the match email');
+  r = await call('POST', '/gx/admin/remove', { token: O, body: { id: dee } }); ok(r.status === 400, 'gx: no removing after the draw');
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 400, 'gx: no second draw by accident');
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid, redo: true } }); ok(r.status === 200 && r.j.sent === 4, 'gx: draw again on purpose', r.j);
-  r = await call('GET', '/gx/admin', { token: O }); ok(r.j.exchanges[0].status === 'drawn' && r.j.can_edit, 'gx: admin list', r.j);
   r = await call('POST', '/gx/admin/delete', { token: O, body: { id: gid } }); r = await call('GET', '/gx'); ok(r.j.exchange === null, 'gx: deleted');
-  void to;
 }
 
 // ---- sign out everywhere ----

@@ -17,7 +17,7 @@ h1 em{font-style:italic;color:var(--gold)}
 .lede{font-size:18.5px;max-width:34em;margin:20px 0 0;color:var(--ink)}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:64px;align-items:start}
 .facts{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:0;margin:34px 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.facts div{padding:14px 26px 14px 0;margin-right:26px;border-right:1px solid var(--line)}.facts div:last-child{border:0;margin:0}
+.facts div{padding:14px 18px 14px 0;margin-right:18px;border-right:1px solid var(--line)}.facts div:last-child{border:0;margin:0}
 .facts small{display:block;white-space:nowrap;font:800 11px Mulish,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .facts b{display:block;font:400 21px 'Libre Baskerville',serif;color:var(--navy);margin-top:4px;white-space:nowrap}
 h2{font:400 26px/1.25 'Libre Baskerville',serif;color:var(--navy);margin:52px 0 6px}
@@ -44,37 +44,17 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .ok h3{margin-bottom:10px}.ok p{color:var(--ink);font-size:16px;margin:0 0 10px}
 .closed{border-top:1px solid var(--line);padding-top:22px}
-/* private page */
-.me{max-width:760px;margin:0 auto}
-.me h1{font-size:clamp(32px,5vw,48px)}
-.env{position:relative;margin:38px 0 0;background:var(--navy);color:#fff;border-radius:4px;padding:44px 32px 40px;overflow:hidden;text-align:center}
-.env:before{content:"";position:absolute;inset:10px;border:1px solid rgba(226,184,92,.45);border-radius:2px;pointer-events:none}
-.env .who{font:800 12px Mulish,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold2)}
-.seal{width:76px;height:76px;border-radius:50%;margin:22px auto 18px;background:radial-gradient(circle at 35% 30%,#F1D58E,#C9973A 60%,#9E7225);display:grid;place-items:center;font:400 30px 'Libre Baskerville',serif;color:#5C3F0C;box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)}
-.env .open{background:none;border:1px solid var(--gold2);color:#fff;border-radius:3px;height:48px;padding:0 26px;font:800 15px Mulish,sans-serif;cursor:pointer}
-.env .open:hover{background:rgba(226,184,92,.12)}
-.name{font:400 clamp(34px,6vw,54px)/1.1 'Libre Baskerville',serif;margin:14px 0 6px;opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
-.env.shown .name{opacity:1;transform:none}.env.shown .seal,.env.shown .open{display:none}
-.env .sub{color:#D5DCE8;margin:0;opacity:0;transition:opacity .7s .25s}.env.shown .sub{opacity:1}
-.sect{margin-top:42px}.sect h2{margin:0 0 12px;font-size:22px}
-.wish{white-space:pre-line;background:var(--paper);border:1px solid var(--line);border-left:3px solid var(--gold2);border-radius:3px;padding:18px 20px;font-size:17px;color:var(--navy)}
-.wish.none{color:var(--muted);font-style:italic}
-.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}.row .go{width:auto;padding:0 24px;height:46px}
-.saved{font:700 14px Mulish,sans-serif;color:#2F6B3A}
-.notes{list-style:none;margin:0;padding:0}.notes li{padding:14px 0;border-bottom:1px solid var(--line)}
-.notes q{font:italic 400 17px/1.55 'Libre Baskerville',serif;color:var(--navy);quotes:"\201C" "\201D"}.notes small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.jump{display:none}
 .msg{max-width:640px;margin:40px auto;text-align:center}
-@media (max-width:880px){.grid{grid-template-columns:1fr;gap:40px}.panel{position:static}.facts{grid-template-columns:1fr 1fr}.facts div{border-right:0;margin:0;padding:14px 0}.facts div:nth-child(odd){border-right:1px solid var(--line);margin-right:18px}.facts div:nth-child(-n+2){border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr}}
+@media (max-width:880px){.jump{display:flex;align-items:center;justify-content:center;height:52px;margin-top:24px;border-radius:3px;background:var(--navy);color:#fff;font:800 16px Mulish,sans-serif;text-decoration:none}.grid{grid-template-columns:1fr;gap:40px}.panel{position:static}.facts{grid-template-columns:1fr 1fr}.facts div{border-right:0;margin:0;padding:14px 0}.facts div:nth-child(odd){border-right:1px solid var(--line);margin-right:18px}.facts div:nth-child(-n+2){border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr}}
 @media (max-width:560px){main{padding:36px 16px 56px}.panel{padding:24px 18px}.env{padding:38px 20px 34px}.top img{height:38px}}
-@media (prefers-reduced-motion:reduce){.name,.env .sub{transition:none}}
 </style></head><body>
 <header class="top"><div><a href="/"><img src="/assets/logo-dark.png?v=4" alt="Shekinah Haitian Seventh-day Adventist Church" width="161" height="44"></a><a class="b" href="/">shekinahsda.org</a></div></header>
 <main id="app"><p class="fine">Loading...</p></main>
 <script>
 (function(){
   var API='https://br-old-sea-b51wuht3-gifts.compute.c-7.us-east-2.aws.neon.tech';
-  var app=document.getElementById('app'),T=(new URLSearchParams(location.search).get('t')||'').trim();
+  var app=document.getElementById('app');
   function $(i){return document.getElementById(i);}
   function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function usd(c){return '$'+(Number(c||0)/100).toFixed(2).replace(/\.00$/,'');}
@@ -89,22 +69,22 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
 
   // ---------- public page: sign up ----------
   function landing(e){
-    var form=e.open?'<form class="panel" id="f" novalidate><h3>Join the exchange</h3><p>It takes a minute. Your private link comes by email.</p>'+
+    var form=e.open?'<form class="panel" id="f" novalidate><h3>Join the exchange</h3><p>It takes a minute. That is all you need to do.</p>'+
       '<div class="f"><label for="nm">Your name</label><input id="nm" autocomplete="name" maxlength="80" required></div>'+
       '<div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" maxlength="254" required></div>'+
-      '<div class="f"><label for="wi">Wish list <small>(optional, you can add it later)</small></label><textarea id="wi" maxlength="1000" placeholder="A few ideas for your Secret Angel: favorite colors, sizes, a book you have been wanting, things you collect"></textarea></div>'+
+      '<div class="f"><label for="wi">Wish list <small>(optional)</small></label><textarea id="wi" maxlength="1000" placeholder="A few ideas for your Secret Angel: favorite colors, sizes, a book you have been wanting, things you collect"></textarea></div>'+
       '<div class="hp" aria-hidden="true"><input id="website" tabindex="-1" autocomplete="off"></div>'+
       '<button class="go" id="go">Count me in</button><p class="err" id="err" role="alert"></p>'+
-      '<p class="fine">Only you get your link. We use your email for this exchange and nothing else.</p></form>'
-      :'<div class="panel closed"><h3>'+(e.drawn?'Names have been drawn':'Sign ups are closed')+'</h3><p style="margin:0">'+(e.drawn?'Everyone who signed up got an email with the person they are blessing. Lost yours? Ask the church office for a new link.':'Names will be drawn soon. Watch your email.')+'</p></div>';
+      '<p class="fine">We only use your email to send you your match. Nothing else.</p></form>'
+      :'<div class="panel closed"><h3>'+(e.drawn?'Names have been drawn':'Sign ups are closed')+'</h3><p style="margin:0">'+(e.drawn?'Everyone who signed up got an email with the person they are blessing. Lost yours? Ask the church office to send it again.':'Names will be drawn soon. Watch your email.')+'</p></div>';
     app.innerHTML='<div class="grid"><div><p class="eye">'+esc(e.title)+' <i>&middot; Shekinah family</i></p>'+
       '<h1>Bless someone this Christmas, <em>quietly.</em></h1>'+
-      '<p class="lede">Sign up, and the website draws names in one fair circle. You get one person to bless, someone else gets you, and nobody knows who until the exchange.</p>'+
-      facts(e)+
+      '<p class="lede">Sign up once. When sign ups close, the website draws names fairly and emails you one person to bless. Someone else is blessing you, and nobody knows who until the exchange.</p>'+
+      facts(e)+(e.open?'<a class="jump" href="#f">Sign up now</a>':'')+
       '<h2>How it works</h2><ol class="steps">'+
       '<li><div><b>Sign up and share a wish list</b><span>Give your Secret Angel a few ideas so your gift feels personal.</span></div></li>'+
-      '<li><div><b>Names are drawn in one circle</b><span>Everyone gives one gift and gets one gift. Nobody draws themselves, and not even the team can see who has whom.</span></div></li>'+
-      '<li><div><b>Open your private email</b><span>It tells you who you are blessing and shows their wish list. Keep it to yourself.</span></div></li>'+
+      '<li><div><b>Names are drawn in one circle</b><span>When sign ups close, the website draws names by itself. Everyone gives one gift and gets one, nobody draws themselves, and not even the team can see who has whom.</span></div></li>'+
+      '<li><div><b>Check your email</b><span>You get one email with the person you are blessing and their wish list. Keep it to yourself.</span></div></li>'+
       '<li><div><b>Bring your gift</b><span>Spend up to '+usd(e.price_cents)+', wrap it with their name on it, and bring it'+(e.event_date?' on '+esc(day(e.event_date,{weekday:'long',month:'long',day:'numeric'})):' on exchange day')+'. Then the secret is out.</span></div></li></ol>'+
       '<blockquote class="verse">Every good gift and every perfect gift is from above.<cite>James 1:17</cite></blockquote></div>'+
       '<div>'+form+'</div></div>';
@@ -114,38 +94,14 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
       if(!nm){er.textContent='Please add your name.';$('nm').focus();return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){er.textContent='Please enter a valid email address.';$('em').focus();return;}
       go.disabled=true;go.textContent='Signing you up...';
-      post({action:'join',name:nm,email:em,wish:$('wi').value.trim(),website:$('website').value})
-        .then(function(j){try{gtag('event','gift_exchange_join');}catch(x){}
-          if(j.t){history.replaceState(null,'','?t='+j.t);T=j.t;mine(true);return;}
-          $('f').outerHTML='<div class="panel ok"><h3>Check your email</h3><p>You were already signed up, so we sent you a fresh private link. Your older link no longer works.</p></div>';})
+      post({name:nm,email:em,wish:$('wi').value.trim(),website:$('website').value})
+        .then(function(j){try{if(!j.already)gtag('event','gift_exchange_join');}catch(x){}
+          $('f').outerHTML=j.already?'<div class="panel ok"><h3>You are already in</h3><p>'+esc(em)+' is already signed up. Watch your email for your match after sign ups close.</p></div>'
+            :'<div class="panel ok"><p class="eye">You are in</p><h3>Thank you, '+esc(first(nm))+'!</h3><p>'+(e.signup_until?'Names are drawn after sign ups close on '+esc(day(e.signup_until,{weekday:'long',month:'long',day:'numeric'}))+'.':'Names are drawn after sign ups close.')+' We will email you the person you are blessing and their wish list. Keep it a secret!</p><p class="fine">Need to change your wish list? Reply to the email we just sent you.</p></div>';})
         .catch(function(x){er.textContent=x.message;go.disabled=false;go.textContent='Count me in';});};
   }
 
-  // ---------- private page: your match ----------
-  var ME=null;
-  function mine(fresh){post({action:'me',t:T}).then(function(j){ME=j;drawMe(fresh);}).catch(function(x){msg('This link has expired',esc(x.message)+' <a href="/gift-exchange/">Go to the sign up page</a>.');});}
-  function drawMe(fresh){var j=ME,e=j.exchange,m=j.match;
-    var h='<div class="me"><p class="eye">'+esc(e.title)+'</p><h1>'+(fresh?'You are in, '+esc(first(j.me.name))+'.':'Welcome back, '+esc(first(j.me.name))+'.')+'</h1>';
-    if(!m){h+='<p class="lede">'+(fresh?'We emailed your private link to '+esc(j.me.email)+'. Keep it, it is how you get back here. ':'')+'Names will be drawn after sign ups close'+(e.signup_until?' on '+esc(day(e.signup_until,{weekday:'long',month:'long',day:'numeric'})):'')+'. You will get an email with the person you are blessing.</p>'+facts(e);}
-    else{h+='<div class="env" id="env"><div class="who">You are the Secret Angel for</div><div class="seal" aria-hidden="true">S</div>'+
-      '<button type="button" class="open" id="open">Open your envelope</button><div class="name">'+esc(m.name)+'</div><p class="sub">Spend up to '+usd(e.price_cents)+(e.event_date?' and bring your gift on '+esc(day(e.event_date,{weekday:'long',month:'long',day:'numeric'})):'')+'. Keep it a secret.</p></div>'+
-      '<div class="sect"><h2>'+esc(first(m.name))+'&rsquo;s wish list</h2><div class="wish'+(m.wish?'':' none')+'">'+(m.wish?esc(m.wish):'No wish list yet. Check back here, it updates when they add one.')+'</div></div>';}
-    h+='<div class="sect"><h2>Your wish list</h2><textarea id="mw" maxlength="1000" placeholder="Ideas for whoever draws your name">'+esc(j.me.wish)+'</textarea><div class="row"><button type="button" class="go" id="sw">Save wish list</button><span class="saved" id="sv"></span></div></div>';
-    if(m){h+='<div class="two sect"><div><h2>A note to '+esc(first(m.name))+'</h2><p class="fine" style="margin:0 0 10px">Signed only &ldquo;your Secret Angel.&rdquo;</p><textarea id="na" maxlength="600" placeholder="Merry Christmas! I am praying for you this week."></textarea><div class="row"><button type="button" class="go" data-note="angel">Send anonymously</button><span class="saved" id="s-angel"></span></div></div>'+
-      '<div><h2>Thank your Secret Angel</h2><p class="fine" style="margin:0 0 10px">It goes to whoever drew your name.</p><textarea id="nt" maxlength="600" placeholder="Thank you, I love it!"></textarea><div class="row"><button type="button" class="go" data-note="thanks">Send thank you</button><span class="saved" id="s-thanks"></span></div></div></div>';
-      if(j.notes.length)h+='<div class="sect"><h2>Notes for you</h2><ul class="notes">'+j.notes.map(function(n){return '<li><q>'+esc(n.body)+'</q><small>'+(n.kind==='angel'?'From your Secret Angel':'A thank you from '+esc(first(m.name)))+' &middot; '+esc(new Date(n.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</small></li>';}).join('')+'</ul></div>';}
-    else h+='<p class="fine" style="margin-top:28px">Changed your mind? <button type="button" class="ghost" id="lv">Leave the exchange</button></p>';
-    h+='<blockquote class="verse">Every good gift and every perfect gift is from above.<cite>James 1:17</cite></blockquote></div>';
-    app.innerHTML=h;
-    if($('open'))$('open').onclick=function(){$('env').classList.add('shown');try{sessionStorage.setItem('gx_open','1');}catch(x){}};
-    try{if(m&&sessionStorage.getItem('gx_open'))$('env').classList.add('shown');}catch(x){}
-    $('sw').onclick=function(){var b=this;b.disabled=true;post({action:'wish',t:T,wish:$('mw').value.trim()}).then(function(){$('sv').textContent='Saved';b.disabled=false;setTimeout(function(){$('sv').textContent='';},2500);}).catch(function(x){$('sv').textContent=x.message;b.disabled=false;});};
-    if($('lv'))$('lv').onclick=function(){if(!confirm('Leave the gift exchange? You can sign up again while sign ups are open.'))return;post({action:'leave',t:T}).then(function(){history.replaceState(null,'','/gift-exchange/');T='';start();});};
-    app.querySelectorAll('[data-note]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-note'),ta=$(k==='angel'?'na':'nt'),s=$('s-'+k);if(ta.value.trim().length<2){s.textContent='Write a short note first.';return;}
-      b.disabled=true;post({action:'note',kind:k,t:T,body:ta.value.trim()}).then(function(){ta.value='';s.textContent='Sent';b.disabled=false;}).catch(function(x){s.textContent=x.message;b.disabled=false;});};});
-  }
   function start(){
-    if(T){mine(false);return;}
     fetch(API+'/gx').then(function(r){return r.json();}).then(function(j){if(!j.exchange){msg('No gift exchange right now','When the next one opens, you will be able to sign up here. <a href="/">Back to the home page</a>.');return;}document.title=j.exchange.title+' | Shekinah SDA Church';landing(j.exchange);})
       .catch(function(){msg('Something went wrong','Please refresh the page and try again.');});
   }
