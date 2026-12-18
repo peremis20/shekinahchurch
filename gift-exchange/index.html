@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Secret Angel Gift Exchange | Shekinah SDA Church</title><meta name="description" content="Join the Secret Angel Christmas gift exchange at Shekinah Haitian SDA Church in Alvarado, TX. Sign up, and we will email you one person to bless."><meta name="robots" content="noindex, nofollow"><link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=3"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/assets/church/church-08.jpg">
+<link rel="preconnect" href="https://images.unsplash.com"><link rel="preload" as="image" href="https://images.unsplash.com/photo-1761295142589-8dc02f83a514?auto=format&fit=crop&w=1600&q=70">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DBRNW7DHZH"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());var shkIn=false;try{shkIn=localStorage.getItem("shk_internal")==="1"}catch(e){}gtag("config","G-DBRNW7DHZH",shkIn?{traffic_type:"internal"}:{});</script>
 <style>
 /* Secret Angel gift exchange (Dec 18, 2026). Real photos from our church gallery, the site's navy, gold and cream, and the site's type sizes. */
@@ -22,7 +22,7 @@ h1,h2,h3{font-family:'Libre Baskerville',Georgia,serif;font-weight:400;color:var
 /* hero: words on navy, real church photos beside them */
 .hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
 .hero:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 30%,rgba(226,184,92,.16),transparent 45%);pointer-events:none}
-.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center;padding-top:64px;padding-bottom:72px;position:relative}
+.hero .wrap{display:block;padding-top:96px;padding-bottom:104px;position:relative;min-height:560px}
 .hero h1{color:#fff;font-size:clamp(34px,4.6vw,56px);line-height:1.1;margin:16px 0 0}
 .hero h1 em{color:var(--gold2)}
 .hero p.sub{font-size:18px;color:#D9E0EC;margin:20px 0 0;max-width:30em}
@@ -30,12 +30,11 @@ h1,h2,h3{font-family:'Libre Baskerville',Georgia,serif;font-weight:400;color:var
 .dates div{padding:14px 26px 14px 0;margin-right:26px;border-right:1px solid rgba(255,255,255,.18)}.dates div:last-child{border:0;margin:0}
 .dates small{display:block;font:800 11.5px Mulish,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#AEB9CC}
 .dates b{display:block;font:400 20px 'Libre Baskerville',serif;color:#fff;margin-top:2px;white-space:nowrap}
-.mosaic{display:grid;grid-template-columns:1.35fr 1fr;grid-template-rows:1fr 1fr;gap:12px;height:460px}
-.mosaic figure{margin:0;overflow:hidden;border-radius:4px;position:relative}
-.mosaic figure:first-child{grid-row:1/3}
-.mosaic img{width:100%;height:100%;object-fit:cover}
-.mosaic .tag{position:absolute;left:-12px;bottom:28px;background:var(--gold2);color:var(--navy2);font:800 12.5px Mulish,sans-serif;letter-spacing:.12em;text-transform:uppercase;padding:9px 16px 9px 24px}
-
+.hero .wrap{z-index:2}
+.hero .wrap>div:first-child{max-width:560px}
+.hero .photo{position:absolute;top:0;right:0;bottom:0;width:62%;z-index:1;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 38%);mask-image:linear-gradient(90deg,transparent 0%,#000 38%)}
+.hero .photo img{width:100%;height:100%;object-fit:cover;object-position:center}
+.hero .photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--navy) 0%,rgba(19,41,75,.82) 22%,rgba(19,41,75,.35) 58%,rgba(19,41,75,.12) 100%),linear-gradient(0deg,rgba(12,28,54,.55),transparent 45%),radial-gradient(circle at 70% 40%,rgba(226,184,92,.18),transparent 55%)}
 /* why */
 .why{padding:84px 0 76px}
 .why .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:64px;align-items:center}
@@ -92,8 +91,10 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
 .loading{padding:120px 24px;text-align:center;color:var(--muted)}
 
 @media (max-width:980px){
-  .hero .wrap,.why .wrap{grid-template-columns:1fr;gap:40px}
-  .mosaic{height:380px}
+  .why .wrap{grid-template-columns:1fr;gap:40px}
+  .hero .photo{width:100%;opacity:.55;-webkit-mask-image:none;mask-image:none}
+  .hero .photo:after{background:linear-gradient(90deg,rgba(19,41,75,.92),rgba(19,41,75,.6)),linear-gradient(0deg,rgba(12,28,54,.6),transparent)}
+  .hero .wrap{min-height:0;padding-top:72px;padding-bottom:80px}
   .steps{grid-template-columns:1fr 1fr;row-gap:36px}.steps li:nth-child(3){border-left:0;padding-left:0}
   .join .wrap{grid-template-columns:1fr;margin:0 24px}
   .join .side{min-height:300px}
@@ -101,10 +102,9 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
 }
 @media (max-width:600px){
   .wrap{padding:0 16px}
-  .hero .wrap{padding-top:40px;padding-bottom:48px}
   .hero p.sub{font-size:17px}
   .dates div{padding-right:16px;margin-right:16px}.dates b{font-size:17px}
-  .mosaic{height:300px;gap:8px}
+  .hero .wrap{padding-top:56px;padding-bottom:60px}
   .why,.how{padding:56px 0}
   .steps{grid-template-columns:1fr;row-gap:0;margin-top:28px}.steps li,.steps li:nth-child(3){display:grid;grid-template-columns:48px 1fr;column-gap:16px;border-left:0;padding:18px 0;border-bottom:1px solid var(--line)}.steps li:last-child{border-bottom:0}
   .steps .ic{width:48px;height:48px;margin:0;grid-row:1/4}.steps .ic svg{width:22px;height:22px}.steps h3{font-size:19px;margin:0 0 4px}
@@ -137,11 +137,8 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
       '<p class="sub">Bless someone in our church family this Christmas. Sign up, and we will email you the name of one person to buy a gift for. Someone else will be buying a gift for you.</p>'+
       (e?'<div class="dates">'+(lim?'<div><small>Gift limit</small><b>'+lim+'</b></div>':'')+(by?'<div><small>Sign up by</small><b>'+esc(day(e.signup_until))+'</b></div>':'')+(when?'<div><small>Exchange day</small><b>'+esc(day(e.event_date))+'</b></div>':'')+'</div>':'<div style="height:30px"></div>')+
       (open?'<a class="btn" href="#join">Sign me up '+ic('arrow')+'</a>':'')+
-      '</div><div class="mosaic">'+
-      '<figure><img src="/assets/church/church-08.jpg" alt="A Shekinah family together at a church celebration" width="1600" height="1067" fetchpriority="high"><span class="tag">Our church family</span></figure>'+
-      '<figure><img src="/assets/church/t/church-09.jpg" alt="Church members smiling together" width="640" height="427"></figure>'+
-      '<figure><img src="/assets/church/t/church-26.jpg" alt="Children of Shekinah" width="640" height="427"></figure>'+
-      '</div></div></section>';
+      '</div></div>'+
+      '<div class="photo" aria-hidden="true"><img src="https://images.unsplash.com/photo-1761295142589-8dc02f83a514?auto=format&fit=crop&w=1600&q=70" alt="" fetchpriority="high"></div></section>';
     var why='<section class="why"><div class="wrap"><div class="pic"><img src="/assets/church/church-27.jpg" alt="The Shekinah congregation gathered for worship" width="1600" height="1067" loading="lazy"><img class="small" src="/assets/church/t/church-07.jpg" alt="Two church members at a celebration" width="640" height="427" loading="lazy"></div>'+
       '<div><p class="eye">Why we do it</p><h2>A small gift. A big blessing.</h2>'+
       '<p>A Secret Angel quietly blesses one person in our church family. It might be someone you know well, or someone you have only greeted at the door.</p>'+
