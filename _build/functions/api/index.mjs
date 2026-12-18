@@ -1866,12 +1866,15 @@ async function gxPublicGet() {
 async function gxPublicPost(req) {
   const b = await body(req);
   if (b && str(b.website, 100)) return { ok: true }; // hidden field: robots fill it, people do not
-  need(await limit('gx-ip:' + ip(req), 60, 60), 429, 'Please wait a few minutes and try again.');
+  // Each sign up sends an email, so keep the limit low: no one can use this form to spam strangers.
+  need(await limit('gx-ip:' + ip(req), 8, 60), 429, 'Please wait a little while and try again.');
   const e = await gxCurrent();
   need(e && e.open, 400, 'Sign ups are closed for now.');
   const name = str(b && b.name, 80), email = lower(b && b.email), wish = str(b && b.wish, 1000);
   need(name, 400, 'Please add your name.');
   need(EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
+  need(wish, 400, 'Please tell us what gift you would like.');
+  need(await limit('gx-all:' + e.id, 300, 1440), 429, 'Sign ups are busy right now. Please try again later.');
   const p = await wrote('INSERT INTO gx_people (exchange_id, name, email, wish, token_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (exchange_id, email) DO NOTHING RETURNING id, name, email',
     [e.id, name, email, wish, randomBytes(16).toString('hex')]);
   if (!p) return { ok: true, already: true };

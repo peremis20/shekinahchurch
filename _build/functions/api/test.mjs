@@ -742,14 +742,16 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   ok(r.status === 200 && r.j.ok && !r.j.already && mails.length === m0 + 1 && /You are signed up/.test(mails[m0].text) && !/\?t=/.test(mails[m0].text), 'gx: sign up sends one simple email', mails[m0]);
   r = await call('POST', '/gx', { body: { name: 'Someone else', email: 'ANN@x.org', wish: 'hack' } }); ok(r.j.already && mails.length === m0 + 1, 'gx: same email is not signed up twice and nothing changes', r.j);
   r = await call('POST', '/gx', { body: { name: 'Bad', email: 'nope' } }); ok(r.status === 400, 'gx: email checked');
+  r = await call('POST', '/gx', { body: { name: 'No Wish', email: 'nowish@x.org' } }); ok(r.status === 400 && /gift/.test(r.j.error), 'gx: a gift wish is required', r.j);
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 400, 'gx: needs 3 people to draw');
-  for (const [n, e] of [['Ben Joseph', 'ben@x.org'], ['Cal Louis', 'cal@x.org'], ['Dee Noel', 'dee@x.org']]) await call('POST', '/gx', { body: { name: n, email: e } });
+  for (const [n, e] of [['Ben Joseph', 'ben@x.org'], ['Cal Louis', 'cal@x.org'], ['Dee Noel', 'dee@x.org']]) await call('POST', '/gx', { body: { name: n, email: e, wish: 'Tea' } });
   r = await call('POST', '/gx/admin/people', { token: O, body: { id: gid } }); ok(r.j.people.length === 4 && r.j.people.find((p) => p.email === 'ann@x.org').wish === 'Books', 'gx: team sees 4 people and wish lists', r.j);
   const dee = r.j.people.find((p) => p.email === 'dee@x.org').id;
   r = await call('POST', '/gx/admin/wish', { token: O, body: { id: dee, wish: 'A Bible cover' } }); ok(r.status === 200, 'gx: office can update a wish list');
   // sign ups closed yesterday: the daily run (or the next page visit) draws by itself
   await db.query("UPDATE gx_exchanges SET signup_until = (now() AT TIME ZONE 'America/Chicago')::date - 1 WHERE id = $1", [gid]);
   r = await call('POST', '/gx', { body: { name: 'Late', email: 'late@x.org' } }); ok(r.status === 400, 'gx: no sign ups after closing');
+  for (let k = 0; k < 9; k++) r = await call('POST', '/gx', { ip: '9.9.9.9', body: { name: 'Spam', email: 'spam' + k + '@x.org', wish: 'x' } }); ok(r.status === 429, 'gx: one device cannot send many sign ups', r.status);
   const m1 = mails.length;
   r = await call('POST', '/gx/cron', {}); ok(r.status === 200 && r.j.drawn.length === 1 && r.j.drawn[0].sent === 4, 'gx: draws itself after sign ups close', r.j);
   const got = mails.slice(m1); const names = got.map((m) => /Secret Angel for:\n\n(.+)\n/.exec(m.text)[1]);
