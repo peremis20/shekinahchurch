@@ -139,3 +139,15 @@ CREATE TABLE IF NOT EXISTS project_files (
   id bigserial PRIMARY KEY, project_id bigint NOT NULL REFERENCES projects(id) ON DELETE CASCADE, name text NOT NULL, type text NOT NULL,
   size int NOT NULL, data bytea NOT NULL, added_by text, created_at timestamptz NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS project_files_idx ON project_files (project_id);
+
+-- Secret Angel gift exchange (Dec 18, 2026). receiver_id is set by the draw: the person this one gives to.
+CREATE TABLE IF NOT EXISTS gx_exchanges (
+  id serial PRIMARY KEY, title text NOT NULL, price_cents int NOT NULL DEFAULT 2500, event_date date, signup_until date,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed','drawn')), created_by text, created_at timestamptz NOT NULL DEFAULT now(), drawn_at timestamptz);
+CREATE TABLE IF NOT EXISTS gx_people (
+  id serial PRIMARY KEY, exchange_id int NOT NULL REFERENCES gx_exchanges(id) ON DELETE CASCADE, name text NOT NULL, email text NOT NULL,
+  wish text NOT NULL DEFAULT '', token_hash text NOT NULL UNIQUE, receiver_id int REFERENCES gx_people(id) ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (exchange_id, email));
+CREATE TABLE IF NOT EXISTS gx_notes (
+  id serial PRIMARY KEY, exchange_id int NOT NULL REFERENCES gx_exchanges(id) ON DELETE CASCADE, from_id int NOT NULL REFERENCES gx_people(id) ON DELETE CASCADE,
+  to_id int NOT NULL REFERENCES gx_people(id) ON DELETE CASCADE, kind text NOT NULL CHECK (kind IN ('thanks','angel')), body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());

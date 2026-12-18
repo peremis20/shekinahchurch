@@ -242,7 +242,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .al-recent h4{margin:0 0 8px;font:800 13px Mulish,system-ui,sans-serif;color:#5D6A80;text-transform:uppercase;letter-spacing:.05em}.al-empty{padding:16px;border:1.5px dashed #D5DDEA;border-radius:12px;color:#6B7A93;font:600 14px Mulish,system-ui,sans-serif;text-align:center}
 .al-intro{font-size:15px}
 /* RSVP (Nov 27, 2026) */
-#rsvp .rv{font-family:Mulish,system-ui,sans-serif}
+#rsvp .rv,#gifts .rv{font-family:Mulish,system-ui,sans-serif}
 .od-kb{cursor:pointer;text-align:left;font:inherit}.od-kb:hover{border-color:#9DBCF0}
 .od-ov{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;background:#FFF8E6;border:1px solid #F1DCA6;border-radius:12px}.od-ov .rv-f{flex:1 1 260px}
 .od-note{margin:12px 0 0;font:700 13.5px Mulish,system-ui,sans-serif;color:#7A5512}.od-p{margin:0 0 12px;color:#5D6A80;font:600 14px Mulish,system-ui,sans-serif}
@@ -1199,6 +1199,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
         </div></section>
 
         <section id="rsvp" class="hide"><div class="rv" id="rv"></div></section>
+        <section id="gifts" class="hide"><div class="rv" id="gxa"></div></section>
         <section id="orders" class="hide"><div class="rv" id="od"></div></section>
         <section id="giving" class="hide"><div class="rv" id="gv"></div></section>
         <section id="meetings" class="hide"><div class="rv" id="mt"></div></section>
@@ -1641,6 +1642,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'proj',grp:'mng',label:'Projects',icon:'clip',title:'Church Projects',sub:'Add each project as an expense or income. The totals update as you add.'},
     {k:'team',grp:'ppl',label:'Team',icon:'team',title:'Team',sub:'Who can sign in and what they can do.',need:'team_manage'},
     {k:'rsvp',grp:'mng',label:'RSVP',icon:'ticket',title:'RSVP',sub:'Invite people with a QR code and see who is coming.'},
+    {k:'gifts',grp:'mng',label:'Gift Exchange',icon:'ticket',title:'Secret Angel Gift Exchange',sub:'Sign ups, wish lists and a fair name draw. Matches stay secret.',need:'calendar_edit',need2:'team_manage'},
     {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'Any church order: shirts, meals, books, tickets, sign ups. Payments and pickup.',need:'calendar_edit',need2:'team_manage'},
     {k:'giving',hidden:true,grp:'mng',label:'Giving',icon:'money',title:'Giving Causes',sub:'The causes on the public giving page, what came in for each, and who gave.',need:'calendar_edit',need2:'team_manage'},
     {k:'meetings',grp:'mng',label:'Meetings',icon:'clip',title:'Meetings',sub:'Business and board meetings: agenda, votes, action items and minutes.',need:'meetings'},
@@ -1648,7 +1650,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'reports',grp:'mng',label:'Reports',icon:'chart',title:'Reports',sub:'How the website is serving people, by the numbers.',need:'messages_manage'},
     {k:'site',grp:'mng',label:'Settings',icon:'gear',title:'Settings',sub:'Edit website content: announcement, sermons, ministries and posts.',need:'site_edit'}
   ];
-  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','orders','giving','meetings'];
+  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','gifts','orders','giving','meetings'];
   function navItem(k){return NAV.filter(function(n){return n.k===k;})[0];}
   var NAVG={com:'Communications',ppl:'People',mng:'Manage'}, navShut={};
   try{navShut=JSON.parse(localStorage.getItem('shk_navgrp')||'{}')||{};}catch(x){}
@@ -1677,7 +1679,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     $('bt').textContent=n.title;$('bs').textContent=n.sub;navBoot=false;
     var sec='app';
     if(k==='newsletter'&&can('email_list')&&!forceApp)sec='news';
-    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp'||k==='orders'||k==='meetings')sec=k;
+    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp'||k==='gifts'||k==='orders'||k==='meetings')sec=k;
     if(sec==='app'){kind=({prayer:'prayer',contact:'contact',visit:'visit',newsletter:'newsletter'})[k]||'all';if(k==='dash'||k==='messages'){}page=1;openId=null;}
     SECTIONS_ALL.forEach(function(x){$(x).classList.toggle('hide',x!==sec);});
     var T=sec==='news'?'newsletter':(sec==='mem'||sec==='team')?sec:(sec==='app'&&kind!=='all'?kind:'');if(sec==='mem'){memF=null;memK='';}
@@ -1700,6 +1702,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(sec==='proj')loadProj();
     if(sec==='assets')loadAssets();
     if(sec==='rsvp')loadRsvp();
+    if(sec==='gifts'){GX.edit=null;loadGx();}
     if(sec==='meetings'){MT.open=null;MT.data=null;MT.edit=null;MT.search=null;MT.draft={};loadMeetings();}
     if(sec==='orders'){OD.open=null;OD.edit=null;OD.key=null;OD.view='list';loadOrders();}
     if(sec==='giving'){GV.open=null;GV.edit=null;loadGiving();}
@@ -2970,6 +2973,62 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function usd(n){return '$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
   function pjMine(p){return PJ.manage||String(p.created_by||'').toLowerCase()===String(PJ.me||'').toLowerCase();}
   function pjPost(path,o){return mapi(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});}
+  // ---------- Secret Angel gift exchange (Dec 18, 2026) ----------
+  // The team sees who signed up and their wish lists, never who drew whom. The draw is done on the server.
+  var GX={list:[],can:false,open:null,people:[],edit:null};
+  // The gift exchange runs on its own small function ("gifts"), with the same sign in.
+  var GXAPI='https://br-old-sea-b51wuht3-gifts.compute.c-7.us-east-2.aws.neon.tech';
+  function gxApi(path,opt){opt=opt||{};opt.headers=Object.assign({'Authorization':'Bearer '+pw()},opt.headers||{});return fetch(GXAPI+path,opt).then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||'Error');e.status=r.status;throw e;}return j;});});}
+  function gxPost(path,o){return gxApi(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)});}
+  function gxState(e){return e.status==='drawn'?['o','Names drawn']:e.open?['o','Sign ups open']:['c','Sign ups closed'];}
+  function gxMoney(c){return '$'+(Number(c||0)/100).toFixed(2).replace(/\.00$/,'');}
+  function loadGx(){var b=$('gxa');b.innerHTML='<div class="rv-empty">Loading...</div>';
+    gxApi('/gx/admin').then(function(j){GX.list=j.exchanges||[];GX.can=!!j.can_edit;if(!GX.open&&GX.list[0])GX.open=GX.list[0].id;gxPeople();})
+    .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
+  function gxPeople(){if(!GX.open){gxRender();return;}gxPost('/gx/admin/people',{id:GX.open}).then(function(j){GX.people=j.people||[];gxRender();}).catch(function(e){toast(e.message);gxRender();});}
+  function gxForm(e){e=e||{};var isNew=!e.id;
+    return '<div class="rv-form"><h3>'+(isNew?'New gift exchange':'Edit gift exchange')+'</h3><div class="rv-grid">'+
+      '<label class="rv-f t">Title<input id="gxt" maxlength="120" value="'+esc(e.title||'Secret Angel Christmas '+new Date().getFullYear())+'"></label>'+
+      '<label class="rv-f">Gift limit ($)<input id="gxp" inputmode="decimal" value="'+esc(e.price_cents!=null?String(e.price_cents/100):'25')+'"></label>'+
+      '<label class="rv-f">Sign ups close<input id="gxs" type="date" value="'+esc(e.signup_until||'')+'"></label>'+
+      '<label class="rv-f">Exchange day<input id="gxd" type="date" value="'+esc(e.event_date||'')+'"></label></div>'+
+      '<div class="rv-acts">'+(isNew||e.status==='drawn'?'<span style="margin-right:auto"></span>':'<label class="rv-chk"><input type="checkbox" id="gxc"'+(e.status==='closed'?' checked':'')+'> Close sign ups now</label>')+
+      '<button type="button" class="rv-b" data-gx="cancel">Cancel</button><button type="button" class="rv-b pri" data-gx="save">'+(isNew?'Open sign ups':'Save changes')+'</button></div></div>';}
+  function gxRender(){var b=$('gxa'),e=GX.list.filter(function(x){return x.id===GX.open;})[0];
+    var top='<div class="rv-top"><div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('users')+'</div><div><b>'+(e?e.people:0)+'</b><span>Signed up</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+rvI('ticket')+'</div><div><b>'+(e?gxMoney(e.price_cents):'$0')+'</b><span>Gift limit</span></div></div>'+
+      (GX.can?'<button type="button" class="rv-new" data-gx="new">'+rvI('plus')+'New gift exchange</button>':'')+'</div>';
+    if(GX.edit){b.innerHTML=top+gxForm(GX.edit==='new'?null:e);return;}
+    if(!e){b.innerHTML=top+'<div class="rv-empty">No gift exchange yet. Click New gift exchange to open sign ups.</div>';return;}
+    var s=gxState(e),drawn=e.status==='drawn',url=location.origin+'/gift-exchange/';
+    var pick=GX.list.length>1?'<select class="od-sel" id="gxpick" style="width:auto;margin-bottom:14px">'+GX.list.map(function(x){return '<option value="'+x.id+'"'+(x.id===e.id?' selected':'')+'>'+esc(x.title)+'</option>';}).join('')+'</select>':'';
+    var info='<div class="rv-det">'+pick+'<div class="rv-h" style="margin-bottom:10px"><div style="min-width:0"><h4 style="font-size:21px">'+esc(e.title)+'</h4><p>'+
+      (e.signup_until?'Sign ups close '+esc(rvDate(e.signup_until,{weekday:'short',month:'short',day:'numeric'})):'No closing date')+(e.event_date?' &middot; Exchange '+esc(rvDate(e.event_date,{weekday:'short',month:'short',day:'numeric'})):'')+'</p></div><span class="rv-st '+s[0]+'">'+s[1]+'</span></div>'+
+      '<p class="od-p">'+(drawn?'Names were drawn and everyone got a private email with their person. Nobody on the team can see who drew whom.':'When sign ups are done, click Draw names. The website puts everyone in one fair circle: each person gives one gift and gets one, nobody draws themselves, and each person is emailed only their own match.')+'</p>'+
+      '<div class="rv-acts"><button type="button" class="rv-b sec" data-gx="copy">'+rvI('link')+'Copy sign up link</button><a class="rv-b" href="'+url+'" target="_blank" rel="noopener">Open page</a>'+
+      (GX.can?'<button type="button" class="rv-b" data-gx="edit">'+rvI('edit')+'Edit</button>'+(drawn?'<button type="button" class="rv-b" data-gx="redo">Draw again</button>':'<button type="button" class="rv-b pri" data-gx="draw"'+(e.people<3?' disabled title="Needs at least 3 people"':'')+'>Draw names</button>')+'<button type="button" class="rv-b del" data-gx="del">'+rvI('trash')+'Delete</button>':'')+'</div>';
+    var rows=GX.people.length?'<table class="rv-tbl" style="margin-top:20px"><tr><th>Name</th><th class="em">Email</th><th>Wish list</th><th class="em">Signed up</th>'+(GX.can?'<th></th>':'')+'</tr>'+GX.people.map(function(p){
+        return '<tr><td class="n">'+esc(p.name)+'</td><td class="em">'+esc(p.email)+'</td><td style="max-width:320px;white-space:pre-line;color:#33415C">'+(p.wish?esc(p.wish):'<span style="color:#8A94A6">Not yet</span>')+'</td><td class="em">'+esc(new Date(p.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</td>'+
+        (GX.can?'<td style="white-space:nowrap"><button type="button" class="rv-b" style="height:34px;padding:0 10px;font-size:13px" data-gx="resend" data-id="'+p.id+'" title="Email this person a new private link">Resend link</button>'+(drawn?'':' <button type="button" class="rv-b del" style="height:34px;padding:0 10px;font-size:13px" data-gx="rm" data-id="'+p.id+'">Remove</button>')+'</td>':'')+'</tr>';}).join('')+'</table>'
+      :'<div class="rv-empty" style="margin-top:20px">No one has signed up yet. Share the sign up link in the church group chat or the bulletin.</div>';
+    b.innerHTML=top+info+'<div class="od-scroll">'+rows+'</div></div>';}
+  $('gxa').addEventListener('change',function(ev){if(ev.target.id==='gxpick'){GX.open=Number(ev.target.value);gxPeople();}});
+  $('gxa').addEventListener('click',function(ev){var bt=ev.target.closest('[data-gx]');if(!bt)return;var a=bt.getAttribute('data-gx'),e=GX.list.filter(function(x){return x.id===GX.open;})[0],pid=Number(bt.getAttribute('data-id'));
+    if(a==='new'){GX.edit='new';gxRender();}
+    else if(a==='edit'){GX.edit=GX.open;gxRender();}
+    else if(a==='cancel'){GX.edit=null;gxRender();}
+    else if(a==='save'){var o={title:$('gxt').value.trim(),price:$('gxp').value.trim(),signup_until:$('gxs').value,event_date:$('gxd').value};if(GX.edit!=='new'){o.id=GX.open;o.closed=!!($('gxc')&&$('gxc').checked);}
+      bt.disabled=true;gxPost('/gx/admin/save',o).then(function(j){toast(GX.edit==='new'?'Sign ups are open':'Saved');if(j.id)GX.open=j.id;GX.edit=null;loadGx();}).catch(function(x){toast(x.message);bt.disabled=false;});}
+    else if(a==='copy'){var u=location.origin+'/gift-exchange/';(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');}).catch(function(){window.prompt('Copy this link',u);});}
+    else if(a==='draw'||a==='redo'){if(!e)return;if(!window.confirm(a==='redo'?'Draw names again? Everyone gets a NEW match by email and their old match no longer counts. Only do this if someone dropped out or joined late.':'Draw names for '+e.people+' people now? Sign ups close and everyone gets an email with their match. This cannot be undone.'))return;
+      bt.disabled=true;bt.textContent='Drawing...';gxPost('/gx/admin/draw',{id:e.id,redo:a==='redo'}).then(function(j){toast('Names drawn. '+j.sent+' of '+j.people+' emails sent.');loadGx();}).catch(function(x){toast(x.message);gxRender();});}
+    else if(a==='resend'){var p=GX.people.filter(function(x){return x.id===pid;})[0];if(!p||!window.confirm('Email '+p.name+' a new private link? Their old link will stop working.'))return;
+      gxPost('/gx/admin/resend',{id:pid}).then(function(){toast('New link sent to '+p.email);}).catch(function(x){toast(x.message);});}
+    else if(a==='rm'){var r=GX.people.filter(function(x){return x.id===pid;})[0];if(!r||!window.confirm('Remove '+r.name+' from the gift exchange?'))return;
+      gxPost('/gx/admin/remove',{id:pid}).then(function(){toast('Removed');loadGx();}).catch(function(x){toast(x.message);});}
+    else if(a==='del'){if(!e||!window.confirm('Delete "'+e.title+'" and everyone signed up for it? This cannot be undone.'))return;
+      gxPost('/gx/admin/delete',{id:e.id}).then(function(){toast('Deleted');GX.open=null;loadGx();}).catch(function(x){toast(x.message);});}
+  });
   // ---------- RSVP (Nov 27, 2026) ----------
   var RV={list:[],edit:null,open:null,can:false,resp:[]};
   var RVI={plus:'<path d="M12 5v14M5 12h14"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.3-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.8.8 2.8 2.6 3 5.2"/>',qr:'<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v.01M17 20.5h3.5V17"/>',link:'<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',ticket:'<path d="M3.5 9V7.5a1 1 0 0 1 1-1h15a1 1 0 0 1 1 1V9a2.5 2.5 0 0 0 0 5v1.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V14a2.5 2.5 0 0 0 0-5Z"/>',dl:'<path d="M12 4v11M7 10.5l5 5 5-5M4.5 20h15"/>',copy:'<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h3.5"/>',back:'<path d="m15 6-6 6 6 6"/>'};
