@@ -186,7 +186,9 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
     app.innerHTML=hero+why+scan+how+join+'<p class="foot">Questions? Call or email the <a href="https://shekinahsda.org/contact/">church office</a>.</p>';
     if(open)wire(e);
   }
+  var FORM_HTML='';
   function wire(e){
+    if(!FORM_HTML)FORM_HTML=$('right').innerHTML;
     $('f').onsubmit=function(ev){ev.preventDefault();var go=$('go'),er=$('err');er.textContent='';
       var nm=$('nm').value.trim(),em=$('em').value.trim();
       if(!nm){er.textContent='Please write your name.';$('nm').focus();return;}
@@ -197,7 +199,8 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
         .then(function(j){try{if(!j.already)gtag('event','gift_exchange_join');}catch(x){}
           $('right').innerHTML=j.already?'<div class="done"><div class="tick">'+ic('check')+'</div><h2>You are already signed up</h2><p>We will email you your person after sign ups close.</p></div>'
             :'<div class="done"><div class="tick">'+ic('check')+'</div><h2>You are signed up, '+esc(first(nm))+'!</h2><p>'+(e.signup_until?'After '+esc(day(e.signup_until))+', w':'W')+'e will email you the name of the person you are buying a gift for.</p><p>Thank you for being a blessing.</p></div>';
-          $('join').scrollIntoView({behavior:'smooth',block:'start'});})
+          $('join').scrollIntoView({behavior:'smooth',block:'start'});
+          setTimeout(function(){$('right').innerHTML=FORM_HTML;wire(e);},6000);})
         .catch(function(x){er.textContent=x.message;go.disabled=false;go.textContent='Sign me up';});};
   }
   fetch(API+'/gx').then(function(r){return r.json();}).then(function(j){EX=j.exchange;if(EX)document.title=EX.title+' | Shekinah SDA Church';page(EX);})
