@@ -45,6 +45,21 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
 .ok h3{margin-bottom:10px}.ok p{color:var(--ink);font-size:16px;margin:0 0 10px}
 .closed{border-top:1px solid var(--line);padding-top:22px}
 .jump{display:none}
+.simple{max-width:540px;margin:0 auto}
+.simple h1{font-size:clamp(32px,7vw,44px);margin:0}
+.simple .lede{font-size:20px;line-height:1.55;margin:16px 0 0}
+.rules{list-style:none;margin:22px 0 28px;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:19px;line-height:1.8;color:var(--navy)}
+.rules b{font-weight:800}
+.simple label{font:800 18px Mulish,sans-serif;letter-spacing:0;text-transform:none;color:var(--navy);margin-bottom:8px}
+.simple label small{font-size:16px}
+.simple input,.simple textarea{font-size:20px;padding:15px 16px;border-width:2px}
+.simple textarea{min-height:0}
+.simple .f{margin-bottom:22px}
+.simple .go{height:62px;font-size:21px}
+.simple .err{font-size:18px}
+.box{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:28px 24px;text-align:center}
+.box h2{margin:0 0 10px;font-size:28px}.box p{font-size:19px;margin:0 0 8px}
+.tick{width:64px;height:64px;border-radius:50%;background:#2F6B3A;color:#fff;font-size:34px;line-height:64px;margin:0 auto 14px}
 .msg{max-width:640px;margin:40px auto;text-align:center}
 @media (max-width:880px){.jump{display:flex;align-items:center;justify-content:center;height:52px;margin-top:24px;border-radius:3px;background:var(--navy);color:#fff;font:800 16px Mulish,sans-serif;text-decoration:none}.grid{grid-template-columns:1fr;gap:40px}.panel{position:static}.facts{grid-template-columns:1fr 1fr}.facts div{border-right:0;margin:0;padding:14px 0}.facts div:nth-child(odd){border-right:1px solid var(--line);margin-right:18px}.facts div:nth-child(-n+2){border-bottom:1px solid var(--line)}.two{grid-template-columns:1fr}}
 @media (max-width:560px){main{padding:36px 16px 56px}.panel{padding:24px 18px}.env{padding:38px 20px 34px}.top img{height:38px}}
@@ -69,25 +84,18 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
 
   // ---------- public page: sign up ----------
   function landing(e){
-    var form=e.open?'<form class="panel" id="f" novalidate><h3>Join the exchange</h3><p>It takes a minute. That is all you need to do.</p>'+
+    var when=e.event_date?day(e.event_date,{weekday:'long',month:'long',day:'numeric'}):'';
+    var body=e.open?'<form id="f" novalidate>'+
       '<div class="f"><label for="nm">Your name</label><input id="nm" autocomplete="name" maxlength="80" required></div>'+
-      '<div class="f"><label for="em">Email</label><input id="em" type="email" autocomplete="email" inputmode="email" maxlength="254" required></div>'+
-      '<div class="f"><label for="wi">Wish list <small>(optional)</small></label><textarea id="wi" maxlength="1000" placeholder="A few ideas for your Secret Angel: favorite colors, sizes, a book you have been wanting, things you collect"></textarea></div>'+
+      '<div class="f"><label for="em">Your email</label><input id="em" type="email" autocomplete="email" inputmode="email" maxlength="254" required></div>'+
+      '<div class="f"><label for="wi">What gift would you like? <small>(you can skip this)</small></label><textarea id="wi" rows="2" maxlength="1000" placeholder="Example: a scarf, a book, tea"></textarea></div>'+
       '<div class="hp" aria-hidden="true"><input id="website" tabindex="-1" autocomplete="off"></div>'+
-      '<button class="go" id="go">Count me in</button><p class="err" id="err" role="alert"></p>'+
-      '<p class="fine">We only use your email to send you your match. Nothing else.</p></form>'
-      :'<div class="panel closed"><h3>'+(e.drawn?'Names have been drawn':'Sign ups are closed')+'</h3><p style="margin:0">'+(e.drawn?'Everyone who signed up got an email with the person they are blessing. Lost yours? Ask the church office to send it again.':'Names will be drawn soon. Watch your email.')+'</p></div>';
-    app.innerHTML='<div class="grid"><div><p class="eye">'+esc(e.title)+' <i>&middot; Shekinah family</i></p>'+
-      '<h1>Bless someone this Christmas, <em>quietly.</em></h1>'+
-      '<p class="lede">Sign up once. When sign ups close, the website draws names fairly and emails you one person to bless. Someone else is blessing you, and nobody knows who until the exchange.</p>'+
-      facts(e)+(e.open?'<a class="jump" href="#f">Sign up now</a>':'')+
-      '<h2>How it works</h2><ol class="steps">'+
-      '<li><div><b>Sign up and share a wish list</b><span>Give your Secret Angel a few ideas so your gift feels personal.</span></div></li>'+
-      '<li><div><b>Names are drawn in one circle</b><span>When sign ups close, the website draws names by itself. Everyone gives one gift and gets one, nobody draws themselves, and not even the team can see who has whom.</span></div></li>'+
-      '<li><div><b>Check your email</b><span>You get one email with the person you are blessing and their wish list. Keep it to yourself.</span></div></li>'+
-      '<li><div><b>Bring your gift</b><span>Spend up to '+usd(e.price_cents)+', wrap it with their name on it, and bring it'+(e.event_date?' on '+esc(day(e.event_date,{weekday:'long',month:'long',day:'numeric'})):' on exchange day')+'. Then the secret is out.</span></div></li></ol>'+
-      '<blockquote class="verse">Every good gift and every perfect gift is from above.<cite>James 1:17</cite></blockquote></div>'+
-      '<div>'+form+'</div></div>';
+      '<button class="go" id="go">Sign me up</button><p class="err" id="err" role="alert"></p></form>'
+      :'<div class="box"><h2>'+(e.drawn?'Names have been drawn':'Sign ups are closed')+'</h2><p>'+(e.drawn?'Please check your email for the name of the person you are buying a gift for. Did not get it? Call or email the church office.':'Names will be drawn soon. Please watch your email.')+'</p></div>';
+    app.innerHTML='<div class="simple"><h1>Secret Angel Gift Exchange</h1>'+
+      '<p class="lede">Sign up below. We will email you the name of one person to buy a gift for. Keep it a secret!</p>'+
+      '<ul class="rules"><li>Spend up to <b>'+usd(e.price_cents)+'</b></li>'+(e.signup_until?'<li>Sign up by <b>'+esc(day(e.signup_until,{weekday:'long',month:'long',day:'numeric'}))+'</b></li>':'')+(when?'<li>Bring your gift on <b>'+esc(when)+'</b></li>':'')+'</ul>'+
+      body+'</div>';
     if(!e.open)return;
     $('f').onsubmit=function(ev){ev.preventDefault();var go=$('go'),er=$('err');er.textContent='';
       var nm=$('nm').value.trim(),em=$('em').value.trim();
@@ -96,9 +104,9 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
       go.disabled=true;go.textContent='Signing you up...';
       post({name:nm,email:em,wish:$('wi').value.trim(),website:$('website').value})
         .then(function(j){try{if(!j.already)gtag('event','gift_exchange_join');}catch(x){}
-          $('f').outerHTML=j.already?'<div class="panel ok"><h3>You are already in</h3><p>'+esc(em)+' is already signed up. Watch your email for your match after sign ups close.</p></div>'
-            :'<div class="panel ok"><p class="eye">You are in</p><h3>Thank you, '+esc(first(nm))+'!</h3><p>'+(e.signup_until?'Names are drawn after sign ups close on '+esc(day(e.signup_until,{weekday:'long',month:'long',day:'numeric'}))+'.':'Names are drawn after sign ups close.')+' We will email you the person you are blessing and their wish list. Keep it a secret!</p><p class="fine">Need to change your wish list? Reply to the email we just sent you.</p></div>';})
-        .catch(function(x){er.textContent=x.message;go.disabled=false;go.textContent='Count me in';});};
+          $('f').outerHTML=j.already?'<div class="box ok"><h2>You are already signed up</h2><p>We will email you the name of your person after sign ups close.</p></div>'
+            :'<div class="box ok"><div class="tick" aria-hidden="true">&#10003;</div><h2>You are signed up, '+esc(first(nm))+'!</h2><p>'+(e.signup_until?'After '+esc(day(e.signup_until,{month:'long',day:'numeric'}))+', w':'W')+'e will email you the name of the person you are buying a gift for.</p><p>Thank you for being a blessing.</p></div>';var bx=document.querySelector('.box');if(bx)bx.scrollIntoView({behavior:'smooth',block:'center'});})
+        .catch(function(x){er.textContent=x.message;go.disabled=false;go.textContent='Sign me up';});};
   }
 
   function start(){
