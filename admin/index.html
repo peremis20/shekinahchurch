@@ -2998,14 +2998,15 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function gxForm(e){e=e||{};var isNew=!e.id;
     return '<div class="rv-form"><h3>'+(isNew?'New gift exchange':'Edit gift exchange')+'</h3><div class="rv-grid">'+
       '<label class="rv-f t">Title<input id="gxt" maxlength="120" value="'+esc(e.title||'Secret Angel Christmas '+new Date().getFullYear())+'"></label>'+
-      '<label class="rv-f">Gift limit ($)<input id="gxp" inputmode="decimal" value="'+esc(e.price_cents!=null?String(e.price_cents/100):'25')+'"></label>'+
+      '<label class="rv-f">Gift range from ($)<input id="gxm" inputmode="decimal" placeholder="optional" value="'+esc(e.price_min_cents?String(e.price_min_cents/100):'')+'"></label>'+
+      '<label class="rv-f">Gift limit, up to ($)<input id="gxp" inputmode="decimal" value="'+esc(e.price_cents!=null?String(e.price_cents/100):'25')+'"></label>'+
       '<label class="rv-f">Sign ups close<input id="gxs" type="date" value="'+esc(e.signup_until||'')+'"></label>'+
       '<label class="rv-f">Exchange day<input id="gxd" type="date" value="'+esc(e.event_date||'')+'"></label></div>'+
       '<div class="rv-acts">'+(isNew||e.status==='drawn'?'<span style="margin-right:auto"></span>':'<label class="rv-chk"><input type="checkbox" id="gxc"'+(e.status==='closed'?' checked':'')+'> Close sign ups now</label>')+
       '<button type="button" class="rv-b" data-gx="cancel">Cancel</button><button type="button" class="rv-b pri" data-gx="save">'+(isNew?'Open sign ups':'Save changes')+'</button></div></div>';}
   function gxRender(){var b=$('gxa'),e=GX.list.filter(function(x){return x.id===GX.open;})[0];
     var top='<div class="rv-top"><div class="rv-k"><div class="ic" style="background:#FCEFC7;color:#7A5512">'+rvI('users')+'</div><div><b>'+(e?e.people:0)+'</b><span>Signed up</span></div></div>'+
-      '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+rvI('ticket')+'</div><div><b>'+(e?gxMoney(e.price_cents):'$0')+'</b><span>Gift limit</span></div></div>'+
+      '<div class="rv-k"><div class="ic" style="background:#DDF3E2;color:#1D6A34">'+rvI('ticket')+'</div><div><b>'+(e?(e.price_min_cents?gxMoney(e.price_min_cents)+' to '+gxMoney(e.price_cents):gxMoney(e.price_cents)):'$0')+'</b><span>Gift amount</span></div></div>'+
       (GX.can?'<button type="button" class="rv-new" data-gx="new">'+rvI('plus')+'New gift exchange</button>':'')+'</div>';
     if(GX.edit){b.innerHTML=top+gxForm(GX.edit==='new'?null:e);return;}
     if(!e){b.innerHTML=top+'<div class="rv-empty">No gift exchange yet. Click New gift exchange to open sign ups.</div>';return;}
@@ -3026,7 +3027,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(a==='new'){GX.edit='new';gxRender();}
     else if(a==='edit'){GX.edit=GX.open;gxRender();}
     else if(a==='cancel'){GX.edit=null;gxRender();}
-    else if(a==='save'){var o={title:$('gxt').value.trim(),price:$('gxp').value.trim(),signup_until:$('gxs').value,event_date:$('gxd').value};if(GX.edit!=='new'){o.id=GX.open;o.closed=!!($('gxc')&&$('gxc').checked);}
+    else if(a==='save'){var o={title:$('gxt').value.trim(),price:$('gxp').value.trim(),price_min:($('gxm')?$('gxm').value.trim():''),signup_until:$('gxs').value,event_date:$('gxd').value};if(GX.edit!=='new'){o.id=GX.open;o.closed=!!($('gxc')&&$('gxc').checked);}
       bt.disabled=true;gxPost('/gx/admin/save',o).then(function(j){toast(GX.edit==='new'?'Sign ups are open':'Saved');if(j.id)GX.open=j.id;GX.edit=null;loadGx();}).catch(function(x){toast(x.message);bt.disabled=false;});}
     else if(a==='qr')gxQr();
     else if(a==='copy'){var u=location.origin+'/gift-exchange/';(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copied');}).catch(function(){window.prompt('Copy this link',u);});}

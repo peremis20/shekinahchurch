@@ -735,8 +735,10 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   ok([2, 3, 4].every((x) => hits.get(x) > 800 && hits.get(x) < 1200), 'draw: each match equally likely', [...hits]);
   let r = await call('GET', '/gx'); ok(r.status === 200 && r.j.exchange === null && r.headers.get('access-control-allow-origin') === '*', 'gx: nothing yet', r.j);
   r = await call('POST', '/gx/admin/save', { token: O, body: { title: 'Secret Angel 2026', price: '25', event_date: '2099-12-20', signup_until: '2099-12-15' } }); const gid = r.j.id;
+  r = await call('POST', '/gx/admin/save', { token: O, body: { title: 'Bad range', price: '20', price_min: '40' } }); ok(r.status === 400, 'gx: low end of range must be under the top');
+  r = await call('POST', '/gx/admin/save', { token: O, body: { id: gid, title: 'Secret Angel 2026', price: '40', price_min: '20', event_date: '2099-12-20', signup_until: '2099-12-15' } }); r = await call('GET', '/gx'); ok(r.j.exchange.price_min_cents === 2000 && r.j.exchange.price_cents === 4000, 'gx: gift range $20 to $40 is saved and shown', r.j.exchange);
   ok(r.status === 200 && gid, 'gx: team makes an exchange', r.j);
-  r = await call('GET', '/gx'); ok(r.j.exchange && r.j.exchange.open && r.j.exchange.price_cents === 2500 && !('id' in r.j.exchange), 'gx: public sees it open', r.j);
+  r = await call('GET', '/gx'); ok(r.j.exchange && r.j.exchange.open && r.j.exchange.price_cents === 4000 && !('id' in r.j.exchange), 'gx: public sees it open', r.j);
   const m0 = mails.length;
   r = await call('POST', '/gx', { body: { name: 'Ann Pierre', email: 'ann@x.org', wish: 'Books' } });
   ok(r.status === 200 && r.j.ok && !r.j.already && mails.length === m0 + 1 && /You are signed up/.test(mails[m0].text) && !/\?t=/.test(mails[m0].text), 'gx: sign up sends one simple email', mails[m0]);

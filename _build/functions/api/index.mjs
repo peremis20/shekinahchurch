@@ -1787,7 +1787,7 @@ async function rsvpPublicPost(req) {
 // The draw is one random circle: everyone gives exactly one gift and gets exactly one, nobody draws themselves,
 // and nobody (the team included) can see who drew whom. Each person gets one email with their match and wish list.
 const GX_TODAY = "(now() AT TIME ZONE 'America/Chicago')::date";
-const GX_COLS = `e.id, e.title, e.price_cents, to_char(e.event_date, 'YYYY-MM-DD') AS event_date, to_char(e.signup_until, 'YYYY-MM-DD') AS signup_until,
+const GX_COLS = `e.id, e.title, e.price_cents, e.price_min_cents, to_char(e.event_date, 'YYYY-MM-DD') AS event_date, to_char(e.signup_until, 'YYYY-MM-DD') AS signup_until,
   e.status, e.drawn_at, (e.status = 'open' AND (e.signup_until IS NULL OR e.signup_until >= ${GX_TODAY})) AS open,
   (e.status <> 'drawn' AND e.signup_until IS NOT NULL AND e.signup_until < ${GX_TODAY}) AS due,
   (SELECT count(*)::int FROM gx_people p WHERE p.exchange_id = e.id) AS people`;
@@ -1800,7 +1800,9 @@ export function gxCircle(ids) {
   return a.map((g, i) => [g, a[(i + 1) % a.length]]);
 }
 async function gxCurrent() { return one(`SELECT ${GX_COLS} FROM gx_exchanges e ORDER BY e.id DESC LIMIT 1`); }
-function gxPublic(e) { return e && { title: e.title, price_cents: e.price_cents, event_date: e.event_date, signup_until: e.signup_until, open: e.open, drawn: e.status === 'drawn', people: e.people }; }
+// Gift amount: a range like $20 to $40 when a low end is set, else just the top.
+const gxLim = (e) => (e.price_min_cents ? usd(e.price_min_cents) + ' to ' + usd(e.price_cents) : usd(e.price_cents));
+function gxPublic(e) { return e && { title: e.title, price_cents: e.price_cents, price_min_cents: e.price_min_cents, event_date: e.event_date, signup_until: e.signup_until, open: e.open, drawn: e.status === 'drawn', people: e.people }; }
 async function gxMailJoin(e, p) {
   return mail({ to: p.email, tag: 'gift-exchange', reply_to: STAFF_INBOX, subject: 'You are in! ' + e.title,
     text: `Hello ${String(p.name).split(' ')[0]},
@@ -1809,7 +1811,7 @@ You are signed up for ${e.title} at Shekinah. We are so glad you are joining in.
 
 ${e.signup_until ? 'Names will be drawn after sign ups close on ' + gxDay(e.signup_until) + '.' : 'Names will be drawn after sign ups close.'} You will get one email with the person you are blessing and their wish list. Keep it a secret!
 
-Gift limit: ${usd(e.price_cents)}${e.event_date ? '\nGift exchange: ' + gxDay(e.event_date) : ''}
+Gift amount: ${gxLim(e)}${e.event_date ? '\nGift exchange: ' + gxDay(e.event_date) : ''}
 
 Need to change your wish list or cannot take part? Just reply to this email.
 
@@ -1827,7 +1829,7 @@ ${r.name}
 
 ${r.wish ? 'Their wish list:\n' + r.wish : 'They did not add a wish list, so follow your heart.'}
 
-Gift limit: ${usd(e.price_cents)}${e.event_date ? '\nBring your wrapped gift with their name on it on ' + gxDay(e.event_date) + '.' : ''}
+Gift amount: ${gxLim(e)}${e.event_date ? '\nBring your wrapped gift with their name on it on ' + gxDay(e.event_date) + '.' : ''}
 
 Keep it a secret!
 
@@ -1894,16 +1896,18 @@ async function gxAdminSave(me, b) {
   const title = str(b && b.title, 120) || 'Secret Angel Gift Exchange';
   const price = cents(b && b.price);
   need(isFinite(price) && price >= 0 && price <= 100000, 400, 'Please enter a gift limit like 25.');
+  const pmin = b && str(b.price_min, 12) ? cents(b.price_min) : null;
+  need(pmin === null || (isFinite(pmin) && pmin > 0 && pmin < price), 400, 'The low end of the gift range must be less than the top.');
   const day = (v) => { const s = str(v, 10); need(!s || ORD_DAY.test(s), 400, 'Please pick a valid date.'); return s || null; };
   const ed = day(b && b.event_date), su = day(b && b.signup_until);
   if (b && b.id) {
     const had = await one('SELECT status FROM gx_exchanges WHERE id = $1', [Number(b.id)]);
     need(had, 404, 'That gift exchange was not found.');
     const status = had.status === 'drawn' ? 'drawn' : b.closed ? 'closed' : 'open';
-    await q('UPDATE gx_exchanges SET title = $2, price_cents = $3, event_date = $4::date, signup_until = $5::date, status = $6 WHERE id = $1', [Number(b.id), title, price, ed, su, status]);
+    await q('UPDATE gx_exchanges SET title = $2, price_cents = $3, event_date = $4::date, signup_until = $5::date, status = $6, price_min_cents = $7 WHERE id = $1', [Number(b.id), title, price, ed, su, status, pmin]);
     return { ok: true };
   }
-  const r = await wrote('INSERT INTO gx_exchanges (title, price_cents, event_date, signup_until, created_by) VALUES ($1, $2, $3::date, $4::date, $5) RETURNING id', [title, price, ed, su, me.email]);
+  const r = await wrote('INSERT INTO gx_exchanges (title, price_cents, event_date, signup_until, created_by, price_min_cents) VALUES ($1, $2, $3::date, $4::date, $5, $6) RETURNING id', [title, price, ed, su, me.email, pmin]);
   return { ok: true, id: r.id };
 }
 async function gxAdminDraw(me, b) {
