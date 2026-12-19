@@ -753,7 +753,8 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   // sign ups closed yesterday: the daily run (or the next page visit) draws by itself
   await db.query("UPDATE gx_exchanges SET signup_until = (now() AT TIME ZONE 'America/Chicago')::date - 1 WHERE id = $1", [gid]);
   r = await call('POST', '/gx', { body: { name: 'Late', email: 'late@x.org' } }); ok(r.status === 400, 'gx: no sign ups after closing');
-  for (let k = 0; k < 9; k++) r = await call('POST', '/gx', { ip: '9.9.9.9', body: { name: 'Spam', email: 'spam' + k + '@x.org', wish: 'x' } }); ok(r.status === 429, 'gx: one device cannot send many sign ups', r.status);
+  for (let k = 0; k < 151; k++) r = await call('POST', '/gx', { ip: '9.9.9.9', body: { name: 'Spam', email: 'spam' + k + '@x.org', wish: 'x' } }); ok(r.status === 429, 'gx: one device cannot send many sign ups', r.status);
+  { const c = await db.query("SELECT count(*)::int n FROM rate_events WHERE key = 'gx-ip:9.9.9.9'"); ok(c.rows[0].n === 150, 'gx: 150 sign ups an hour from one church Wi-Fi are allowed', c.rows[0]); }
   const m1 = mails.length;
   r = await call('POST', '/gx/cron', {}); ok(r.status === 200 && r.j.drawn.length === 1 && r.j.drawn[0].sent === 4, 'gx: draws itself after sign ups close', r.j);
   const got = mails.slice(m1); const names = got.map((m) => /Secret Angel for:\n\n(.+)\n/.exec(m.text)[1]);

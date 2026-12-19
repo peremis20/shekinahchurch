@@ -1868,8 +1868,9 @@ async function gxPublicGet() {
 async function gxPublicPost(req) {
   const b = await body(req);
   if (b && str(b.website, 100)) return { ok: true }; // hidden field: robots fill it, people do not
-  // Each sign up sends an email, so keep the limit low: no one can use this form to spam strangers.
-  need(await limit('gx-ip:' + ip(req), 8, 60), 429, 'Please wait a little while and try again.');
+  // Many people sign up from the same church Wi-Fi, so the per network limit is generous.
+  // The daily cap per exchange below still stops anyone from using the form to spam strangers.
+  need(await limit('gx-ip:' + ip(req), 150, 60), 429, 'Please wait a little while and try again.');
   const e = await gxCurrent();
   need(e && e.open, 400, 'Sign ups are closed for now.');
   const name = str(b && b.name, 80), email = lower(b && b.email), wish = str(b && b.wish, 1000);
