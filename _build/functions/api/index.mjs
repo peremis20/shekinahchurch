@@ -1787,9 +1787,11 @@ async function rsvpPublicPost(req) {
 // The draw is one random circle: everyone gives exactly one gift and gets exactly one, nobody draws themselves,
 // and nobody (the team included) can see who drew whom. Each person gets one email with their match and wish list.
 const GX_TODAY = "(now() AT TIME ZONE 'America/Chicago')::date";
+// Sign ups close at 9 PM Chicago time on the closing day, and names are drawn right then.
+const GX_CLOSE = "(e.signup_until + time '21:00') <= (now() AT TIME ZONE 'America/Chicago')";
 const GX_COLS = `e.id, e.title, e.price_cents, e.price_min_cents, to_char(e.event_date, 'YYYY-MM-DD') AS event_date, to_char(e.signup_until, 'YYYY-MM-DD') AS signup_until,
-  e.status, e.drawn_at, (e.status = 'open' AND (e.signup_until IS NULL OR e.signup_until >= ${GX_TODAY})) AS open,
-  (e.status <> 'drawn' AND e.signup_until IS NOT NULL AND e.signup_until < ${GX_TODAY}) AS due,
+  e.status, e.drawn_at, (e.status = 'open' AND (e.signup_until IS NULL OR NOT ${GX_CLOSE})) AS open,
+  (e.status <> 'drawn' AND e.signup_until IS NOT NULL AND ${GX_CLOSE}) AS due,
   (SELECT count(*)::int FROM gx_people p WHERE p.exchange_id = e.id) AS people`;
 const gxEdit = (me) => need(!!(me.perms.calendar_edit || me.perms.team_manage), 403, 'You do not have permission to run the gift exchange.');
 const gxDay = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
@@ -1816,7 +1818,7 @@ async function gxMailJoin(e, p) {
 
 You are signed up for ${e.title} at Shekinah. We are so glad you are joining in.
 
-${e.signup_until ? 'Names will be drawn after sign ups close on ' + gxDay(e.signup_until) + '.' : 'Names will be drawn after sign ups close.'} You will get one email with the person you are blessing and their wish list. Keep it a secret!
+${e.signup_until ? 'Names will be drawn when sign ups close at 9 PM on ' + gxDay(e.signup_until) + '.' : 'Names will be drawn after sign ups close.'} You will get one email with the person you are blessing and their wish list. Keep it a secret!
 
 Gift amount: ${gxLim(e)}${e.event_date ? '\nGift exchange: ' + gxDay(e.event_date) : ''}
 
@@ -1857,7 +1859,7 @@ async function gxDraw(e) {
 }
 // Daily (Neon trigger) and on every page visit: draw any exchange whose sign ups have closed. Safe to run any time.
 async function gxAuto() {
-  const due = await rows(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.status <> 'drawn' AND e.signup_until IS NOT NULL AND e.signup_until < ${GX_TODAY}`);
+  const due = await rows(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.status <> 'drawn' AND e.signup_until IS NOT NULL AND ${GX_CLOSE}`);
   const out = [];
   for (const e of due) {
     if (e.people < 3) { out.push({ id: e.id, skipped: 'fewer than 3 people' }); continue; }
