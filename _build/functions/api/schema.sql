@@ -148,7 +148,9 @@ ALTER TABLE gx_exchanges ADD COLUMN IF NOT EXISTS price_min_cents int;
 CREATE TABLE IF NOT EXISTS gx_people (
   id serial PRIMARY KEY, exchange_id int NOT NULL REFERENCES gx_exchanges(id) ON DELETE CASCADE, name text NOT NULL, email text NOT NULL,
   wish text NOT NULL DEFAULT '', token_hash text NOT NULL UNIQUE, receiver_id int REFERENCES gx_people(id) ON DELETE SET NULL,
-  created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (exchange_id, email));
+  created_at timestamptz NOT NULL DEFAULT now());
+-- One sign up per name per email, so a parent can sign up several kids with one email.
+CREATE UNIQUE INDEX IF NOT EXISTS gx_people_once ON gx_people (exchange_id, lower(email), lower(name));
 CREATE TABLE IF NOT EXISTS gx_notes (
   id serial PRIMARY KEY, exchange_id int NOT NULL REFERENCES gx_exchanges(id) ON DELETE CASCADE, from_id int NOT NULL REFERENCES gx_people(id) ON DELETE CASCADE,
   to_id int NOT NULL REFERENCES gx_people(id) ON DELETE CASCADE, kind text NOT NULL CHECK (kind IN ('thanks','angel')), body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());

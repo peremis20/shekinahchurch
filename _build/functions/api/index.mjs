@@ -1794,9 +1794,16 @@ const GX_COLS = `e.id, e.title, e.price_cents, e.price_min_cents, to_char(e.even
 const gxEdit = (me) => need(!!(me.perms.calendar_edit || me.perms.team_manage), 403, 'You do not have permission to run the gift exchange.');
 const gxDay = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }) : '';
 // One random circle through everyone: a fair shuffle, then each person gives to the next one around.
-export function gxCircle(ids) {
-  const a = ids.slice();
-  for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+// One shuffled circle: each person gives to the next one, so any count of 3 or more works.
+// family(id) is optional: people who share an email (a mom signing up her kids) are kept
+// from drawing each other when the shuffle allows it.
+export function gxCircle(ids, family) {
+  const shuffle = () => { const a = ids.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let a = shuffle();
+  if (family) for (let t = 0; t < 2000; t++) {
+    if (a.every((g, i) => family(g) !== family(a[(i + 1) % a.length]))) break;
+    a = shuffle();
+  }
   return a.map((g, i) => [g, a[(i + 1) % a.length]]);
 }
 async function gxCurrent() { return one(`SELECT ${GX_COLS} FROM gx_exchanges e ORDER BY e.id DESC LIMIT 1`); }
@@ -1839,7 +1846,8 @@ Shekinah Haitian SDA Church` });
 async function gxDraw(e) {
   const people = await rows('SELECT id, name, email, wish FROM gx_people WHERE exchange_id = $1', [e.id]);
   need(people.length >= 3, 400, 'At least 3 people need to sign up before names can be drawn.');
-  const pairs = gxCircle(people.map((p) => p.id)), by = new Map(people.map((p) => [p.id, p]));
+  const by = new Map(people.map((p) => [p.id, p]));
+  const pairs = gxCircle(people.map((p) => p.id), (id) => String(by.get(id).email).toLowerCase());
   // One statement sets every match, so a draw is never half done.
   await q(`UPDATE gx_people p SET receiver_id = m.r FROM (SELECT (x->>0)::int AS g, (x->>1)::int AS r FROM jsonb_array_elements($1::jsonb) x) m WHERE p.id = m.g AND p.exchange_id = $2`, [JSON.stringify(pairs), e.id]);
   await q("UPDATE gx_exchanges SET status = 'drawn', drawn_at = now() WHERE id = $1", [e.id]);
@@ -1878,7 +1886,7 @@ async function gxPublicPost(req) {
   need(EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
   need(wish, 400, 'Please tell us what gift you would like.');
   need(await limit('gx-all:' + e.id, 300, 1440), 429, 'Sign ups are busy right now. Please try again later.');
-  const p = await wrote('INSERT INTO gx_people (exchange_id, name, email, wish, token_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (exchange_id, email) DO NOTHING RETURNING id, name, email',
+  const p = await wrote('INSERT INTO gx_people (exchange_id, name, email, wish, token_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id, name, email',
     [e.id, name, email, wish, randomBytes(16).toString('hex')]);
   if (!p) return { ok: true, already: true };
   await gxMailJoin(e, p);

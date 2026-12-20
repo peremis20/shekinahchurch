@@ -742,7 +742,9 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   const m0 = mails.length;
   r = await call('POST', '/gx', { body: { name: 'Ann Pierre', email: 'ann@x.org', wish: 'Books' } });
   ok(r.status === 200 && r.j.ok && !r.j.already && mails.length === m0 + 1 && /You are signed up/.test(mails[m0].text) && !/\?t=/.test(mails[m0].text), 'gx: sign up sends one simple email', mails[m0]);
-  r = await call('POST', '/gx', { body: { name: 'Someone else', email: 'ANN@x.org', wish: 'hack' } }); ok(r.j.already && mails.length === m0 + 1, 'gx: same email is not signed up twice and nothing changes', r.j);
+  r = await call('POST', '/gx', { body: { name: 'ann pierre', email: 'ANN@x.org', wish: 'hack' } }); ok(r.j.already && mails.length === m0 + 1, 'gx: same name and email is not signed up twice and nothing changes', r.j);
+  r = await call('POST', '/gx', { body: { name: 'Ann Kid', email: 'ann@x.org', wish: 'Lego' } }); ok(r.status === 200 && !r.j.already && mails.length === m0 + 2, 'gx: a mom can sign up her child with the same email', r.j); await db.query("DELETE FROM gx_people WHERE name = 'Ann Kid'");
+  { let ok2 = true; for (let t = 0; t < 300; t++) { const fam = { 1: 'a', 2: 'a', 3: 'b', 4: 'b', 5: 'c', 6: 'c', 7: 'd' }; const pr = gxCircle([1, 2, 3, 4, 5, 6, 7], (x) => fam[x]); if (pr.some(([g, r2]) => fam[g] === fam[r2])) ok2 = false; } ok(ok2, 'gx: kids who share a mom\'s email never draw each other'); }
   r = await call('POST', '/gx', { body: { name: 'Bad', email: 'nope' } }); ok(r.status === 400, 'gx: email checked');
   r = await call('POST', '/gx', { body: { name: 'No Wish', email: 'nowish@x.org' } }); ok(r.status === 400 && /gift/.test(r.j.error), 'gx: a gift wish is required', r.j);
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 400, 'gx: needs 3 people to draw');
