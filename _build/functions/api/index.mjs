@@ -1868,7 +1868,15 @@ async function gxAuto() {
     if (!claim) continue;
     out.push({ id: e.id, ...(await gxDraw(e)) });
   }
-  return { drawn: out };
+  // Welcome emails the team queued (for people added by hand, or a fixed email address).
+  const welcome = [];
+  for (const p of await rows(`SELECT p.id, p.name, p.email, p.wish, p.exchange_id FROM gx_people p WHERE p.welcome_pending ORDER BY p.id LIMIT 50`)) {
+    const claimed = await wrote('UPDATE gx_people SET welcome_pending = false WHERE id = $1 AND welcome_pending RETURNING id', [p.id]);
+    if (!claimed) continue;
+    const e = await one(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.id = $1`, [p.exchange_id]);
+    welcome.push({ id: p.id, ok: !!(e && (await gxMailJoin(e, p)).ok) });
+  }
+  return { drawn: out, welcome };
 }
 async function gxPublicGet() {
   let e = await gxCurrent();

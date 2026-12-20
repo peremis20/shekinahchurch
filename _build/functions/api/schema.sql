@@ -150,6 +150,7 @@ CREATE TABLE IF NOT EXISTS gx_people (
   wish text NOT NULL DEFAULT '', token_hash text NOT NULL UNIQUE, receiver_id int REFERENCES gx_people(id) ON DELETE SET NULL,
   created_at timestamptz NOT NULL DEFAULT now());
 -- One sign up per name per email, so a parent can sign up several kids with one email.
+ALTER TABLE gx_people ADD COLUMN IF NOT EXISTS welcome_pending boolean NOT NULL DEFAULT false;
 CREATE UNIQUE INDEX IF NOT EXISTS gx_people_once ON gx_people (exchange_id, lower(email), lower(name));
 CREATE TABLE IF NOT EXISTS gx_notes (
   id serial PRIMARY KEY, exchange_id int NOT NULL REFERENCES gx_exchanges(id) ON DELETE CASCADE, from_id int NOT NULL REFERENCES gx_people(id) ON DELETE CASCADE,
