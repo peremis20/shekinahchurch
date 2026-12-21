@@ -197,7 +197,7 @@ input:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:1px;bor
       go.disabled=true;go.textContent='Signing you up...';
       post({name:nm,email:em,wish:$('wi').value.trim(),website:$('website').value})
         .then(function(j){try{if(!j.already)gtag('event','gift_exchange_join');}catch(x){}
-          $('right').innerHTML=j.already?'<div class="done"><div class="tick">'+ic('check')+'</div><h2>You are already signed up</h2><p>We will email you your person after sign ups close.</p></div>'
+          $('right').innerHTML=j.already?'<div class="done"><div class="tick">'+ic('check')+'</div><h2>'+(j.updated?'Your wish list is updated':'You are already signed up')+'</h2><p>'+(j.updated?'Thank you! The person who draws your name will see your new wish list.':'We will email you your person after sign ups close.')+'</p></div>'
             :'<div class="done"><div class="tick">'+ic('check')+'</div><h2>You are signed up, '+esc(first(nm))+'!</h2><p>'+(e.signup_until?'On '+esc(day(e.signup_until))+' at 9 PM, w':'W')+'e will email you the name of the person you are buying a gift for.</p><p>Thank you for being a blessing.</p></div>';
           $('join').scrollIntoView({behavior:'smooth',block:'start'});
           setTimeout(function(){$('right').innerHTML=FORM_HTML;wire(e);},6000);})

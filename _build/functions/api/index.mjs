@@ -1822,7 +1822,7 @@ ${e.signup_until ? 'Names will be drawn when sign ups close at 9 PM on ' + gxDay
 
 Gift amount: ${gxLim(e)}${e.event_date ? '\nGift exchange: ' + gxDay(e.event_date) : ''}
 
-Need to change your wish list or cannot take part? Just reply to this email.
+Want to change your wish list? Fill in the sign up form again with the same name and email, and we will save your new wish list:\nhttps://shekinahsda.org/gift-exchange/\n\nCannot take part? Reply to this email or call the church office.
 
 "Every good gift and every perfect gift is from above." James 1:17
 
@@ -1898,7 +1898,11 @@ async function gxPublicPost(req) {
   need(await limit('gx-all:' + e.id, 300, 1440), 429, 'Sign ups are busy right now. Please try again later.');
   const p = await wrote('INSERT INTO gx_people (exchange_id, name, email, wish, token_hash) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING id, name, email',
     [e.id, name, email, wish, randomBytes(16).toString('hex')]);
-  if (!p) return { ok: true, already: true };
+  if (!p) {
+    // Same name and email again: that is how people change their wish list before the draw.
+    const u = await wrote('UPDATE gx_people SET wish = $4 WHERE exchange_id = $1 AND lower(email) = $2 AND lower(name) = lower($3) AND wish IS DISTINCT FROM $4 RETURNING id', [e.id, email, name, wish]);
+    return { ok: true, already: true, updated: !!u };
+  }
   await gxMailJoin(e, p);
   return { ok: true, people: e.people + 1 };
 }
@@ -1951,6 +1955,19 @@ async function gxAdminWish(me, b) {
   await q('UPDATE gx_people SET wish = $2 WHERE id = $1', [Number(b && b.id) || 0, str(b && b.wish, 1000)]);
   return { ok: true };
 }
+// Fix a sign up: name, email and wish list together (typos in an email are the usual reason).
+async function gxAdminPerson(me, b) {
+  gxEdit(me);
+  const id = Number(b && b.id) || 0, name = str(b && b.name, 80), email = lower(b && b.email), wish = str(b && b.wish, 1000);
+  need(name.length >= 2, 400, 'Please enter their name.');
+  need(EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
+  const p = await one('SELECT p.id, p.exchange_id FROM gx_people p WHERE p.id = $1', [id]);
+  need(p, 404, 'That person was not found.');
+  const dup = await one('SELECT id FROM gx_people WHERE exchange_id = $1 AND id <> $2 AND lower(email) = $3 AND lower(name) = lower($4)', [p.exchange_id, id, email, name]);
+  need(!dup, 409, 'Someone with that name and email is already signed up.');
+  await q('UPDATE gx_people SET name = $2, email = $3, wish = $4 WHERE id = $1', [id, name, email, wish]);
+  return { ok: true };
+}
 async function gxAdminRemove(me, b) {
   gxEdit(me);
   const p = await one('SELECT p.id, e.status FROM gx_people p JOIN gx_exchanges e ON e.id = p.exchange_id WHERE p.id = $1', [Number(b && b.id) || 0]);
@@ -1968,7 +1985,7 @@ async function gxAdminDelete(me, b) {
 // The gift exchange also runs as its own small Neon function ("gifts", Dec 18, 2026) built from gifts.mjs,
 // so it can ship without redeploying the whole api. Same database, same sign in.
 const GX_ADMIN = { 'GET /gx/admin': gxAdminList, 'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw,
-  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish };
+  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish, 'POST /gx/admin/person': gxAdminPerson };
 export async function gxFetch(req) {
   const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/', key = req.method + ' ' + path, pub = path === '/gx' || path === '/';
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req, pub) };
