@@ -1874,7 +1874,9 @@ async function gxAuto() {
     const claimed = await wrote('UPDATE gx_people SET welcome_pending = false WHERE id = $1 AND welcome_pending RETURNING id', [p.id]);
     if (!claimed) continue;
     const e = await one(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.id = $1`, [p.exchange_id]);
-    welcome.push({ id: p.id, ok: !!(e && (await gxMailJoin(e, p)).ok) });
+    // After the draw the queued email is their match (used when a match is fixed by hand).
+    const r = e && e.status === 'drawn' ? await one('SELECT r.name, r.wish FROM gx_people g JOIN gx_people r ON r.id = g.receiver_id WHERE g.id = $1', [p.id]) : null;
+    welcome.push({ id: p.id, ok: !!(e && (await (r ? gxMailMatch(e, p, r) : gxMailJoin(e, p))).ok) });
   }
   return { drawn: out, welcome };
 }
