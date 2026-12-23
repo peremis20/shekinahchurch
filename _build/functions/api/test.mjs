@@ -771,6 +771,8 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/gx/cron', {}); ok(r.j.drawn.length === 0 && mails.length === m1 + 4, 'gx: never draws twice');
   r = await call('GET', '/gx'); ok(r.j.exchange.drawn && !r.j.exchange.open, 'gx: public shows drawn', r.j);
   r = await call('POST', '/gx/admin/people', { token: O, body: { id: gid } }); ok(r.j.people.every((p) => p.matched) && !/receiver/.test(JSON.stringify(r.j)), 'gx: team sees matched, not who', r.j);
+  r = await call('POST', '/gx/admin/matches', { token: O, body: { id: gid } }); ok(r.j.matches.length === 4 && r.j.matches.every((m) => m.giver && m.receiver && m.giver !== m.receiver) && new Set(r.j.matches.map((m) => m.receiver_id)).size === 4, 'gx: an admin can see who drew whom', r.j);
+  r = await call('GET', '/gx/admin', { token: O }); ok(r.j.can_matches === true, 'gx: admins are told they can see matches');
   r = await call('POST', '/gx/admin/resend', { token: O, body: { id: dee } }); ok(r.status === 200 && /Secret Angel for/.test(mails[mails.length - 1].text), 'gx: resend the match email');
   r = await call('POST', '/gx/admin/remove', { token: O, body: { id: dee } }); ok(r.status === 400, 'gx: no removing after the draw');
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 400, 'gx: no second draw by accident');

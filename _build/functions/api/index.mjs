@@ -1909,7 +1909,12 @@ async function gxPublicPost(req) {
 // Admin: the team sees who signed up and their wish lists, never who drew whom.
 async function gxAdminList(me) {
   const can = !!(me.perms.calendar_edit || me.perms.team_manage);
-  return { can_edit: can, exchanges: await rows(`SELECT ${GX_COLS} FROM gx_exchanges e ORDER BY e.id DESC LIMIT 20`) };
+  return { can_edit: can, can_matches: !!me.perms.team_manage, exchanges: await rows(`SELECT ${GX_COLS} FROM gx_exchanges e ORDER BY e.id DESC LIMIT 20`) };
+}
+// Who drew whom: admins only (people with team access), so the rest of the team cannot spoil it.
+async function gxAdminMatches(me, b) {
+  allow(me, 'team_manage');
+  return { matches: await rows(`SELECT g.id, g.name AS giver, g.email AS giver_email, r.id AS receiver_id, r.name AS receiver, r.wish FROM gx_people g JOIN gx_people r ON r.id = g.receiver_id WHERE g.exchange_id = $1 ORDER BY lower(g.name), g.id`, [Number(b && b.id) || 0]) };
 }
 async function gxAdminPeople(me, b) {
   return { people: await rows(`SELECT id, name, email, wish, created_at, (receiver_id IS NOT NULL) AS matched FROM gx_people WHERE exchange_id = $1 ORDER BY lower(name), id`, [Number(b && b.id) || 0]) };
@@ -1985,7 +1990,7 @@ async function gxAdminDelete(me, b) {
 // The gift exchange also runs as its own small Neon function ("gifts", Dec 18, 2026) built from gifts.mjs,
 // so it can ship without redeploying the whole api. Same database, same sign in.
 const GX_ADMIN = { 'GET /gx/admin': gxAdminList, 'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw,
-  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish, 'POST /gx/admin/person': gxAdminPerson };
+  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish, 'POST /gx/admin/person': gxAdminPerson, 'POST /gx/admin/matches': gxAdminMatches };
 export async function gxFetch(req) {
   const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/', key = req.method + ' ' + path, pub = path === '/gx' || path === '/';
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req, pub) };
