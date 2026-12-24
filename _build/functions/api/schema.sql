@@ -155,3 +155,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS gx_people_once ON gx_people (exchange_id, lowe
 CREATE TABLE IF NOT EXISTS gx_notes (
   id serial PRIMARY KEY, exchange_id int NOT NULL REFERENCES gx_exchanges(id) ON DELETE CASCADE, from_id int NOT NULL REFERENCES gx_people(id) ON DELETE CASCADE,
   to_id int NOT NULL REFERENCES gx_people(id) ON DELETE CASCADE, kind text NOT NULL CHECK (kind IN ('thanks','angel')), body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+
+-- Member requests (Dec 23, 2026): invited members sign in on /my/ with an email code, ask for refunds and suggest events.
+CREATE TABLE IF NOT EXISTS mb_members (email text PRIMARY KEY, full_name text NOT NULL, phone text NOT NULL DEFAULT '', added_by text, created_at timestamptz NOT NULL DEFAULT now(), last_login timestamptz, removed_at timestamptz);
+CREATE TABLE IF NOT EXISTS mb_codes (email text PRIMARY KEY, code_hash text NOT NULL, expires_at timestamptz NOT NULL, attempts int NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS mb_sessions (token_hash text PRIMARY KEY, email text NOT NULL REFERENCES mb_members(email) ON DELETE CASCADE, expires_at timestamptz NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS mb_refunds (id bigserial PRIMARY KEY, email text NOT NULL, name text NOT NULL, amount numeric(12,2) NOT NULL, purpose text NOT NULL, dept text NOT NULL DEFAULT 'Other', spent_on date,
+  status text NOT NULL DEFAULT 'Sent' CHECK (status IN ('Sent','Approved','Declined','Paid')), note text NOT NULL DEFAULT '', receipt_name text, receipt_type text, receipt bytea,
+  decided_by text, decided_at timestamptz, paid_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS mb_refunds_email ON mb_refunds (email);
+CREATE TABLE IF NOT EXISTS mb_suggestions (id bigserial PRIMARY KEY, email text NOT NULL, name text NOT NULL, title text NOT NULL, starts_on date NOT NULL, start_time text, end_time text,
+  location text NOT NULL DEFAULT '', details text NOT NULL DEFAULT '', status text NOT NULL DEFAULT 'Waiting' CHECK (status IN ('Waiting','Approved','Declined')), note text NOT NULL DEFAULT '',
+  event_id bigint REFERENCES cal_events(id) ON DELETE SET NULL, decided_by text, decided_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());

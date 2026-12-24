@@ -2013,6 +2013,211 @@ export async function gxFetch(req) {
   }
 }
 
+// ---------- Member requests (Dec 23, 2026) ----------
+// Members are invited by an admin. They sign in on /my/ with a code sent by email and get their own
+// session, separate from the team: no team page or data is open to them.
+// They can ask for a refund (paid back for church spending, with a receipt) and suggest an event.
+// Only the treasurer approves refunds; people who can edit the calendar approve events.
+const MB_STATUS = ['Sent', 'Approved', 'Declined', 'Paid'];
+const MB_FILE = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif' };
+const MB_DEPTS = ['Building Development', 'Children', 'Community Services', 'Deacons', 'Deaconesses', 'Education', 'Health Ministries', 'Music', 'Pathfinders', 'Personal Ministries', 'Sabbath School', 'Technology', 'Women Ministries', 'Youth', 'Other'];
+async function mbApprovers() { const r = await one("SELECT value FROM site_content WHERE key = 'refund_approvers'"); return Array.isArray(r && r.value) ? r.value.map(lower).filter((x) => EMAIL_RE.test(x)) : []; }
+const mbTreasurer = async (me) => (await mbApprovers()).includes(lower(me.email));
+async function mbWho(req) {
+  const m = /^Bearer\s+(\S+)$/.exec(req.headers.get('authorization') || '');
+  need(m, 401, 'Please sign in again.');
+  const u = await one(`SELECT m.email, m.full_name FROM mb_sessions s JOIN mb_members m ON m.email = s.email
+                       WHERE s.token_hash = $1 AND s.expires_at > now() AND m.removed_at IS NULL`, [sha(m[1])]);
+  need(u, 401, 'Please sign in again.');
+  return u;
+}
+async function mbLoginStart(req) {
+  const b = await body(req), email = lower(b.email);
+  need(EMAIL_RE.test(email), 400, 'Please enter your email address.');
+  if (!(await limit('mb-login-ip:' + ip(req), 20, 15)) || !(await limit('mb-login:' + email, 5, 15))) throw new Fail(429, 'Too many tries. Please wait 15 minutes and try again.');
+  const u = await one('SELECT email, full_name FROM mb_members WHERE lower(email) = $1 AND removed_at IS NULL', [email]);
+  if (u) {
+    const code = String(randomInt(1000000)).padStart(6, '0');
+    await q(`INSERT INTO mb_codes (email, code_hash, expires_at, attempts) VALUES ($1, $2, now() + interval '15 minutes', 0)
+             ON CONFLICT (email) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at, attempts = 0`, [u.email, sha(u.email + ':' + code)]);
+    const sent = await mail({ to: u.email, subject: 'Your Shekinah sign in code: ' + code, tag: 'member-code', noreply: true,
+      text: `Hello ${String(u.full_name || '').split(' ')[0] || 'there'},\n\nYour sign in code for My Shekinah is ${code}.\n\nIt works for 15 minutes. If you did not ask for it, you can ignore this email.\n\nShekinah Haitian SDA Church` });
+    if (!sent.ok) throw new Fail(502, 'We could not send the code right now. Please try again in a minute.');
+  }
+  return { ok: true }; // same answer whether or not the email is a member
+}
+async function mbLoginVerify(req) {
+  const b = await body(req), email = lower(b.email), code = str(b.code, 12).replace(/\D/g, '');
+  const bad = new Fail(401, 'That code is not right or has expired. Ask for a new one.');
+  if (!(await limit('mb-verify-ip:' + ip(req), 30, 15))) throw new Fail(429, 'Too many tries. Please wait 15 minutes and try again.');
+  const c = await one('SELECT email, code_hash, attempts FROM mb_codes WHERE lower(email) = $1 AND expires_at > now()', [email]);
+  if (!c || c.attempts >= 5) throw bad;
+  if (c.code_hash !== sha(c.email + ':' + code)) { await q('UPDATE mb_codes SET attempts = attempts + 1 WHERE email = $1', [c.email]); throw bad; }
+  await q('DELETE FROM mb_codes WHERE email = $1', [c.email]);
+  const u = await one('SELECT email, full_name FROM mb_members WHERE email = $1 AND removed_at IS NULL', [c.email]);
+  if (!u) throw bad;
+  const token = randomBytes(32).toString('hex');
+  await q("INSERT INTO mb_sessions (token_hash, email, expires_at) VALUES ($1, $2, now() + interval '90 days')", [sha(token), u.email]);
+  await q('UPDATE mb_members SET last_login = now() WHERE email = $1', [u.email]);
+  if (Math.random() < 0.05) await q('DELETE FROM mb_sessions WHERE expires_at < now()');
+  return { token, email: u.email, full_name: u.full_name };
+}
+async function mbLogout(req) { const m = /^Bearer\s+(\S+)$/.exec(req.headers.get('authorization') || ''); if (m) await q('DELETE FROM mb_sessions WHERE token_hash = $1', [sha(m[1])]); return { ok: true }; }
+const MB_RF_COLS = `r.id, r.email, r.name, r.amount, r.purpose, r.dept, r.spent_on::text AS spent_on, r.status, r.note, r.receipt_name, r.decided_by,
+  to_char(r.created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS sent_on, to_char(r.decided_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS decided_on,
+  to_char(r.paid_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS paid_on`;
+const MB_SG_COLS = `g.id, g.email, g.name, g.title, g.starts_on::text AS starts_on, g.start_time, g.end_time, g.location, g.details, g.status, g.note, g.event_id,
+  to_char(g.created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS sent_on`;
+async function mbMine(u) {
+  return { me: { email: u.email, full_name: u.full_name }, depts: MB_DEPTS,
+    refunds: await rows(`SELECT ${MB_RF_COLS} FROM mb_refunds r WHERE r.email = $1 ORDER BY r.id DESC LIMIT 100`, [u.email]),
+    suggestions: await rows(`SELECT ${MB_SG_COLS} FROM mb_suggestions g WHERE g.email = $1 ORDER BY g.id DESC LIMIT 100`, [u.email]) };
+}
+async function mbRefund(u, b) {
+  need(await limit('mb-refund:' + u.email, 20, 1440), 429, 'That is a lot of requests for one day. Please try again tomorrow.');
+  const amount = cents(b.amount), purpose = str(b.purpose, 1000), dept = MB_DEPTS.includes(b.dept) ? b.dept : 'Other', spent = dayOf(b.spent_on);
+  need(isFinite(amount) && amount > 0 && amount <= 10000000, 400, 'Please enter the amount, like 45.99.');
+  need(purpose.length >= 3, 400, 'Please say what the money was spent on.');
+  const f = b.file && typeof b.file === 'object' ? b.file : null;
+  need(f && f.data, 400, 'Please add a photo or PDF of the receipt.');
+  const name = str(f.name, 160).replace(/[\\/:*?"<>|]+/g, '_') || 'receipt.jpg', ext = (name.split('.').pop() || '').toLowerCase();
+  need(MB_FILE[ext], 400, 'The receipt must be a photo or a PDF.');
+  const data = String(f.data).replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+  need(/^[A-Za-z0-9+/]+=*$/.test(data), 400, 'Could not read that file.');
+  const size = Math.floor(data.length * 3 / 4);
+  need(size > 0 && size <= 4 * 1024 * 1024, 413, 'That receipt file is too large. The limit is 4 MB.');
+  const r = await wrote(`INSERT INTO mb_refunds (email, name, amount, purpose, dept, spent_on, receipt_name, receipt_type, receipt)
+    VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, decode($9, 'base64')) RETURNING id`, [u.email, u.full_name, (amount / 100).toFixed(2), purpose, dept, spent, name, MB_FILE[ext], data]);
+  for (const t of await mbApprovers())
+    await mail({ to: t, subject: 'New refund request: ' + usd(amount) + ' from ' + u.full_name, tag: 'refund-new', noreply: true,
+      text: `${u.full_name} asked to be paid back ${usd(amount)} for:\n\n${purpose}\n\nDepartment: ${dept}${spent ? '\nSpent on: ' + spent : ''}\n\nThe receipt is attached in Admin, Member Requests, Refunds:\n${SITE}/admin/` });
+  return { ok: true, id: r && r.id };
+}
+async function mbSuggest(u, b) {
+  need(await limit('mb-suggest:' + u.email, 20, 1440), 429, 'That is a lot of ideas for one day. Please try again tomorrow.');
+  const title = str(b.title, 200), start = dayOf(b.starts_on);
+  need(title.length >= 3, 400, 'Please give the event a name.');
+  need(start, 400, 'Please choose the date.');
+  await wrote(`INSERT INTO mb_suggestions (email, name, title, starts_on, start_time, end_time, location, details) VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8) RETURNING id`,
+    [u.email, u.full_name, title, start, timeOf(b.start_time), timeOf(b.end_time), str(b.location, 300), str(b.details, 3000)]);
+  for (const a of await rows('SELECT email, role, title, perms, can_see_private FROM admins WHERE suspended_at IS NULL'))
+    if (access(a).perms.calendar_edit)
+      await mail({ to: a.email, subject: 'Event idea from ' + u.full_name + ': ' + title, tag: 'event-idea', noreply: true,
+        text: `${u.full_name} suggested an event:\n\n${title}\n${start}${b.location ? '\n' + str(b.location, 300) : ''}\n\nApprove or decline it in Admin, Member Requests, Event ideas:\n${SITE}/admin/` });
+  return { ok: true };
+}
+async function mbReceipt(u, b, staff) {
+  const r = await one('SELECT id, email, receipt_name, receipt_type, encode(receipt, \'base64\') AS data FROM mb_refunds WHERE id = $1', [idOf(b.id)]);
+  need(r && (staff || r.email === u.email), 404, 'That request was not found.');
+  return { name: r.receipt_name, type: r.receipt_type, data: String(r.data || '').replace(/\s+/g, '') };
+}
+// --- team side
+async function mbAdminMe(me) { return { treasurer: await mbTreasurer(me), team_manage: !!me.perms.team_manage, calendar_edit: !!me.perms.calendar_edit }; }
+async function mbAdminRefunds(me) {
+  const t = await mbTreasurer(me);
+  need(t || me.perms.team_manage, 403, 'Only the treasurer can see refund requests.');
+  return { can_decide: t, refunds: await rows(`SELECT ${MB_RF_COLS} FROM mb_refunds r ORDER BY (r.status = 'Sent') DESC, r.id DESC LIMIT 300`) };
+}
+async function mbAdminDecide(me, b) {
+  need(await mbTreasurer(me), 403, 'Only the treasurer can approve refunds.');
+  const st = MB_STATUS.includes(b.status) && b.status !== 'Sent' ? b.status : null, note = str(b.note, 1000);
+  need(st, 400, 'Choose approve, decline or paid.');
+  const r = await one('SELECT id, email, name, amount, purpose, status FROM mb_refunds WHERE id = $1', [idOf(b.id)]);
+  need(r, 404, 'That request was not found.');
+  need(!(st === 'Paid' && r.status !== 'Approved' && r.status !== 'Paid'), 400, 'Approve the request before marking it paid.');
+  await q(`UPDATE mb_refunds SET status = $2, note = $3, decided_by = CASE WHEN $2 = 'Paid' THEN decided_by ELSE $4 END,
+           decided_at = CASE WHEN $2 = 'Paid' THEN decided_at ELSE now() END, paid_at = CASE WHEN $2 = 'Paid' THEN now() ELSE paid_at END WHERE id = $1`, [r.id, st, note, me.email]);
+  const amt = usd(Math.round(Number(r.amount) * 100)), first = String(r.name || '').split(' ')[0] || 'there';
+  const line = st === 'Approved' ? `Good news: your refund of ${amt} was approved. You will hear again when it is paid.` : st === 'Paid' ? `Your refund of ${amt} has been paid.` : `Your refund request of ${amt} was not approved.`;
+  await mail({ to: r.email, subject: 'Your refund request: ' + (st === 'Declined' ? 'not approved' : st.toLowerCase()), tag: 'refund-status', reply_to: me.email,
+    text: `Hello ${first},\n\n${line}\n\nFor: ${r.purpose}${note ? '\n\nNote from the treasurer:\n' + note : ''}\n\nSee all your requests at ${SITE}/my/\n\nShekinah Haitian SDA Church` });
+  return mbAdminRefunds(me);
+}
+async function mbAdminIdeas(me) {
+  need(me.perms.calendar_edit, 403, 'Only people who can edit the calendar can see event ideas.');
+  return { ideas: await rows(`SELECT ${MB_SG_COLS} FROM mb_suggestions g ORDER BY (g.status = 'Waiting') DESC, g.id DESC LIMIT 300`) };
+}
+async function mbAdminIdea(me, b) {
+  need(me.perms.calendar_edit, 403, 'Only people who can edit the calendar can approve event ideas.');
+  const g = await one(`SELECT ${MB_SG_COLS} FROM mb_suggestions g WHERE g.id = $1`, [idOf(b.id)]);
+  need(g, 404, 'That idea was not found.');
+  need(g.status === 'Waiting', 400, 'That idea was already answered.');
+  const ok = b.approve === true, note = str(b.note, 1000);
+  let eventId = null;
+  if (ok) {
+    const before = await one('SELECT coalesce(max(id), 0) AS m FROM cal_events');
+    await eventSave(me, { event: { title: g.title, starts_on: g.starts_on, start_time: g.start_time, end_time: g.end_time, location: g.location, details: g.details, category: 'Other', is_public: true } });
+    const ev = await one('SELECT id FROM cal_events WHERE id > $1 AND title = $2 ORDER BY id DESC LIMIT 1', [before.m, g.title]);
+    eventId = ev ? ev.id : null;
+  }
+  await q('UPDATE mb_suggestions SET status = $2, note = $3, event_id = $4, decided_by = $5, decided_at = now() WHERE id = $1', [g.id, ok ? 'Approved' : 'Declined', note, eventId, me.email]);
+  await mail({ to: g.email, subject: 'Your event idea: ' + g.title, tag: 'event-idea-status', reply_to: me.email,
+    text: `Hello ${String(g.name || '').split(' ')[0] || 'there'},\n\n${ok ? 'Your event idea was approved and is now on the church calendar:' : 'Thank you for your event idea. It was not added to the calendar this time:'}\n\n${g.title}, ${g.starts_on}${note ? '\n\nNote:\n' + note : ''}\n\nShekinah Haitian SDA Church` });
+  return mbAdminIdeas(me);
+}
+async function mbAdminMembers(me) {
+  allow(me, 'team_manage');
+  const team = await rows('SELECT email, full_name FROM admins WHERE suspended_at IS NULL ORDER BY lower(coalesce(full_name, email))');
+  return { approvers: await mbApprovers(), team: team.map((a) => ({ email: a.email, full_name: a.full_name || '' })),
+    members: await rows(`SELECT email, full_name, phone, added_by, to_char(created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS added_on,
+      to_char(last_login AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS last_login FROM mb_members WHERE removed_at IS NULL ORDER BY lower(full_name)`) };
+}
+async function mbAdminAdd(me, b) {
+  allow(me, 'team_manage');
+  const email = lower(b.email), name = str(b.full_name, 80), phone = str(b.phone, 30);
+  need(name.length >= 2, 400, "Please enter the person's full name.");
+  need(EMAIL_RE.test(email), 400, 'Please enter a valid email address.');
+  const old = await one('SELECT email, removed_at FROM mb_members WHERE lower(email) = $1', [email]);
+  need(!old || old.removed_at, 400, 'That person is already a member.');
+  await q(`INSERT INTO mb_members (email, full_name, phone, added_by) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (email) DO UPDATE SET full_name = EXCLUDED.full_name, phone = EXCLUDED.phone, added_by = EXCLUDED.added_by, removed_at = NULL, created_at = now()`, [email, name, phone, me.email]);
+  await mail({ to: email, subject: 'Welcome to My Shekinah', tag: 'member-invite', noreply: true,
+    text: `Hello ${name.split(' ')[0]},\n\nYou now have a My Shekinah account at Shekinah Haitian SDA Church. With it you can:\n\n- Ask to be paid back for money you spent for the church (add a photo of the receipt)\n- Suggest an event for the church calendar\n- See the status of your requests\n\nTo sign in, go to ${SITE}/my/ and enter this email address. We will email you a 6 digit code. There is no password to remember, and your phone stays signed in for 90 days.\n\nShekinah Haitian SDA Church` });
+  return mbAdminMembers(me);
+}
+async function mbAdminRemove(me, b) {
+  allow(me, 'team_manage');
+  const m = await one('SELECT email FROM mb_members WHERE lower(email) = $1 AND removed_at IS NULL', [lower(b.email)]);
+  need(m, 404, 'That member was not found.');
+  await q('UPDATE mb_members SET removed_at = now() WHERE email = $1', [m.email]);
+  await q('DELETE FROM mb_sessions WHERE email = $1', [m.email]);
+  return mbAdminMembers(me);
+}
+async function mbAdminApprovers(me, b) {
+  allow(me, 'team_manage');
+  const list = (Array.isArray(b.emails) ? b.emails : []).map(lower).filter((x) => EMAIL_RE.test(x)).slice(0, 5);
+  const team = new Set((await rows('SELECT lower(email) AS e FROM admins WHERE suspended_at IS NULL')).map((r) => r.e));
+  need(list.every((x) => team.has(x)), 400, 'The treasurer must be on the team.');
+  await q(`INSERT INTO site_content (key, value, updated_by, updated_at) VALUES ('refund_approvers', $1::jsonb, $2, now())
+           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`, [JSON.stringify(list), me.email]);
+  return mbAdminMembers(me);
+}
+const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdminRefunds, 'POST /mb/admin/decide': mbAdminDecide,
+  'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
+  'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
+  'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers };
+const MB_MINE = { 'GET /mb/mine': mbMine, 'POST /mb/refund': mbRefund, 'POST /mb/suggest': mbSuggest, 'POST /mb/receipt': (u, b) => mbReceipt(u, b, false) };
+export async function mbFetch(req) {
+  const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/', key = req.method + ' ' + path, pub = !path.startsWith('/mb/admin');
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req, pub) };
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+  try {
+    let out;
+    if (key === 'GET /' || key === 'GET /health') out = { ok: true, service: 'shekinah members' };
+    else if (key === 'POST /mb/login') out = await mbLoginStart(req);
+    else if (key === 'POST /mb/verify') out = await mbLoginVerify(req);
+    else if (key === 'POST /mb/logout') out = await mbLogout(req);
+    else if (MB_MINE[key]) { const u = await mbWho(req); out = await MB_MINE[key](u, req.method === 'POST' ? await body(req) : {}); }
+    else if (MB_ADMIN[key]) { const me = await who(req); out = await MB_ADMIN[key](me, req.method === 'POST' ? await body(req) : {}); }
+    else throw new Fail(404, 'Not found.');
+    return new Response(JSON.stringify(out), { status: 200, headers });
+  } catch (e) {
+    if (e instanceof Fail) return new Response(JSON.stringify({ error: e.message }), { status: e.status, headers });
+    console.error(path, e);
+    return new Response(JSON.stringify({ error: 'Something went wrong on our side. Please try again.' }), { status: 500, headers });
+  }
+}
+
 // ---------- Orders (Jimmy, Nov 29, 2026): T-shirts and other church orders ----------
 // Admin > Manage > Orders. People order at shekinahsda.org/order/?i=<code> (no index, only by link).
 // Each order gets a short code (like CT-4821) to put in the Zelle or Cash App memo. A Google Apps Script in

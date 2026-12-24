@@ -774,6 +774,51 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   { await db.query('UPDATE gx_people SET welcome_pending = true WHERE id = $1', [dee]); const mq = mails.length; r = await call('POST', '/gx/cron'); ok(r.j.welcome.length === 1 && /Secret Angel for/.test(mails[mq].text), 'gx: after the draw a queued email resends their match', r.j); }
   r = await call('POST', '/gx/admin/matches', { token: O, body: { id: gid } }); ok(r.j.matches.length === 4 && r.j.matches.every((m) => m.giver && m.receiver && m.giver !== m.receiver) && new Set(r.j.matches.map((m) => m.receiver_id)).size === 4, 'gx: an admin can see who drew whom', r.j);
   r = await call('GET', '/gx/admin', { token: O }); ok(r.j.can_matches === true, 'gx: admins are told they can see matches');
+  // ---- member requests ----
+  { const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    await db.query('DELETE FROM rate_events');
+    const MT = {};
+    for (const [e, t] of [['treas@x.org', 'volunteer'], ['cal@x.org', 'editor'], ['plain@x.org', 'leader']]) {
+      await call('POST', '/admin/admins/add', { token: O, body: { email: e, full_name: 'Person ' + e, title: t } }); await db.query('DELETE FROM admin_codes'); await db.query('DELETE FROM rate_events'); MT[e.split('@')[0]] = (await signIn(e)).token; }
+    r = await call('POST', '/mb/admin/add', { token: MT.plain, body: { full_name: 'Mia Pierre', email: 'mia@x.org' } }); ok(r.status === 403, 'mb: only team managers add members');
+    let m0 = mails.length;
+    r = await call('POST', '/mb/admin/add', { token: O, body: { full_name: 'Mia Pierre', email: ' Mia@X.org ' } }); ok(r.status === 200 && r.j.members.some((x) => x.email === 'mia@x.org') && mails.slice(m0).some((x) => x.tag === 'member-invite' && x.to === 'mia@x.org' && /\/my\//.test(x.text)), 'mb: an admin invites a member', r.j);
+    r = await call('POST', '/mb/admin/add', { token: O, body: { full_name: 'Mia Again', email: 'mia@x.org' } }); ok(r.status === 400, 'mb: no duplicate members');
+    m0 = mails.length; r = await call('POST', '/mb/login', { body: { email: 'nobody@x.org' } }); ok(r.status === 200 && mails.length === m0, 'mb: unknown email gets no code but the same answer');
+    m0 = mails.length; r = await call('POST', '/mb/login', { body: { email: 'mia@x.org' } }); const code = ((mails[m0] || {}).subject || '').match(/(\d{6})/);
+    ok(r.status === 200 && code, 'mb: member gets a sign in code', mails[m0]);
+    r = await call('POST', '/mb/verify', { body: { email: 'mia@x.org', code: '000000' === code[1] ? '111111' : '000000' } }); ok(r.status === 401, 'mb: wrong code refused');
+    r = await call('POST', '/mb/verify', { body: { email: 'mia@x.org', code: code[1] } }); const M = r.j.token; ok(r.status === 200 && M, 'mb: member signs in', r.j);
+    r = await call('GET', '/admin/list', { token: M }); ok(r.status === 401, 'mb: a member token opens nothing on the team side');
+    r = await call('GET', '/mb/mine', { token: M }); ok(r.j.refunds.length === 0 && r.j.me.full_name === 'Mia Pierre', 'mb: member sees their own empty list', r.j);
+    r = await call('POST', '/mb/refund', { token: M, body: { amount: '45.50', purpose: 'Paper plates for potluck', dept: 'Deacons' } }); ok(r.status === 400 && /receipt/.test(r.j.error), 'mb: a receipt is required');
+    r = await call('POST', '/mb/refund', { token: M, body: { amount: 'abc', purpose: 'Plates', file: { name: 'r.png', data: PNG } } }); ok(r.status === 400, 'mb: amount checked');
+    r = await call('POST', '/mb/admin/approvers', { token: O, body: { emails: ['stranger@x.org'] } }); ok(r.status === 400, 'mb: the treasurer must be on the team');
+    r = await call('POST', '/mb/admin/approvers', { token: O, body: { emails: ['treas@x.org'] } }); ok(r.status === 200 && r.j.approvers.join() === 'treas@x.org', 'mb: admin sets the treasurer', r.j);
+    m0 = mails.length; r = await call('POST', '/mb/refund', { token: M, body: { amount: '$45.50', purpose: 'Paper plates for potluck', dept: 'Deacons', spent_on: '2026-12-20', file: { name: 'receipt.png', data: 'data:image/png;base64,' + PNG } } });
+    ok(r.status === 200 && mails.slice(m0).some((x) => x.tag === 'refund-new' && x.to === 'treas@x.org' && /\$45\.50/.test(x.subject)), 'mb: refund request reaches the treasurer', r.j);
+    const rid = r.j.id;
+    r = await call('GET', '/mb/admin/refunds', { token: MT.plain }); ok(r.status === 403, 'mb: other team members cannot see refunds');
+    r = await call('GET', '/mb/admin/refunds', { token: O }); ok(r.status === 200 && r.j.can_decide === false && r.j.refunds.length === 1, 'mb: an admin can see refunds but not approve', r.j);
+    r = await call('POST', '/mb/admin/decide', { token: O, body: { id: rid, status: 'Approved' } }); ok(r.status === 403, 'mb: only the treasurer approves');
+    r = await call('POST', '/mb/admin/decide', { token: MT.treas, body: { id: rid, status: 'Paid' } }); ok(r.status === 400, 'mb: approve before paid');
+    m0 = mails.length; r = await call('POST', '/mb/admin/decide', { token: MT.treas, body: { id: rid, status: 'Approved', note: 'Thanks Mia' } });
+    ok(r.status === 200 && r.j.refunds[0].status === 'Approved' && mails.slice(m0).some((x) => x.tag === 'refund-status' && x.to === 'mia@x.org' && /approved/.test(x.text)), 'mb: treasurer approves and the member is told', r.j);
+    r = await call('POST', '/mb/admin/decide', { token: MT.treas, body: { id: rid, status: 'Paid' } }); ok(r.j.refunds[0].status === 'Paid' && r.j.refunds[0].paid_on, 'mb: treasurer marks it paid', r.j);
+    r = await call('POST', '/mb/admin/receipt', { token: MT.treas, body: { id: rid } }); ok(r.j.data === PNG && r.j.type === 'image/png', 'mb: treasurer opens the receipt');
+    r = await call('POST', '/mb/receipt', { token: M, body: { id: rid } }); ok(r.status === 200, 'mb: member opens their own receipt');
+    r = await call('GET', '/mb/mine', { token: M }); ok(r.j.refunds[0].status === 'Paid' && !('receipt' in r.j.refunds[0]), 'mb: member sees it paid', r.j);
+    r = await call('POST', '/mb/suggest', { token: M, body: { title: 'Youth picnic' } }); ok(r.status === 400, 'mb: event idea needs a date');
+    m0 = mails.length; r = await call('POST', '/mb/suggest', { token: M, body: { title: 'Youth picnic', starts_on: '2099-06-07', start_time: '13:00', location: 'Park', details: 'Bring food' } });
+    ok(r.status === 200 && mails.slice(m0).some((x) => x.tag === 'event-idea' && x.to === 'cal@x.org'), 'mb: event idea reaches the calendar editors', mails.slice(m0).map((x) => x.to));
+    r = await call('GET', '/mb/admin/ideas', { token: MT.plain }); ok(r.status === 403, 'mb: only calendar editors see ideas');
+    r = await call('GET', '/mb/admin/ideas', { token: MT.cal }); const iid = r.j.ideas[0].id; ok(r.j.ideas[0].status === 'Waiting', 'mb: editor sees the idea');
+    r = await call('POST', '/mb/admin/idea', { token: MT.cal, body: { id: iid, approve: true } });
+    { const ev = await db.query("SELECT id, is_public FROM cal_events WHERE title = 'Youth picnic'"); ok(r.status === 200 && ev.rows.length === 1 && r.j.ideas[0].status === 'Approved' && String(r.j.ideas[0].event_id) === String(ev.rows[0].id), 'mb: approving puts the event on the calendar', r.j); }
+    r = await call('POST', '/mb/admin/idea', { token: MT.cal, body: { id: iid, approve: false } }); ok(r.status === 400, 'mb: an idea is answered once');
+    r = await call('POST', '/mb/admin/remove', { token: O, body: { email: 'mia@x.org' } }); ok(r.status === 200 && !r.j.members.length, 'mb: admin removes a member');
+    r = await call('GET', '/mb/mine', { token: M }); ok(r.status === 401, 'mb: a removed member is signed out');
+  }
   r = await call('POST', '/gx/admin/resend', { token: O, body: { id: dee } }); ok(r.status === 200 && /Secret Angel for/.test(mails[mails.length - 1].text), 'gx: resend the match email');
   r = await call('POST', '/gx/admin/remove', { token: O, body: { id: dee } }); ok(r.status === 400, 'gx: no removing after the draw');
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 400, 'gx: no second draw by accident');

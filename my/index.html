@@ -1,0 +1,182 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>My Shekinah | Shekinah SDA Church</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* My Shekinah (Dec 23, 2026): invite only member page. Refund requests with a receipt, event ideas, status. */
+:root{--navy:#13294B;--navy2:#0C1C36;--ink:#2E3646;--muted:#5B6270;--cream:#FAF6EE;--paper:#FFFDF8;--line:#E6DCC6;--gold:#B8862F;--gold2:#E2B85C;--green:#0E6B4A;--red:#A33A2B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 16px/1.6 Mulish,system-ui,sans-serif}
+a{color:var(--navy)}
+h1,h2,h3{font-family:'Libre Baskerville',Georgia,serif;font-weight:400;color:var(--navy);margin:0}
+.top{background:var(--navy2);border-bottom:3px solid var(--gold2)}
+.top .in{max-width:880px;margin:0 auto;padding:0 22px;height:68px;display:flex;align-items:center;justify-content:space-between}
+.top img{height:40px}
+.top button{background:none;border:0;color:#E9DDBF;font:700 14px Mulish,sans-serif;cursor:pointer;padding:6px 0}
+main{max-width:880px;margin:0 auto;padding:44px 22px 80px}
+.eye{font:800 12px Mulish,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--gold);margin:0 0 8px}
+h1{font-size:clamp(28px,4vw,38px);line-height:1.15}
+.lead{color:var(--muted);margin:10px 0 30px;max-width:34em}
+label{display:block;font:700 14px Mulish,sans-serif;color:var(--navy);margin:0 0 6px}
+label i{color:var(--red);font-style:normal}
+input,select,textarea{width:100%;font:400 16px Mulish,sans-serif;color:var(--ink);background:#fff;border:1px solid #CFC4AC;border-radius:4px;padding:11px 12px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold2);outline-offset:0;border-color:var(--gold)}
+textarea{min-height:96px;resize:vertical}
+.f{margin-bottom:18px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 26px;border:0;border-radius:4px;background:var(--navy);color:#fff;font:800 15px Mulish,sans-serif;cursor:pointer}
+.btn:hover{background:#1C3863}.btn[disabled]{opacity:.6;cursor:default}
+.link{background:none;border:0;color:var(--navy);font:700 14px Mulish,sans-serif;text-decoration:underline;cursor:pointer;padding:0}
+.msg{margin:14px 0 0;font-weight:700}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:30px}
+.login{max-width:440px}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin:0 0 30px;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;padding:0 0 12px;font:800 15px Mulish,sans-serif;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--navy);border-color:var(--gold2)}
+.hint{font-size:14px;color:var(--muted);margin:6px 0 0}
+.list{border-top:1px solid var(--line)}
+.item{display:grid;grid-template-columns:1fr auto;gap:6px 18px;padding:18px 0;border-bottom:1px solid var(--line)}
+.item b{font-weight:800;color:var(--navy)}
+.item .sub{grid-column:1;font-size:14px;color:var(--muted)}
+.item .note{grid-column:1/-1;font-size:14px;background:#F3EDE0;border-left:3px solid var(--gold2);padding:8px 12px}
+.st{font:800 12px Mulish,sans-serif;letter-spacing:.08em;text-transform:uppercase;align-self:start}
+.st.Sent,.st.Waiting{color:var(--gold)}.st.Approved,.st.Paid{color:var(--green)}.st.Declined{color:var(--red)}
+.empty{color:var(--muted);padding:18px 0}
+h2{font-size:22px;margin:0 0 18px}
+.sec+.sec{margin-top:44px}
+@media (max-width:600px){.row{grid-template-columns:1fr}.card{padding:22px}main{padding-top:32px}}
+</style></head><body>
+<header class="top"><div class="in"><a href="/"><img src="/assets/logo-dark.png?v=4" alt="Shekinah Haitian SDA Church"></a><button id="out" hidden>Sign out</button></div></header>
+<main>
+  <section id="login" hidden>
+    <p class="eye">My Shekinah</p>
+    <h1>Sign in</h1>
+    <p class="lead">For church members who were invited. Enter your email and we will send you a 6 digit code.</p>
+    <div class="card login">
+      <form id="f1">
+        <div class="f"><label for="em">Email <i>*</i></label><input id="em" type="email" autocomplete="email" required></div>
+        <button class="btn" type="submit">Send my code</button>
+      </form>
+      <form id="f2" hidden>
+        <p style="margin:0 0 16px">We sent a code to <b id="emshow"></b>. Check your inbox and spam folder.</p>
+        <div class="f"><label for="cd">Code <i>*</i></label><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>
+        <button class="btn" type="submit">Sign in</button>
+        <p style="margin:16px 0 0"><button class="link" type="button" id="back">Use another email</button></p>
+      </form>
+      <p class="msg" id="m1" role="status"></p>
+    </div>
+  </section>
+
+  <section id="app" hidden>
+    <p class="eye">My Shekinah</p>
+    <h1 id="hi">Welcome</h1>
+    <p class="lead">Ask to be paid back for church spending, suggest an event, and see where each request stands.</p>
+    <nav class="tabs" role="tablist">
+      <button data-t="rf" class="on">Request a refund</button>
+      <button data-t="ev">Suggest an event</button>
+      <button data-t="mine">My requests</button>
+    </nav>
+
+    <div data-p="rf">
+      <form id="frf" class="card">
+        <div class="row">
+          <div class="f"><label for="ramt">Amount ($) <i>*</i></label><input id="ramt" inputmode="decimal" placeholder="45.99" required></div>
+          <div class="f"><label for="rday">Date spent <i>*</i></label><input id="rday" type="date" required></div>
+        </div>
+        <div class="f"><label for="rdep">Department <i>*</i></label><select id="rdep" required></select></div>
+        <div class="f"><label for="rwhat">What was it for? <i>*</i></label><textarea id="rwhat" required placeholder="Supplies for the children's Sabbath School"></textarea></div>
+        <div class="f"><label for="rfile">Receipt photo or PDF <i>*</i></label><input id="rfile" type="file" accept="image/*,application/pdf" required><p class="hint">Up to 4 MB. Large photos are made smaller for you.</p></div>
+        <button class="btn" type="submit">Send to the treasurer</button>
+        <p class="msg" id="mrf" role="status"></p>
+      </form>
+    </div>
+
+    <div data-p="ev" hidden>
+      <form id="fev" class="card">
+        <div class="f"><label for="etitle">Event name <i>*</i></label><input id="etitle" required></div>
+        <div class="row">
+          <div class="f"><label for="eday">Date <i>*</i></label><input id="eday" type="date" required></div>
+          <div class="f"><label for="eloc">Place</label><input id="eloc" placeholder="Church fellowship hall"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label for="es">Starts</label><input id="es" type="time"></div>
+          <div class="f"><label for="ee">Ends</label><input id="ee" type="time"></div>
+        </div>
+        <div class="f"><label for="edet">Details</label><textarea id="edet" placeholder="What it is, who it is for, what is needed"></textarea></div>
+        <button class="btn" type="submit">Send for approval</button>
+        <p class="msg" id="mev" role="status"></p>
+      </form>
+    </div>
+
+    <div data-p="mine" hidden>
+      <div class="sec"><h2>Refunds</h2><div class="list" id="lrf"></div></div>
+      <div class="sec"><h2>Event ideas</h2><div class="list" id="lev"></div></div>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+var API='https://br-old-sea-b51wuht3-members.compute.c-7.us-east-2.aws.neon.tech', K='shk_member';
+var $=function(id){return document.getElementById(id)};
+var tok=null;try{tok=localStorage.getItem(K)}catch(e){}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function call(m,p,b){
+  var h={'Content-Type':'application/json'};if(tok)h.Authorization='Bearer '+tok;
+  return fetch(API+p,{method:m,headers:h,body:b?JSON.stringify(b):undefined}).then(function(r){
+    return r.json().catch(function(){return{}}).then(function(j){
+      if(r.status===401&&tok&&p!=='/mb/verify'){signOut(true)}
+      if(!r.ok)throw new Error(j.error||'Something went wrong. Please try again.');return j})});
+}
+function say(el,t,ok){el.textContent=t||'';el.className='msg'+(t?(ok?' ok':' err'):'')}
+function day(d){if(!d)return'';var p=d.split('-');return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}
+function money(a){return'$'+Number(a).toFixed(2).replace(/\.00$/,'')}
+function show(which){$('login').hidden=which!=='login';$('app').hidden=which!=='app';$('out').hidden=which!=='app'}
+function signOut(quiet){if(tok&&!quiet)call('POST','/mb/logout').catch(function(){});tok=null;try{localStorage.removeItem(K)}catch(e){}show('login');$('f1').hidden=false;$('f2').hidden=true;if(quiet)say($('m1'),'Please sign in again.')}
+$('out').onclick=function(){signOut(false)};
+
+var email='';
+$('f1').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button');email=$('em').value.trim();b.disabled=true;say($('m1'),'');
+  call('POST','/mb/login',{email:email}).then(function(){$('emshow').textContent=email;$('f1').hidden=true;$('f2').hidden=false;$('cd').focus()}).catch(function(x){say($('m1'),x.message)}).then(function(){b.disabled=false})};
+$('f2').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button');b.disabled=true;say($('m1'),'');
+  call('POST','/mb/verify',{email:email,code:$('cd').value}).then(function(j){tok=j.token;try{localStorage.setItem(K,tok)}catch(e){}$('cd').value='';load()}).catch(function(x){say($('m1'),x.message+' If you were not invited yet, ask the church office.')}).then(function(){b.disabled=false})};
+$('back').onclick=function(){$('f1').hidden=false;$('f2').hidden=true;say($('m1'),'')};
+
+var tabs=document.querySelectorAll('.tabs button');
+function tab(t){tabs.forEach(function(x){x.classList.toggle('on',x.dataset.t===t)});document.querySelectorAll('[data-p]').forEach(function(p){p.hidden=p.dataset.p!==t})}
+tabs.forEach(function(x){x.onclick=function(){tab(x.dataset.t)}});
+
+function load(){return call('GET','/mb/mine').then(function(j){
+  show('app');$('hi').textContent='Welcome, '+(String(j.me.full_name||'').split(' ')[0]||'friend');
+  var s=$('rdep');if(!s.options.length){s.innerHTML='<option value="">Choose one</option>'+j.depts.map(function(d){return'<option>'+esc(d)+'</option>'}).join('')}
+  $('lrf').innerHTML=j.refunds.length?j.refunds.map(function(r){
+    var st=r.status==='Sent'?'Waiting':r.status;
+    var when=r.status==='Paid'?'Paid '+day(r.paid_on):r.decided_on?st+' '+day(r.decided_on):'Sent '+day(r.sent_on);
+    return'<div class="item"><div><b>'+money(r.amount)+'</b> &nbsp;'+esc(r.purpose)+'</div><span class="st '+esc(r.status)+'">'+esc(st)+'</span><div class="sub">'+esc(r.dept)+' · '+when+' · <button class="link" data-rc="'+r.id+'">Receipt</button></div>'+(r.note?'<div class="note">'+esc(r.note)+'</div>':'')+'</div>'}).join(''):'<p class="empty">No refund requests yet.</p>';
+  $('lev').innerHTML=j.suggestions.length?j.suggestions.map(function(g){
+    return'<div class="item"><div><b>'+esc(g.title)+'</b></div><span class="st '+esc(g.status)+'">'+esc(g.status)+'</span><div class="sub">'+day(g.starts_on)+(g.location?' · '+esc(g.location):'')+' · Sent '+day(g.sent_on)+'</div>'+(g.note?'<div class="note">'+esc(g.note)+'</div>':'')+'</div>'}).join(''):'<p class="empty">No event ideas yet.</p>';
+}).catch(function(x){if(tok)say($('m1'),x.message);show('login')})}
+
+$('lrf').onclick=function(e){var b=e.target.closest('[data-rc]');if(!b)return;b.disabled=true;
+  call('POST','/mb/receipt',{id:+b.dataset.rc}).then(function(f){var bin=atob(f.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var url=URL.createObjectURL(new Blob([u],{type:f.type}));window.open(url,'_blank')||(location.href=url)}).catch(function(x){alert(x.message)}).then(function(){b.disabled=false})};
+
+// Big phone photos are shrunk to a JPEG under about 1.5 MB before sending.
+function readFile(file){return new Promise(function(ok,no){
+  if(!file)return no(new Error('Please add a photo or PDF of the receipt.'));
+  var img=/^image\/(jpeg|png|webp)$/.test(file.type);
+  if(!img||file.size<1500000){if(file.size>4*1024*1024)return no(new Error('That file is too large. The limit is 4 MB.'));var r=new FileReader();r.onload=function(){ok({name:file.name,data:String(r.result)})};r.onerror=function(){no(new Error('Could not read that file.'))};r.readAsDataURL(file);return}
+  var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var w=im.naturalWidth,h=im.naturalHeight,m=2000,k=Math.min(1,m/Math.max(w,h));var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({name:file.name.replace(/\.[^.]+$/,'')+'.jpg',data:c.toDataURL('image/jpeg',.82)})};im.onerror=function(){no(new Error('Could not read that photo.'))};im.src=u})}
+
+$('frf').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button'),m=$('mrf');b.disabled=true;say(m,'Sending…',true);
+  readFile($('rfile').files[0]).then(function(f){return call('POST','/mb/refund',{amount:$('ramt').value,spent_on:$('rday').value,dept:$('rdep').value,purpose:$('rwhat').value,file:f})})
+  .then(function(){e.target.reset();say(m,'Sent. The treasurer will look at it and you will get an email.',true);load()}).catch(function(x){say(m,x.message)}).then(function(){b.disabled=false})};
+$('fev').onsubmit=function(e){e.preventDefault();var b=e.target.querySelector('button'),m=$('mev');b.disabled=true;say(m,'');
+  call('POST','/mb/suggest',{title:$('etitle').value,starts_on:$('eday').value,location:$('eloc').value,start_time:$('es').value,end_time:$('ee').value,details:$('edet').value})
+  .then(function(){e.target.reset();say(m,'Sent. You will get an email when it is approved.',true);load()}).catch(function(x){say(m,x.message)}).then(function(){b.disabled=false})};
+
+if(tok)load();else show('login');
+})();
+</script>
+</body></html>
