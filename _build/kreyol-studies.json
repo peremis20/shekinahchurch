@@ -815,7 +815,12 @@
    "Kiyès ou ka pale avè l semèn sa a sou sa ou santi?",
    "Èske gen yon moun nan lavi ou ou ka ale chita avè l, tankou zanj lan te fè pou Eli?"
   ],
-  "theme": "lavi"
+  "theme": "lavi",
+  "related": [
+   "poukisa-bondye-kite-soufrans-rive",
+   "kijan-pou-m-priye",
+   "priye-pou-gerizon"
+  ]
  },
  {
   "slug": "kijan-pou-m-priye",
@@ -1004,7 +1009,12 @@
    "Ki moun ou konnen ki malad semèn sa a, epi kisa ou ka fè pou li?",
    "Èske ou ka fè Bondye konfyans menm lè ou pa konprann?"
   ],
-  "theme": "lavi"
+  "theme": "lavi",
+  "related": [
+   "poukisa-bondye-kite-soufrans-rive",
+   "le-w-dekouraje",
+   "kijan-pou-m-priye"
+  ]
  },
  {
   "slug": "dezyem-vini-jezi",
