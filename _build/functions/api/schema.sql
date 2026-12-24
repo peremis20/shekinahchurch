@@ -167,3 +167,5 @@ CREATE INDEX IF NOT EXISTS mb_refunds_email ON mb_refunds (email);
 CREATE TABLE IF NOT EXISTS mb_suggestions (id bigserial PRIMARY KEY, email text NOT NULL, name text NOT NULL, title text NOT NULL, starts_on date NOT NULL, start_time text, end_time text,
   location text NOT NULL DEFAULT '', details text NOT NULL DEFAULT '', status text NOT NULL DEFAULT 'Waiting' CHECK (status IN ('Waiting','Approved','Declined')), note text NOT NULL DEFAULT '',
   event_id bigint REFERENCES cal_events(id) ON DELETE SET NULL, decided_by text, decided_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
+
+CREATE TABLE IF NOT EXISTS mb_outbox (id serial PRIMARY KEY, send_at timestamptz NOT NULL, msg jsonb NOT NULL, sent_at timestamptz, result text, created_at timestamptz NOT NULL DEFAULT now());

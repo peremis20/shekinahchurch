@@ -2196,6 +2196,14 @@ const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdm
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
   'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers };
+// Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
+async function mbOutbox() {
+  const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 50 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");
+  const j0 = r0[0] ? r0[0].j : '[]', due = typeof j0 === 'string' ? JSON.parse(j0) : j0;
+  let sent = 0;
+  for (const r of due) { const m = await mail(r.msg); if (m.ok) sent++; await q('UPDATE mb_outbox SET result = $2 WHERE id = $1', [r.id, m.ok ? 'sent ' + (m.id || '') : 'failed: ' + m.detail]); }
+  return { ok: true, due: due.length, sent };
+}
 const MB_MINE = { 'GET /mb/mine': mbMine, 'POST /mb/refund': mbRefund, 'POST /mb/suggest': mbSuggest, 'POST /mb/receipt': (u, b) => mbReceipt(u, b, false) };
 export async function mbFetch(req) {
   const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/', key = req.method + ' ' + path, pub = !path.startsWith('/mb/admin');
@@ -2207,6 +2215,7 @@ export async function mbFetch(req) {
     else if (key === 'POST /mb/login') out = await mbLoginStart(req);
     else if (key === 'POST /mb/verify') out = await mbLoginVerify(req);
     else if (key === 'POST /mb/logout') out = await mbLogout(req);
+    else if (key === 'POST /mb/outbox') out = await mbOutbox();
     else if (MB_MINE[key]) { const u = await mbWho(req); out = await MB_MINE[key](u, req.method === 'POST' ? await body(req) : {}); }
     else if (MB_ADMIN[key]) { const me = await who(req); out = await MB_ADMIN[key](me, req.method === 'POST' ? await body(req) : {}); }
     else throw new Fail(404, 'Not found.');
