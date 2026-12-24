@@ -2,7 +2,6 @@ User-agent: *
 Disallow: /admin/
 Disallow: /my/
 Disallow: /admin.html
-Disallow: /my/
 Allow: /
 
 # Search engines and AI assistants are welcome to read and cite our articles.
