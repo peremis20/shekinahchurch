@@ -242,6 +242,14 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .al-recent h4{margin:0 0 8px;font:800 13px Mulish,system-ui,sans-serif;color:#5D6A80;text-transform:uppercase;letter-spacing:.05em}.al-empty{padding:16px;border:1.5px dashed #D5DDEA;border-radius:12px;color:#6B7A93;font:600 14px Mulish,system-ui,sans-serif;text-align:center}
 .al-intro{font-size:15px}
 /* Send cards by hand (Dec 26, 2026) */
+.as-head{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;justify-content:space-between}.as-head h3{margin:0;font:400 26px 'Libre Baskerville',Georgia,serif;color:#13294B}.as-head p{margin:4px 0 0;color:#5D6A80;font-size:14.5px}
+.as-mode{display:inline-flex;border:1.5px solid #CBD6E8;border-radius:4px;overflow:hidden}.as-mode button{border:0;background:#fff;padding:10px 16px;font:800 14px Mulish,system-ui,sans-serif;color:#5D6A80;cursor:pointer}.as-mode button.on{background:#13294B;color:#fff}.as-mode button.on.live{background:#B8862F}
+.as-step{display:flex;align-items:center;gap:10px;font:800 15px Mulish,system-ui,sans-serif;color:#13294B;margin-top:6px}.as-step span{width:26px;height:26px;border-radius:50%;background:#13294B;color:#fff;display:grid;place-items:center;font-size:13px}
+.as-sel,.as-q{height:48px;padding:0 14px;border:1.5px solid #D5DDEA;border-radius:4px;font:700 16px Mulish,system-ui,sans-serif;color:#0B2152;background:#fff;max-width:420px;width:100%}
+#alsend .al-b{border-radius:4px}#alsend .al-b.pri{background:#13294B;box-shadow:none}#alsend .al-b.pri.live{background:#B8862F}#alsend .al-b[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.al-h{margin:26px 0 12px;font:400 22px 'Libre Baskerville',Georgia,serif;color:#13294B}
+.al-more summary{cursor:pointer;font:700 13px Mulish,system-ui,sans-serif;color:#5D6A80}.al-more .al-btns{margin-top:10px}
+.al-adv{margin-top:22px;padding:0!important}.al-advs{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:18px 22px;font:800 16px Mulish,system-ui,sans-serif;color:#13294B}.al-advs::-webkit-details-marker{display:none}.al-advs small{font-weight:700;color:#5D6A80}.al-advs .ch{margin-left:auto;width:18px;height:18px;fill:none;stroke:#5D6A80;stroke-width:2.2}.al-advb{padding:0 22px 22px;display:flex;flex-direction:column;gap:18px}
 .as-top{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.as-top select,.as-top input[type=search]{height:44px;padding:0 12px;border:1.5px solid #D5DDEA;border-radius:12px;font:700 15px Mulish,system-ui,sans-serif;color:#0B2152;background:#fff}
 .as-top select{min-width:220px}.as-top input[type=search]{flex:1 1 220px;min-width:0}
 .as-list{max-height:420px;overflow:auto;border:1px solid #E6EBF3;border-radius:12px}
@@ -1253,10 +1261,10 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
         <section id="meetings" class="hide"><div class="rv" id="mt"></div></section>
 
         <section id="assets" class="hide"><div class="al">
-          <p class="pj-note al-intro">Change a design here and every Lob campaign that uses it updates too.</p>
-          <div class="al-card al-auto hide" id="alauto"></div>
           <div class="al-card al-auto hide" id="alsend"></div>
+          <h3 class="al-h">The card designs</h3>
           <div class="al-grid" id="algrid"></div>
+          <div class="al-card al-auto al-adv hide" id="alauto"></div>
         </div></section>
 
         <section id="reports" class="hide"><div class="pj pjx"><div class="wrap" id="rep"></div></div></section>
@@ -3368,7 +3376,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<details class="al-cx al-rc"><summary><svg class="ic2" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/></svg>Recent cards<small>'+(j.recent.length?j.recent.length+' sent':'None yet')+'</small><svg class="ch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="al-conn">'+rows+'</div></details>';}
   function loadAuto(){var b=$('alauto');if(!can('team_manage')){b.classList.add('hide');return;}
     b.classList.remove('hide');b.innerHTML='<p class="al-sub">Loading...</p>';
-    api('/admin/cards').then(function(j){CARDST=j;b.innerHTML=autoHtml();}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
+    api('/admin/cards').then(function(j){CARDST=j;b.innerHTML='<details id="aladv"'+(AS.adv?' open':'')+'><summary class="al-advs">Automatic mailing <small>'+(j.settings.on?'On':'Off')+'</small><svg class="ch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="al-advb">'+autoHtml()+'</div></details>';var dd=$('aladv');dd.addEventListener('toggle',function(){AS.adv=dd.open;});}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
   function saveAuto(extra){var st={cards:{},christmas_on:$('alxm').value.trim(),new_year_on:$('alny').value.trim(),daily_cap:Number($('alcap').value)};
     document.querySelectorAll('[data-cc]').forEach(function(x){st.cards[x.getAttribute('data-cc')]=x.checked;});Object.assign(st,extra||{});
     api('/admin/cards/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:st})}).then(function(){toast('Saved');loadAuto();asLoad();}).catch(function(e){toast(e.message);});}
@@ -3391,8 +3399,11 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(x.track){var m=/^(.*?) (\d{4}-\d{2}-\d{2})$/.exec(x.track);return esc(m?m[1]+' '+asDay(m[2]):x.track)+'<br><small>'+sent+'</small>';}
     return sent;}
   function asHtml(){var d=AS.data,opts=CARDS.map(function(c){return '<option value="'+c.k+'"'+(c.k===AS.card?' selected':'')+'>'+esc(c.n)+'</option>';}).join('');
-    var head='<div class="al-hd"><div class="ic">'+alI('mail')+'</div><div class="tx"><h3>Send cards now</h3><p>Pick a card, tick who gets it, and send. '+(AS.card==='new-year'?'New Year goes one card per home.':'One card per person.')+'</p></div></div>'+
-      '<div class="as-top"><label class="al-f">Card<select id="ascard">'+opts+'</select></label><input type="search" id="asq" placeholder="Search names or streets" value="'+esc(AS.q)+'" aria-label="Search"></div>';
+    var md=d?d.mode:'test';
+    var head='<div class="as-head"><div><h3>Mail a card</h3><p>Pick a card, tick who gets it, and mail it. Addresses are checked for you.</p></div>'+
+      '<div class="as-mode" role="group" aria-label="Mode"><button type="button" data-asmode="test" class="'+(md==='test'?'on':'')+'">Practice</button><button type="button" data-asmode="live" class="'+(md==='live'?'on live':'')+'">Real cards</button></div></div>'+
+      '<div class="as-step"><span>1</span>Which card?</div><select id="ascard" class="as-sel">'+opts+'</select>'+
+      '<div class="as-step"><span>2</span>Who gets it?</div><input type="search" id="asq" class="as-q" placeholder="Search a name or street" value="'+esc(AS.q)+'" aria-label="Search">';
     if(!d)return head+'<p class="al-sub">Loading...</p>';
     var q=AS.q.toLowerCase(),list=d.items.filter(function(x){return !q||(x.name+' '+x.detail+' '+x.address).toLowerCase().indexOf(q)>=0;});
     var n=Object.keys(AS.pick).length,allOn=list.length&&list.every(function(x){return AS.pick[x.key];});
@@ -3400,7 +3411,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       (list.length?list.map(function(x){return '<label class="as-row"><input type="checkbox" data-as="'+esc(x.key)+'"'+(AS.pick[x.key]?' checked':'')+'><span><b>'+esc(x.name)+'</b><small>'+esc(x.detail)+'</small></span><span class="ad">'+esc(x.address)+asCk(x.check)+'</span><span class="ls'+(x.last?' on':'')+'">'+asLast(x,d)+'</span></label>';}).join(''):'<div class="al-empty">Nobody matches.</div>');
     var live=d.mode==='live';
     return head+'<div class="as-list">'+rows+'</div>'+(d.missing?'<p class="al-sub">'+d.missing+' people have no full mailing address in Members, so they are not listed.</p>':'')+
-      '<div class="as-foot"><span class="n">'+n+' selected'+(n?' · '+(live?'Live: real cards, Lob charges for each':'Test: nothing is printed'):'')+'</span><button type="button" class="al-b" id="asclear"'+(n?'':' disabled')+'>Clear</button><button type="button" class="al-b sec" id="asver"'+(n?'':' disabled')+' title="Check the selected addresses with USPS data">Check addresses</button><button type="button" class="al-b pri" id="asgo"'+(n&&d.ready?'':' disabled')+'>'+(d.ready?'Send '+n+' card'+(n===1?'':'s'):'Add a Lob key first')+'</button></div>';}
+      '<div class="as-step"><span>3</span>Send</div><div class="as-foot"><span class="n">'+n+' selected'+(n?' · '+(live?'Real cards will be printed and mailed':'Practice: nothing is mailed'):'')+'</span><button type="button" class="al-b" id="asclear"'+(n?'':' disabled')+'>Clear</button><button type="button" class="al-b pri'+(live?' live':'')+'" id="asgo"'+(n&&d.ready?'':' disabled')+'>'+(d.ready?(live?'Mail ':'Practice send ')+n+' card'+(n===1?'':'s'):'Add a Lob key first')+'</button></div>';}
   function asDraw(){var b=$('alsend'),f=document.activeElement,keep=f&&f.id==='asq'?f.selectionStart:null;b.innerHTML=asHtml();if(keep!=null){var i=$('asq');i.focus();i.setSelectionRange(keep,keep);}}
   function asLoad(){var b=$('alsend');if(!can('team_manage')){b.classList.add('hide');return;}b.classList.remove('hide');AS.data=null;asDraw();
     mbPost('/mb/admin/cards/people',{card:AS.card}).then(function(j){AS.data=j;asDraw();}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
@@ -3411,11 +3422,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var k=t.getAttribute('data-as');if(k!=null){if(t.checked)AS.pick[k]=1;else delete AS.pick[k];asDraw();}});
   $('alsend').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
     if(t.id==='asclear'){AS.pick={};asDraw();return;}
+    var mb=t.getAttribute('data-asmode');if(mb){if(!AS.data||mb===AS.data.mode)return;if(mb==='live'&&!window.confirm('Switch to real cards? From now on, cards you send are printed and mailed, and Lob charges for each one.'))return;
+      api('/admin/cards/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:{mode:mb}})}).then(function(){toast(mb==='live'?'Real cards on':'Practice mode on');asLoad();loadAuto();}).catch(function(x){toast(x.message);});return;}
     if(t.id==='asver'){var vk=Object.keys(AS.pick);t.disabled=true;t.textContent='Checking...';var chs=[];for(var vi=0;vi<vk.length;vi+=40)chs.push(vk.slice(vi,vi+40));var nn=0,smp=false;
       chs.reduce(function(p,c){return p.then(function(){return mbPost('/mb/admin/cards/verify',{card:AS.card,keys:c}).then(function(j){nn+=j.checked;smp=j.sample;});});},Promise.resolve())
       .then(function(){toast(nn+' address'+(nn===1?'':'es')+' checked'+(smp?' (test key: sample answers only)':''));asLoad();}).catch(function(x){toast(x.message);asLoad();});return;}
     if(t.id!=='asgo')return;var keys=Object.keys(AS.pick),badN=AS.data.items.filter(function(x){return AS.pick[x.key]&&x.check&&!x.check.ok;}).length,cn=(CARDS.filter(function(c){return c.k===AS.card;})[0]||{}).n,live=AS.data.mode==='live';
-    if(!window.confirm('Send the '+cn+' card to '+keys.length+(AS.card==='new-year'?' home':' person')+(keys.length===1?'':'s')+'?\n\n'+(live?'LIVE: real cards are printed and mailed, and Lob charges for each one.':'TEST: nothing is printed or mailed.')+(badN?'\n\n'+badN+' of them have an address problem.':'')))return;
+    if(!window.confirm('Send the '+cn+' card to '+keys.length+(AS.card==='new-year'?' home':' person')+(keys.length===1?'':'s')+'?\n\n'+(live?'These are REAL cards. They will be printed and mailed, and Lob charges for each one.':'Practice only. Nothing is printed or mailed.')+(badN?'\n\n'+badN+' of them have an address problem.':'')))return;
     t.disabled=true;t.textContent='Sending...';var sent=0,bad=[],chunks=[];for(var i=0;i<keys.length;i+=40)chunks.push(keys.slice(i,i+40));
     chunks.reduce(function(p,c){return p.then(function(){return mbPost('/mb/admin/cards/send',{card:AS.card,keys:c}).then(function(j){sent+=j.sent;j.results.forEach(function(r){if(!r.ok)bad.push((r.name||'One')+': '+r.detail);});});});},Promise.resolve())
     .then(function(){AS.pick={};toast(sent+' card'+(sent===1?'':'s')+' sent'+(live?'':' (test)')+(bad.length?'. '+bad.length+' not sent.':''));if(bad.length)window.alert('Not sent:\n'+bad.slice(0,30).join('\n'));asLoad();loadAuto();})
@@ -3428,8 +3441,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<div class="al-sides"><figure><a href="'+b+'preview-front.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-front.jpg" alt="'+esc(c.n)+' card front"></a><figcaption>Front</figcaption></figure>'+
       '<figure><a href="'+b+'preview-back.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-back.jpg" alt="'+esc(c.n)+' card back"></a><figcaption>Back</figcaption></figure></div>'+
       '<div class="al-meta" title="Fields: '+(c.k==='new-year'?'family_name':'first_name, personal_note')+'"><span class="al-chip">'+esc(c.lob)+'</span><span class="al-chip">6x9 postcard</span></div>'+
-      '<div class="al-btns"><button type="button" data-cp="'+c.k+'|front.jpg">Front link</button><button type="button" data-cp="'+c.k+'|back.jpg">Back link</button>'+
-      '<button type="button" data-code="'+b+'lob-front.html">Front code</button><button type="button" data-code="'+b+'lob-back.html">Back code</button></div></article>';}).join('')+
+      '<details class="al-more"><summary>Files for Lob</summary><div class="al-btns"><button type="button" data-cp="'+c.k+'|front.jpg">Front link</button><button type="button" data-cp="'+c.k+'|back.jpg">Back link</button>'+
+      '<button type="button" data-code="'+b+'lob-front.html">Front code</button><button type="button" data-code="'+b+'lob-back.html">Back code</button></div></details></article>';}).join('')+
       '<article class="al-card"><div><h3>Mailing list template</h3><p class="al-sub">One row per person, for manual Lob uploads.</p></div><div class="al-btns"><a href="/assets/cards/mailing-list-template.csv" download>Download template</a></div></article>';
   }
   $('algrid').addEventListener('click',function(e){var b=e.target.closest('[data-cp]');if(!b)return;var a=b.getAttribute('data-cp').split('|'),u=cardUrl(a[0],a[1]);

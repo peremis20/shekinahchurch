@@ -48,7 +48,7 @@ globalThis.fetch = async (url, opt = {}) => {
     return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Here: [{"first_name":"Marie","last_name":"Joseph","phone":"817-555-0101"},{"first_name":"Jean","last_name":"Pierre","birthday":"May 3","unsure":true}]' }] }), { status: 200 }); }
   if (url.endsWith('/content-defaults.json')) return new Response(JSON.stringify({ posts: [{ id: 'p1', title: 'Old', slug: 'old-slug', seoTitle: 'SEO Old', metaDesc: 'md', keywords: ['k'], lang: 'ht' }] }), { status: 200 });
   if (url === 'https://api.lob.com/v1/postcards') { const b = JSON.parse(opt.body); lobCalls.push({ b, h: opt.headers }); return new Response(JSON.stringify(b.to.address_zip === '00000' ? { error: { message: 'bad address' } } : { id: 'psc_' + lobCalls.length }), { status: b.to.address_zip === '00000' ? 422 : 200 }); }
-  if (url === 'https://api.lob.com/v1/us_verifications') { const b = JSON.parse(opt.body); return new Response(JSON.stringify(/^12 Elm/.test(b.primary_line) ? { deliverability: 'deliverable_missing_unit', primary_line: '12 ELM ST', last_line: 'ALVARADO TX 76009-1234' } : { deliverability: 'deliverable', primary_line: b.primary_line.toUpperCase(), last_line: 'ALVARADO TX 76009' }), { status: 200 }); }
+  if (url === 'https://api.lob.com/v1/us_verifications') { const b = JSON.parse(opt.body); return new Response(JSON.stringify(/Nowhere/.test(b.primary_line) ? { deliverability: 'undeliverable' } : /^12 Elm/.test(b.primary_line) ? { deliverability: 'deliverable_missing_unit', primary_line: '12 ELM ST', last_line: 'ALVARADO TX 76009-1234' } : { deliverability: 'deliverable', primary_line: b.primary_line.toUpperCase(), last_line: 'ALVARADO TX 76009' }), { status: 200 }); }
   if (url.startsWith('https://api.lob.com/v1/postcards/psc_')) return new Response(JSON.stringify({ id: url.split('/').pop(), tracking_events: [{ name: 'In Transit', time: '2026-12-28T10:00:00Z' }, { name: 'Delivered', time: '2026-12-30T15:00:00Z' }] }), { status: 200 });
   throw new Error('unexpected fetch ' + url);
 };
@@ -560,6 +560,12 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: 'live_zzz1234567890' } });
   const bl = (await mcall('/mb/admin/cards/people', { card: 'birthday' })).j.items.find((x) => x.name === 'Bea Day');
   ok(bl && /^Delivered 2026-12-30$/.test(bl.track) && !bl.test, 'delivery status from Lob tracking', bl);
+  await call('POST', '/admin/cards/save', { token: O, body: { settings: { mode: 'live' } } });
+  await db.query("INSERT INTO members (first_name, last_name, address, city, state, zip, status) VALUES ('Nia','Nowhere','1 Nowhere Rd','Alvarado','TX','76009','Member')");
+  const nia = (await mcall('/mb/admin/cards/people', { card: 'visitor' })).j.items.find((x) => x.name === 'Nia Nowhere');
+  b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'visitor', keys: [nia.key, bea.key] });
+  ok(r.j.sent === 1 && /Address not found/.test(r.j.results[0].detail) && lobCalls.length === b0 + 1, 'real cards skip addresses USPS cannot find', r.j);
+  await call('POST', '/admin/cards/save', { token: O, body: { settings: { mode: 'test' } } });
   await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: '' } });
   r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key] }, 'nope'); ok(r.status === 401 || r.status === 403, 'only signed in team managers send cards', r.status);
   r = await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: false } } });

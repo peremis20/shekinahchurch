@@ -1661,6 +1661,17 @@ async function cardsSend(me, b) {
   for (const k of keys) {
     const t = pick.get(k);
     if (!t) { results.push({ key: k, ok: false, detail: 'No mailing address' }); continue; }
+    // Real cards: check the address first (once per address) and skip ones USPS cannot find.
+    if (mode === 'live') {
+      let a = await one('SELECT addr, result FROM lob_addr WHERE member_id = $1', [t.m.id]);
+      if (!a || a.addr !== addrKey(t.m)) {
+        try { const v = await lobVerify(t.m, key); a = { result: v.result };
+          for (const mid of t.ids) await q(`INSERT INTO lob_addr (member_id, addr, result, fixed, checked_at) VALUES ($1, $2, $3, $4, now())
+            ON CONFLICT (member_id) DO UPDATE SET addr = excluded.addr, result = excluded.result, fixed = excluded.fixed, checked_at = now()`, [mid, addrKey(t.m), v.result, v.fixed]);
+        } catch (e) { a = null; }
+      }
+      if (a && a.result === 'undeliverable') { results.push({ key: k, name: t.name, ok: false, detail: 'Address not found, please fix it in Members' }); continue; }
+    }
     const claim = await wrote("INSERT INTO lob_mail (member_id, card, period) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id", [t.m.id, card, t.period], 'id');
     if (!claim) { results.push({ key: k, name: t.name, ok: false, detail: card === 'new-year' ? 'Already sent this year' : 'Already sent today' }); continue; }
     const r = await lobSend({ m: t.m, card }, claim.id, key);
