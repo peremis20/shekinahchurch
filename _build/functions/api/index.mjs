@@ -1576,6 +1576,50 @@ export async function cardsRun() {
 // Runs in the members function. Uses the same Lob key and Test or Live switch as automatic mailing.
 // New Year is chosen by home; every other card by person. A person or home gets the same card at most once a day
 // (New Year once a year, shared with automatic mailing), so a double click never mails twice. A failed card can be tried again.
+const addrKey = (m) => [m.address, m.city, m.state, m.zip].map((v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '')).join('|');
+const ADDR_WORDS = { deliverable: 'Address OK', deliverable_unnecessary_unit: 'Address OK', deliverable_incorrect_unit: 'Check the apartment number', deliverable_missing_unit: 'Missing apartment number', undeliverable: 'Address not found' };
+// Verify addresses with Lob (USPS data). Uses the live key when saved (test keys only return sample answers).
+async function lobVerify(m, key) {
+  const r = await fetch('https://api.lob.com/v1/us_verifications', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') },
+    body: JSON.stringify({ primary_line: str(m.address, 200), city: str(m.city, 200), state: str(m.state, 2), zip_code: str(m.zip, 10) }), signal: AbortSignal.timeout(15000) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Fail(502, 'Address check failed: ' + str((j.error && j.error.message) || ('HTTP ' + r.status), 200));
+  const fixed = [j.primary_line, j.secondary_line].filter(Boolean).join(' ') + (j.last_line ? ', ' + j.last_line : '');
+  return { result: str(j.deliverability, 40) || 'undeliverable', fixed: str(fixed, 300) };
+}
+async function cardsVerify(me, b) {
+  allow(me, 'team_manage');
+  const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
+  const keys = Array.isArray(b && b.keys) ? [...new Set(b.keys.map(String))].slice(0, 40) : [];
+  need(keys.length, 400, 'Please choose at least one person.');
+  const k = await lobKeys(), key = k.live || k.test; need(key, 400, 'Add a Lob key first.');
+  const pick = new Map((await cardTargets(card, await todayCt())).map((t) => [t.key, t]));
+  let checked = 0;
+  for (const id of keys) {
+    const t = pick.get(id); if (!t) continue;
+    const v = await lobVerify(t.m, key);
+    for (const mid of t.ids) await q(`INSERT INTO lob_addr (member_id, addr, result, fixed, checked_at) VALUES ($1, $2, $3, $4, now())
+      ON CONFLICT (member_id) DO UPDATE SET addr = excluded.addr, result = excluded.result, fixed = excluded.fixed, checked_at = now()`, [mid, addrKey(t.m), v.result, v.fixed]);
+    checked++;
+  }
+  return { checked, sample: !k.live };
+}
+// Delivery status from USPS scans that Lob passes on. Only real (live) cards get scans. Checked when the list opens, at most every 6 hours per card.
+const TRACK_WORDS = { 'Delivered': 'Delivered', 'Processed for Delivery': 'Out for delivery', 'In Local Area': 'At local post office', 'In Transit': 'In the mail', 'Mailed': 'Mailed', 'Re-Routed': 'Re-routed', 'Returned to Sender': 'Returned to church' };
+async function cardsTrack(card) {
+  const key = (await lobKeys()).live; if (!key) return;
+  const due = await rows(`SELECT id, lob_id FROM lob_mail WHERE card = $1 AND status = 'sent' AND mode = 'live' AND lob_id IS NOT NULL AND track NOT IN ('Delivered', 'Returned to church')
+    AND created_at > now() - interval '60 days' AND (track_at IS NULL OR track_at < now() - interval '6 hours') ORDER BY track_at NULLS FIRST LIMIT 20`, [card]);
+  await Promise.all(due.map(async (d) => {
+    try {
+      const r = await fetch('https://api.lob.com/v1/postcards/' + encodeURIComponent(d.lob_id), { headers: { Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') }, signal: AbortSignal.timeout(10000) });
+      if (!r.ok) return;
+      const j = await r.json(), ev = (j.tracking_events || []).filter((e) => e && e.name).sort((a, b) => String(a.time || '').localeCompare(String(b.time || ''))).pop();
+      const label = ev ? (TRACK_WORDS[ev.name] || str(ev.name, 40)) + (ev.time ? ' ' + String(ev.time).slice(0, 10) : '') : j.expected_delivery_date ? 'Printing, expected ' + String(j.expected_delivery_date).slice(0, 10) : 'Printing';
+      await q('UPDATE lob_mail SET track = $2, track_at = now() WHERE id = $1', [d.id, str(label, 80)]);
+    } catch (e) { /* try again next time */ }
+  }));
+}
 async function cardTargets(card, today) {
   if (card === 'new-year') {
     const homes = cardHomes(await rows(`SELECT ${M_FIELDS}, household FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out' ORDER BY id`));
@@ -1588,13 +1632,21 @@ async function cardsPeople(me, b) {
   allow(me, 'team_manage');
   const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
   const st = await cardSettings(), today = await todayCt(), list = await cardTargets(card, today);
-  const sent = await rows("SELECT member_id, to_char(max(created_at) AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d FROM lob_mail WHERE card = $1 AND status = 'sent' GROUP BY member_id", [card]);
-  const last = Object.fromEntries(sent.map((x) => [String(x.member_id), x.d]));
+  await cardsTrack(card);
+  const sent = await rows(`SELECT DISTINCT ON (member_id) member_id, to_char(created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d, mode, track
+    FROM lob_mail WHERE card = $1 AND status = 'sent' ORDER BY member_id, created_at DESC`, [card]);
+  const last = Object.fromEntries(sent.map((x) => [String(x.member_id), x]));
+  const adr = Object.fromEntries((await rows("SELECT member_id, addr, result, fixed, to_char(checked_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d FROM lob_addr")).map((x) => [String(x.member_id), x]));
   const missing = Number((await one(`SELECT count(*)::int AS n FROM members WHERE NOT (${HAS_ADDR}) AND status <> 'Transferred out'`)).n);
   return {
     card, mode: st.mode, ready: !!(await lobKey(st)), missing, today,
-    items: list.map((t) => ({ key: t.key, name: t.name, detail: t.detail, address: [t.m.address, t.m.city].filter(Boolean).join(', '),
-      last: t.ids.map((id) => last[String(id)] || '').sort().pop() || '' })),
+    items: list.map((t) => {
+      const l = t.ids.map((id) => last[String(id)]).filter(Boolean).sort((a, b) => a.d.localeCompare(b.d)).pop();
+      const a = adr[String(t.m.id)], ak = a && a.addr === addrKey(t.m) ? a : null;
+      return { key: t.key, name: t.name, detail: t.detail, address: [t.m.address, t.m.city].filter(Boolean).join(', '),
+        last: l ? l.d : '', test: !!(l && l.mode === 'test'), track: l ? l.track : '',
+        check: ak ? { ok: /^deliverable(_unnecessary_unit)?$/.test(ak.result), bad: ak.result === 'undeliverable', text: ADDR_WORDS[ak.result] || ak.result, fixed: ak.fixed, on: ak.d } : null };
+    }),
   };
 }
 async function cardsSend(me, b) {
@@ -2275,7 +2327,7 @@ const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdm
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
   'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers,
-  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend };
+  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify };
 // Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
 async function mbOutbox() {
   const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 12 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");

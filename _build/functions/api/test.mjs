@@ -48,6 +48,8 @@ globalThis.fetch = async (url, opt = {}) => {
     return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Here: [{"first_name":"Marie","last_name":"Joseph","phone":"817-555-0101"},{"first_name":"Jean","last_name":"Pierre","birthday":"May 3","unsure":true}]' }] }), { status: 200 }); }
   if (url.endsWith('/content-defaults.json')) return new Response(JSON.stringify({ posts: [{ id: 'p1', title: 'Old', slug: 'old-slug', seoTitle: 'SEO Old', metaDesc: 'md', keywords: ['k'], lang: 'ht' }] }), { status: 200 });
   if (url === 'https://api.lob.com/v1/postcards') { const b = JSON.parse(opt.body); lobCalls.push({ b, h: opt.headers }); return new Response(JSON.stringify(b.to.address_zip === '00000' ? { error: { message: 'bad address' } } : { id: 'psc_' + lobCalls.length }), { status: b.to.address_zip === '00000' ? 422 : 200 }); }
+  if (url === 'https://api.lob.com/v1/us_verifications') { const b = JSON.parse(opt.body); return new Response(JSON.stringify(/^12 Elm/.test(b.primary_line) ? { deliverability: 'deliverable_missing_unit', primary_line: '12 ELM ST', last_line: 'ALVARADO TX 76009-1234' } : { deliverability: 'deliverable', primary_line: b.primary_line.toUpperCase(), last_line: 'ALVARADO TX 76009' }), { status: 200 }); }
+  if (url.startsWith('https://api.lob.com/v1/postcards/psc_')) return new Response(JSON.stringify({ id: url.split('/').pop(), tracking_events: [{ name: 'In Transit', time: '2026-12-28T10:00:00Z' }, { name: 'Delivered', time: '2026-12-30T15:00:00Z' }] }), { status: 200 });
   throw new Error('unexpected fetch ' + url);
 };
 const api = (await import(API_SRC)).default;
@@ -547,6 +549,18 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   const bz = (await mcall('/mb/admin/cards/people', { card: 'birthday' })).j.items.find((x) => x.name === 'Bad Zip');
   b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bz.key] }); ok(r.j.failed === 1 && /bad address/.test(r.j.results[0].detail), 'bad address fails', r.j);
   r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bz.key] }); ok(r.j.failed === 1 && lobCalls.length === b0 + 2, 'a failed card can be tried again', r.j);
+  // Address check and delivery status (Dec 26, 2026)
+  const pierre = homes.find((x) => x.name === 'The Pierre Family');
+  r = await mcall('/mb/admin/cards/verify', { card: 'new-year', keys: [jean.key, pierre.key] }); ok(r.status === 200 && r.j.checked === 2 && r.j.sample === true, 'addresses checked (test key gives samples)', r.j);
+  let hs = (await mcall('/mb/admin/cards/people', { card: 'new-year' })).j.items;
+  ok(hs.find((x) => x.key === jean.key).check.ok && !hs.find((x) => x.key === pierre.key).check.ok && /apartment/.test(hs.find((x) => x.key === pierre.key).check.text) && /76009-1234/.test(hs.find((x) => x.key === pierre.key).check.fixed), 'address results shown with the USPS version', hs.map((x) => x.check));
+  await db.query("UPDATE members SET address = '14 Elm St' WHERE first_name = 'Cal'");
+  hs = (await mcall('/mb/admin/cards/people', { card: 'new-year' })).j.items; ok(!hs.find((x) => x.name === 'The Pierre Family').check, 'a changed address needs a new check');
+  await db.query("UPDATE lob_mail SET mode = 'live' WHERE card = 'birthday' AND status = 'sent'");
+  await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: 'live_zzz1234567890' } });
+  const bl = (await mcall('/mb/admin/cards/people', { card: 'birthday' })).j.items.find((x) => x.name === 'Bea Day');
+  ok(bl && /^Delivered 2026-12-30$/.test(bl.track) && !bl.test, 'delivery status from Lob tracking', bl);
+  await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: '' } });
   r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key] }, 'nope'); ok(r.status === 401 || r.status === 403, 'only signed in team managers send cards', r.status);
   r = await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: false } } });
   delete process.env.LOB_API_KEY;

@@ -61,6 +61,10 @@ ALTER TABLE members ADD COLUMN IF NOT EXISTS title text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS member_household_skips (key text PRIMARY KEY, by text, at timestamptz NOT NULL DEFAULT now());
 -- Mail cards through Lob (Nov 27, 2026): one row per card mailed (or tried) so nobody gets the same card twice in a period.
 CREATE TABLE IF NOT EXISTS lob_mail (id bigserial PRIMARY KEY, member_id integer NOT NULL, card text NOT NULL, period text NOT NULL, status text NOT NULL DEFAULT 'claimed', mode text NOT NULL DEFAULT '', lob_id text, detail text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (member_id, card, period));
+-- Card delivery status from Lob tracking, and checked addresses (Dec 26, 2026)
+ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS track text NOT NULL DEFAULT '';
+ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS track_at timestamptz;
+CREATE TABLE IF NOT EXISTS lob_addr (member_id integer PRIMARY KEY, addr text NOT NULL, result text NOT NULL, fixed text NOT NULL DEFAULT '', checked_at timestamptz NOT NULL DEFAULT now());
 
 -- RSVP (Nov 27, 2026): events made in Admin > RSVP, answered from a QR code. One answer per email per event.
 CREATE TABLE IF NOT EXISTS rsvp_events (
