@@ -528,6 +528,26 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   ok(nj && nj.b.back.includes('Jean Family!') && nj.b.back.includes('Happy New Year,') && nj.b.front.includes('Fanmi Jean!'), 'New Year card greets the family', nj && nj.b.to);
   r = await call('POST', '/cron/reminders', {}); ok(r.j.cards.due === 0, 'no second New Year card for the same home', r.j.cards);
   ok(cardHtml('new-year', 'back', 'x', '<i>').includes('&lt;i&gt; Family!'), 'family name escaped');
+  // Send cards by hand from Asset Library (members function)
+  const { mbFetch } = await import(API_SRC);
+  const mcall = async (path, b, tok = O) => { const res = await mbFetch(new Request('https://mb.local' + path, { method: 'POST', headers: { origin: 'https://shekinahsda.org', 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify(b) })); return { status: res.status, j: await res.json() }; };
+  r = await mcall('/mb/admin/cards/people', { card: 'new-year' });
+  ok(r.status === 200 && r.j.items.some((x) => x.name === 'The Jean Family' && x.detail === 'Ann, Bob' && x.last) && r.j.items.filter((x) => /Jean/.test(x.name)).length === 1 && r.j.missing >= 1, 'manual list: homes with last sent date', r.j.items);
+  r = await mcall('/mb/admin/cards/people', { card: 'birthday' });
+  const bea = r.j.items.find((x) => x.name === 'Bea Day'), vee = r.j.items.find((x) => x.name === 'Vee Visitor');
+  ok(r.status === 200 && bea && vee && !r.j.items.some((x) => x.name === 'Tom Moved'), 'manual list: people for other cards', r.j.items.map((x) => x.name));
+  let b0 = lobCalls.length;
+  r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key, vee.key, '999999'] });
+  ok(r.status === 200 && r.j.sent === 2 && r.j.failed === 1 && lobCalls.length === b0 + 2 && lobCalls.slice(b0).some((c) => c.b.back.includes('Dear Bea,')), 'manual send mails only the chosen people', r.j);
+  r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key] });
+  ok(r.j.sent === 0 && /today/.test(r.j.results[0].detail) && lobCalls.length === b0 + 2, 'no double send the same day', r.j);
+  const homes = (await mcall('/mb/admin/cards/people', { card: 'new-year' })).j.items, jean = homes.find((x) => x.name === 'The Jean Family');
+  r = await mcall('/mb/admin/cards/send', { card: 'new-year', keys: [jean.key] });
+  ok(r.j.sent === 0 && /this year/.test(r.j.results[0].detail), 'a home already mailed by the automatic run is not mailed again', r.j);
+  const bz = (await mcall('/mb/admin/cards/people', { card: 'birthday' })).j.items.find((x) => x.name === 'Bad Zip');
+  b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bz.key] }); ok(r.j.failed === 1 && /bad address/.test(r.j.results[0].detail), 'bad address fails', r.j);
+  r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bz.key] }); ok(r.j.failed === 1 && lobCalls.length === b0 + 2, 'a failed card can be tried again', r.j);
+  r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key] }, 'nope'); ok(r.status === 401 || r.status === 403, 'only signed in team managers send cards', r.status);
   r = await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: false } } });
   delete process.env.LOB_API_KEY;
 }

@@ -1497,6 +1497,23 @@ async function cardSettings() {
 }
 const HAS_ADDR = "btrim(coalesce(address, '')) <> '' AND btrim(coalesce(city, '')) <> '' AND btrim(coalesce(state, '')) <> '' AND btrim(coalesce(zip, '')) <> ''";
 const M_FIELDS = 'id, first_name, last_name, address, city, state, zip, status';
+// New Year cards count for the coming year when sent from July on.
+const nyPeriod = (today) => String(Number(today.slice(0, 4)) + (today.slice(5) >= '07-01' ? 1 : 0));
+// One card per home, to "The <name> Family". The name comes from the Household field ("Jean family"), else the most common last name there.
+export function cardHomes(list) {
+  const homes = new Map();
+  for (const m of list) {
+    const k = String(m.address).toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + String(m.zip).slice(0, 5);
+    if (!homes.has(k)) homes.set(k, []);
+    homes.get(k).push(m);
+  }
+  const most = (vals) => { const n = {}; let best = ''; for (const v of vals) { if (!v) continue; n[v] = (n[v] || 0) + 1; if (!best || n[v] > n[best]) best = v; } return best; };
+  return [...homes.values()].map((ms) => {
+    const fam = most(ms.map((m) => { const h = /^\s*(?:the\s+)?(.+?)\s+family\s*$/i.exec(m.household || ''); return h ? h[1].trim() : ''; }))
+      || most(ms.map((m) => String(m.last_name || '').trim())) || String(ms[0].first_name || '').trim();
+    return { m: { ...ms[0], fam }, ids: ms.map((m) => m.id), people: ms.map((m) => String(m.first_name || '').trim()).filter(Boolean) };
+  });
+}
 // Who is due a card today. Returns [{ m, card, period }].
 export async function cardsDue(st, today) {
   const y = today.slice(0, 4), md = today.slice(5), out = [];
@@ -1510,19 +1527,8 @@ export async function cardsDue(st, today) {
   const family = async () => rows(`SELECT ${M_FIELDS} FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out'`);
   if (c.christmas && md === st.christmas_on) add(await family(), 'christmas', y);
   if (c['new-year'] && md === st.new_year_on) {
-    // One card per home, to "The <name> Family". The name comes from the Household field ("Jean family"), else the most common last name there.
-    const homes = new Map();
-    for (const m of await rows(`SELECT ${M_FIELDS}, household FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out' ORDER BY id`)) {
-      const k = String(m.address).toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + String(m.zip).slice(0, 5);
-      if (!homes.has(k)) homes.set(k, []);
-      homes.get(k).push(m);
-    }
-    const most = (list) => { const n = {}; let best = ''; for (const v of list) { if (!v) continue; n[v] = (n[v] || 0) + 1; if (!best || n[v] > n[best]) best = v; } return best; };
-    for (const ms of homes.values()) {
-      const fam = most(ms.map((m) => { const h = /^\s*(?:the\s+)?(.+?)\s+family\s*$/i.exec(m.household || ''); return h ? h[1].trim() : ''; }))
-        || most(ms.map((m) => String(m.last_name || '').trim())) || String(ms[0].first_name || '').trim();
-      out.push({ m: { ...ms[0], fam }, card: 'new-year', period: String(Number(y) + (md >= '07-01' ? 1 : 0)), ids: ms.map((m) => m.id) });
-    }
+    const per = nyPeriod(today);
+    for (const h of cardHomes(await rows(`SELECT ${M_FIELDS}, household FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out' ORDER BY id`))) out.push({ m: h.m, card: 'new-year', period: per, ids: h.ids });
   }
   out.forEach((x) => { if (!x.period) x.period = x.m.y; });
   // Drop the ones already mailed (or tried) for that period.
@@ -1565,6 +1571,52 @@ export async function cardsRun() {
     r.ok ? sent++ : failed++;
   }
   return { on: true, due: due.length, sent, failed };
+}
+// Send cards by hand (Jimmy, Dec 26, 2026: "I want to choose who I send it to"). Admin > Asset Library > Send cards now.
+// Runs in the members function. Uses the same Lob key and Test or Live switch as automatic mailing.
+// New Year is chosen by home; every other card by person. A person or home gets the same card at most once a day
+// (New Year once a year, shared with automatic mailing), so a double click never mails twice. A failed card can be tried again.
+async function cardTargets(card, today) {
+  if (card === 'new-year') {
+    const homes = cardHomes(await rows(`SELECT ${M_FIELDS}, household FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out' ORDER BY id`));
+    return homes.map((h) => ({ key: String(h.m.id), m: h.m, ids: h.ids, name: 'The ' + h.m.fam + ' Family', detail: h.people.join(', '), period: nyPeriod(today) }));
+  }
+  const ms = await rows(`SELECT ${M_FIELDS} FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out' ORDER BY lower(last_name), lower(first_name), id`);
+  return ms.map((m) => ({ key: String(m.id), m, ids: [m.id], name: ((m.first_name || '') + ' ' + (m.last_name || '')).trim(), detail: m.status || '', period: 'm' + today }));
+}
+async function cardsPeople(me, b) {
+  allow(me, 'team_manage');
+  const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
+  const st = await cardSettings(), today = await todayCt(), list = await cardTargets(card, today);
+  const sent = await rows("SELECT member_id, to_char(max(created_at) AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d FROM lob_mail WHERE card = $1 AND status = 'sent' GROUP BY member_id", [card]);
+  const last = Object.fromEntries(sent.map((x) => [String(x.member_id), x.d]));
+  const missing = Number((await one(`SELECT count(*)::int AS n FROM members WHERE NOT (${HAS_ADDR}) AND status <> 'Transferred out'`)).n);
+  return {
+    card, mode: st.mode, ready: !!(await lobKey(st)), missing, today,
+    items: list.map((t) => ({ key: t.key, name: t.name, detail: t.detail, address: [t.m.address, t.m.city].filter(Boolean).join(', '),
+      last: t.ids.map((id) => last[String(id)] || '').sort().pop() || '' })),
+  };
+}
+async function cardsSend(me, b) {
+  allow(me, 'team_manage');
+  const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
+  const keys = Array.isArray(b && b.keys) ? [...new Set(b.keys.map(String))].slice(0, 40) : [];
+  need(keys.length, 400, 'Please choose at least one person.');
+  const st = await cardSettings(), key = await lobKey(st);
+  need(key, 400, 'Add the Lob ' + st.mode + ' key first.');
+  const today = await todayCt(), pick = new Map((await cardTargets(card, today)).map((t) => [t.key, t]));
+  const mode = key.startsWith('live_') ? 'live' : 'test', results = [];
+  for (const k of keys) {
+    const t = pick.get(k);
+    if (!t) { results.push({ key: k, ok: false, detail: 'No mailing address' }); continue; }
+    const claim = await wrote("INSERT INTO lob_mail (member_id, card, period) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id", [t.m.id, card, t.period], 'id');
+    if (!claim) { results.push({ key: k, name: t.name, ok: false, detail: card === 'new-year' ? 'Already sent this year' : 'Already sent today' }); continue; }
+    const r = await lobSend({ m: t.m, card }, claim.id, key);
+    await q('UPDATE lob_mail SET status = $2, lob_id = $3, detail = $4, mode = $5, period = CASE WHEN $2 = \'failed\' THEN period || \'-failed-\' || id ELSE period END WHERE id = $1',
+      [claim.id, r.ok ? 'sent' : 'failed', r.id || null, r.detail || '', mode]);
+    results.push({ key: k, name: t.name, ok: r.ok, detail: r.detail || '' });
+  }
+  return { mode, sent: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
 }
 async function cardsGet(me) {
   allow(me, 'team_manage');
@@ -2222,7 +2274,8 @@ async function mbAdminApprovers(me, b) {
 const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdminRefunds, 'POST /mb/admin/decide': mbAdminDecide,
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
-  'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers };
+  'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers,
+  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend };
 // Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
 async function mbOutbox() {
   const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 12 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");
