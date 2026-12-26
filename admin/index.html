@@ -3373,8 +3373,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     loadAuto();
     $('algrid').innerHTML=CARDS.map(function(c){var b='/assets/cards/'+c.k+'/';
       return '<article class="al-card"><div><h3>'+esc(c.n)+'</h3><p class="al-sub">'+esc(c.w)+'</p></div>'+
-      '<div class="al-sides"><figure><a href="'+b+'front.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-front.jpg" alt="'+esc(c.n)+' card front"></a><figcaption>Front</figcaption></figure>'+
-      '<figure><a href="'+b+'back.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-back.jpg" alt="'+esc(c.n)+' card back"></a><figcaption>Back</figcaption></figure></div>'+
+      '<div class="al-sides"><figure><a href="'+b+'preview-front.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-front.jpg" alt="'+esc(c.n)+' card front"></a><figcaption>Front</figcaption></figure>'+
+      '<figure><a href="'+b+'preview-back.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-back.jpg" alt="'+esc(c.n)+' card back"></a><figcaption>Back</figcaption></figure></div>'+
       '<div class="al-meta" title="Fields: '+(c.k==='new-year'?'family_name':'first_name, personal_note')+'"><span class="al-chip">'+esc(c.lob)+'</span><span class="al-chip">6x9 postcard</span></div>'+
       '<div class="al-btns"><button type="button" data-cp="'+c.k+'|front.jpg">Front link</button><button type="button" data-cp="'+c.k+'|back.jpg">Back link</button>'+
       '<button type="button" data-code="'+b+'lob-front.html">Front code</button><button type="button" data-code="'+b+'lob-back.html">Back code</button></div></article>';}).join('')+
