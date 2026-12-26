@@ -3371,7 +3371,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     api('/admin/cards').then(function(j){CARDST=j;b.innerHTML=autoHtml();}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
   function saveAuto(extra){var st={cards:{},christmas_on:$('alxm').value.trim(),new_year_on:$('alny').value.trim(),daily_cap:Number($('alcap').value)};
     document.querySelectorAll('[data-cc]').forEach(function(x){st.cards[x.getAttribute('data-cc')]=x.checked;});Object.assign(st,extra||{});
-    api('/admin/cards/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:st})}).then(function(){toast('Saved');loadAuto();}).catch(function(e){toast(e.message);});}
+    api('/admin/cards/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:st})}).then(function(){toast('Saved');loadAuto();asLoad();}).catch(function(e){toast(e.message);});}
   function saveKey(m,v){api('/admin/cards/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m,key:v})}).then(function(){toast(v?'Key saved':'Key removed');loadAuto();}).catch(function(e){toast(e.message);});}
   $('alauto').addEventListener('click',function(e){var t=e.target;if(!CARDST)return;
     var kb=t.closest('[data-key]');if(kb){var m=kb.getAttribute('data-key'),v=$('alk_'+m).value.trim();if(!v){toast('Paste the key first');return;}saveKey(m,v);return;}
