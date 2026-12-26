@@ -3339,7 +3339,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function alI(n){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ALI[n]||ALI.mail)+'</svg>';}
   function alMD(v){var m=/^(\d\d)-(\d\d)$/.exec(v||'');if(!m)return v||'';return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m[1]-1]+' '+(+m[2]);}
   function autoHtml(){var j=CARDST,st=j.settings,k=j.key;
-    var when={birthday:'A week before their birthday',visitor:'New visitors, within 30 days','we-miss-you':'Inactive members, once a year',christmas:'Everyone, '+alMD(st.christmas_on),'new-year':'Everyone, '+alMD(st.new_year_on),'supporter-thank-you':'Donors, once a year'};
+    var when={birthday:'A week before their birthday',visitor:'New visitors, within 30 days','we-miss-you':'Inactive members, once a year',christmas:'Everyone, '+alMD(st.christmas_on),'new-year':'Each home, '+alMD(st.new_year_on),'supporter-thank-you':'Donors, once a year'};
     var ks=j.keys||{},md=st.mode||'test';
     var sumTx=k==='live'?'Live mode<small>Real cards are printed and mailed</small>':k==='test'?'Test mode<small>Nothing is printed or mailed</small>':'Lob not connected<small>Add a key to start</small>';
     var keyRow=function(m,label,hint){return '<div class="al-key"><label class="al-f">'+label+'<input type="password" id="alk_'+m+'" autocomplete="off" spellcheck="false" placeholder="'+(ks[m]?'Saved, ends in '+esc(ks[m]):hint)+'"></label><button type="button" class="al-b sm" data-key="'+m+'">'+(ks[m]?'Replace':'Save key')+'</button>'+(ks[m]?'<button type="button" class="al-b sm" data-keyrm="'+m+'">Remove</button>':'')+'</div>';};
@@ -3375,7 +3375,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       return '<article class="al-card"><div><h3>'+esc(c.n)+'</h3><p class="al-sub">'+esc(c.w)+'</p></div>'+
       '<div class="al-sides"><figure><a href="'+b+'front.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-front.jpg" alt="'+esc(c.n)+' card front"></a><figcaption>Front</figcaption></figure>'+
       '<figure><a href="'+b+'back.jpg" target="_blank" rel="noopener"><img loading="lazy" src="'+b+'preview-back.jpg" alt="'+esc(c.n)+' card back"></a><figcaption>Back</figcaption></figure></div>'+
-      '<div class="al-meta" title="Fields: first_name, personal_note"><span class="al-chip">'+esc(c.lob)+'</span><span class="al-chip">6x9 postcard</span></div>'+
+      '<div class="al-meta" title="Fields: '+(c.k==='new-year'?'family_name':'first_name, personal_note')+'"><span class="al-chip">'+esc(c.lob)+'</span><span class="al-chip">6x9 postcard</span></div>'+
       '<div class="al-btns"><button type="button" data-cp="'+c.k+'|front.jpg">Front link</button><button type="button" data-cp="'+c.k+'|back.jpg">Back link</button>'+
       '<button type="button" data-code="'+b+'lob-front.html">Front code</button><button type="button" data-code="'+b+'lob-back.html">Back code</button></div></article>';}).join('')+
       '<article class="al-card"><div><h3>Mailing list template</h3><p class="al-sub">One row per person, for manual Lob uploads.</p></div><div class="al-btns"><a href="/assets/cards/mailing-list-template.csv" download>Download template</a></div></article>';

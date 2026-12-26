@@ -1462,10 +1462,23 @@ const CARD_DEFAULT = { on: false, mode: 'test', cards: Object.fromEntries(Object
 const CHURCH_FROM = { name: 'Shekinah Haitian SDA Church', address_line1: '205 E Carver St', address_city: 'Alvarado', address_state: 'TX', address_zip: '76009' };
 const hx = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const MMDD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
-export function cardHtml(card, side, first) {
+// New Year goes to each home, not each person, and greets the family by name (Jimmy, Dec 26, 2026).
+// Sizes shrink for long family names so they always fit (Great Vibes is about 0.44 em per letter, Cinzel caps about 0.58).
+const fit = (len, max, room, per, gap = 0) => Math.max(0.12, Math.min(max, (room / Math.max(1, len) - gap) / per)).toFixed(3);
+export function cardHtml(card, side, first, fam) {
   const top = '<html><head><meta charset="UTF-8"><style>*{margin:0;padding:0}body{width:9.25in;height:6.25in;margin:0;position:relative}#bg{position:absolute;left:0;top:0;width:9.25in;height:6.25in}';
-  if (side === 'front') return top + "#n{position:absolute;left:0;top:3.5in;width:9.25in;text-align:center;font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:.27in;letter-spacing:.06in;color:#fff;white-space:nowrap;text-transform:uppercase}</style>"
-    + '<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet"></head><body><img id="bg" src="' + CARD_IMG + card + '/front.jpg"><div id="n">' + CARDS[card].hello + (first ? ', ' + hx(first) : '') + '!</div></body></html>';
+  const famCard = card === 'new-year' && fam;
+  if (side === 'front') {
+    const words = CARDS[card].hello + (famCard ? ', Fanmi ' + hx(fam) : first ? ', ' + hx(first) : '') + '!';
+    const size = fit(words.replace(/&[a-z]+;/gi, 'x').length, 0.27, 8.6, 0.6, 0.06);
+    return top + "#n{position:absolute;left:0;top:3.5in;width:9.25in;text-align:center;font-family:'Cinzel',Georgia,serif;font-weight:700;font-size:" + size + "in;letter-spacing:.06in;color:#fff;white-space:nowrap;text-transform:uppercase}</style>"
+      + '<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&display=swap" rel="stylesheet"></head><body><img id="bg" src="' + CARD_IMG + card + '/front.jpg"><div id="n">' + words + '</div></body></html>';
+  }
+  if (famCard) {
+    const line2 = hx(fam) + ' Family!';
+    return top + "#g1,#g2{position:absolute;left:.5in;width:3.95in;font-family:'Great Vibes',cursive;color:#F2C25B;white-space:nowrap;overflow:hidden;line-height:1.25}#g1{top:1.70in;font-size:.5in}#g2{top:2.37in;font-size:" + fit(String(fam).length + 8, 0.5, 3.9, 0.47) + "in}</style>"
+      + '<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet"></head><body><img id="bg" src="' + CARD_IMG + card + '/back.jpg"><div id="g1">Happy New Year,</div><div id="g2">' + line2 + '</div></body></html>';
+  }
   return top + "#n{position:absolute;left:.5in;top:2.62in;width:3.9in;font-family:'Lora',Georgia,serif;font-size:.19in;color:#fff;white-space:nowrap;overflow:hidden}</style>"
     + '<link href="https://fonts.googleapis.com/css2?family=Lora&display=swap" rel="stylesheet"></head><body><img id="bg" src="' + CARD_IMG + card + '/back.jpg"><div id="n">Dear ' + (first ? hx(first) : 'Friend') + ',</div></body></html>';
 }
@@ -1496,13 +1509,27 @@ export async function cardsDue(st, today) {
   if (c['supporter-thank-you']) add(await rows(`SELECT ${M_FIELDS} FROM members WHERE ${HAS_ADDR} AND status = 'Donor'`), 'supporter-thank-you', y);
   const family = async () => rows(`SELECT ${M_FIELDS} FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out'`);
   if (c.christmas && md === st.christmas_on) add(await family(), 'christmas', y);
-  if (c['new-year'] && md === st.new_year_on) add(await family(), 'new-year', String(Number(y) + (md >= '07-01' ? 1 : 0)));
+  if (c['new-year'] && md === st.new_year_on) {
+    // One card per home, to "The <name> Family". The name comes from the Household field ("Jean family"), else the most common last name there.
+    const homes = new Map();
+    for (const m of await rows(`SELECT ${M_FIELDS}, household FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out' ORDER BY id`)) {
+      const k = String(m.address).toLowerCase().replace(/[^a-z0-9]/g, '') + '|' + String(m.zip).slice(0, 5);
+      if (!homes.has(k)) homes.set(k, []);
+      homes.get(k).push(m);
+    }
+    const most = (list) => { const n = {}; let best = ''; for (const v of list) { if (!v) continue; n[v] = (n[v] || 0) + 1; if (!best || n[v] > n[best]) best = v; } return best; };
+    for (const ms of homes.values()) {
+      const fam = most(ms.map((m) => { const h = /^\s*(?:the\s+)?(.+?)\s+family\s*$/i.exec(m.household || ''); return h ? h[1].trim() : ''; }))
+        || most(ms.map((m) => String(m.last_name || '').trim())) || String(ms[0].first_name || '').trim();
+      out.push({ m: { ...ms[0], fam }, card: 'new-year', period: String(Number(y) + (md >= '07-01' ? 1 : 0)), ids: ms.map((m) => m.id) });
+    }
+  }
   out.forEach((x) => { if (!x.period) x.period = x.m.y; });
   // Drop the ones already mailed (or tried) for that period.
   if (!out.length) return out;
-  const done = await rows('SELECT member_id, card, period FROM lob_mail WHERE member_id::text IN (SELECT jsonb_array_elements_text($1::jsonb))', [JSON.stringify([...new Set(out.map((x) => String(x.m.id)))])]);
+  const done = await rows('SELECT member_id, card, period FROM lob_mail WHERE member_id::text IN (SELECT jsonb_array_elements_text($1::jsonb))', [JSON.stringify([...new Set(out.flatMap((x) => (x.ids || [x.m.id]).map(String)))])]);
   const seen = new Set(done.map((d) => d.member_id + '|' + d.card + '|' + d.period));
-  return out.filter((x) => !seen.has(x.m.id + '|' + x.card + '|' + x.period));
+  return out.filter((x) => !(x.ids || [x.m.id]).some((id) => seen.has(id + '|' + x.card + '|' + x.period)));
 }
 async function lobSend(x, claim, key) {
   const m = x.m;
@@ -1511,9 +1538,9 @@ async function lobSend(x, claim, key) {
     headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64'), 'Idempotency-Key': 'shk-card-' + claim },
     body: JSON.stringify({
       description: CARDS[x.card].name + ' card for member ' + m.id,
-      to: { name: str((m.first_name || '') + ' ' + (m.last_name || ''), 40), address_line1: str(m.address, 64), address_city: str(m.city, 200), address_state: str(m.state, 2).toUpperCase(), address_zip: str(m.zip, 10) },
+      to: { name: str(m.fam ? 'The ' + m.fam + ' Family' : (m.first_name || '') + ' ' + (m.last_name || ''), 40), address_line1: str(m.address, 64), address_city: str(m.city, 200), address_state: str(m.state, 2).toUpperCase(), address_zip: str(m.zip, 10) },
       from: CHURCH_FROM, size: '6x9', use_type: 'marketing',
-      front: cardHtml(x.card, 'front', m.first_name), back: cardHtml(x.card, 'back', m.first_name),
+      front: cardHtml(x.card, 'front', m.first_name, m.fam), back: cardHtml(x.card, 'back', m.first_name, m.fam),
       metadata: { member_id: String(m.id), card: x.card },
     }),
     signal: AbortSignal.timeout(20000),
@@ -1574,7 +1601,7 @@ async function cardsPreview(me) {
   const st = await cardSettings();
   const today = (await one("SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d")).d;
   const due = await cardsDue({ ...st, cards: st.cards }, today);
-  return { today, cap: st.daily_cap, due: due.map((x) => ({ card: x.card, name: ((x.m.first_name || '') + ' ' + (x.m.last_name || '')).trim(), city: x.m.city })) };
+  return { today, cap: st.daily_cap, due: due.map((x) => ({ card: x.card, name: x.m.fam ? 'The ' + x.m.fam + ' Family' : ((x.m.first_name || '') + ' ' + (x.m.last_name || '')).trim(), city: x.m.city })) };
 }
 // ---------- RSVP (Jimmy, Nov 27, 2026): events made in Admin > RSVP, people answer from a QR code ----------
 // Only events created here take RSVPs. One answer per email per event: a second answer updates the first.

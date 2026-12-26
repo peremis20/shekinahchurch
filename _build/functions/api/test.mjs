@@ -515,6 +515,19 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/cron/reminders', {}); ok(r.j.cards.due === 0 && lobCalls.length === 5, 'nobody gets the same card twice', r.j.cards);
   r = await call('GET', '/admin/cards', { token: O }); ok(r.j.key === 'test' && r.j.recent.length === 5 && r.j.recent.some((x) => x.status === 'failed' && x.detail === 'bad address') && r.j.recent.every((x) => x.mode === 'test'), 'recent cards shown with test mode', r.j.recent);
   const { cardHtml } = await import(API_SRC); ok(cardHtml('birthday', 'front', '<b>').includes('&lt;b&gt;'), 'names are escaped in the card');
+  // New Year: one card per home, greeting the family by name (Dec 26, 2026)
+  await db.query(`INSERT INTO members (first_name, last_name, address, city, state, zip, status, household) VALUES
+    ('Ann','Jean','9 Oak St.','Alvarado','TX','76009','Member','Jean family'), ('Bob','Jean','9 oak st','Alvarado','TX','76009-1234','Member',''),
+    ('Cal','Pierre','12 Elm St','Alvarado','TX','76009','Member','Cal and Dee Pierre')`);
+  await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: true, new_year_on: today.slice(5), cards: { birthday: false, visitor: false, 'we-miss-you': false, 'supporter-thank-you': false, christmas: false, 'new-year': true } } } });
+  r = await call('POST', '/admin/cards/preview', { token: O });
+  const ny = r.j.due.map((d) => d.name);
+  ok(ny.includes('The Jean Family') && ny.includes('The Pierre Family') && ny.filter((n) => /Jean/.test(n)).length === 1 && !ny.includes('Bob Jean'), 'New Year goes once per home to the family', ny);
+  const before = lobCalls.length; r = await call('POST', '/cron/reminders', {});
+  const nj = lobCalls.slice(before).find((c) => c.b.to.name === 'The Jean Family');
+  ok(nj && nj.b.back.includes('Jean Family!') && nj.b.back.includes('Happy New Year,') && nj.b.front.includes('Fanmi Jean!'), 'New Year card greets the family', nj && nj.b.to);
+  r = await call('POST', '/cron/reminders', {}); ok(r.j.cards.due === 0, 'no second New Year card for the same home', r.j.cards);
+  ok(cardHtml('new-year', 'back', 'x', '<i>').includes('&lt;i&gt; Family!'), 'family name escaped');
   r = await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: false } } });
   delete process.env.LOB_API_KEY;
 }

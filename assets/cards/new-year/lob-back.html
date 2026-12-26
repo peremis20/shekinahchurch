@@ -1,18 +1,19 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0}
   body{width:9.25in;height:6.25in;margin:0;position:relative}
   #bg{position:absolute;left:0;top:0;width:9.25in;height:6.25in}
-  #name{position:absolute;left:.5in;top:2.62in;width:3.9in;font-family:'Lora',serif;font-size:.19in;color:#ffffff;white-space:nowrap;overflow:hidden}
-  #note{position:absolute;left:.5in;top:4.98in;width:3.85in;max-height:.85in;overflow:hidden;padding-left:.14in;border-left:.03in solid #F5C24A;font-family:'Lora',serif;font-style:italic;font-size:.15in;line-height:1.45;color:#ffffff}
+  #g1,#g2{position:absolute;left:.5in;width:3.95in;font-family:'Great Vibes',cursive;color:#F2C25B;white-space:nowrap;overflow:hidden;line-height:1.25}
+  #g1{top:1.70in;font-size:.5in}
+  #g2{top:2.37in;font-size:.42in}
 </style>
 </head>
 <body>
   <img id="bg" src="https://shekinahsda.org/assets/cards/new-year/back.jpg">
-  <div id="name">Dear {{first_name}},</div>
-  {{#personal_note}}<div id="note">{{personal_note}}</div>{{/personal_note}}
+  <div id="g1">Happy New Year,</div>
+  <div id="g2">{{family_name}} Family!</div>
 </body>
 </html>
