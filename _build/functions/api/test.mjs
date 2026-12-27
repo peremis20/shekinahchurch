@@ -49,7 +49,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url.endsWith('/content-defaults.json')) return new Response(JSON.stringify({ posts: [{ id: 'p1', title: 'Old', slug: 'old-slug', seoTitle: 'SEO Old', metaDesc: 'md', keywords: ['k'], lang: 'ht' }] }), { status: 200 });
   if (url === 'https://api.lob.com/v1/postcards') { const b = JSON.parse(opt.body); lobCalls.push({ b, h: opt.headers }); return new Response(JSON.stringify(b.to.address_zip === '00000' ? { error: { message: 'bad address' } } : { id: 'psc_' + lobCalls.length }), { status: b.to.address_zip === '00000' ? 422 : 200 }); }
   if (url === 'https://api.lob.com/v1/us_verifications') { const b = JSON.parse(opt.body); return new Response(JSON.stringify(/Nowhere/.test(b.primary_line) ? { deliverability: 'undeliverable' } : /^12 Elm/.test(b.primary_line) ? { deliverability: 'deliverable_missing_unit', primary_line: '12 ELM ST', last_line: 'ALVARADO TX 76009-1234' } : { deliverability: 'deliverable', primary_line: b.primary_line.toUpperCase(), last_line: 'ALVARADO TX 76009' }), { status: 200 }); }
-  if (url.startsWith('https://api.lob.com/v1/postcards/psc_')) return new Response(JSON.stringify({ id: url.split('/').pop(), tracking_events: [{ name: 'In Transit', time: '2026-12-28T10:00:00Z' }, { name: 'Delivered', time: '2026-12-30T15:00:00Z' }] }), { status: 200 });
+  if (url.startsWith('https://api.lob.com/v1/postcards/psc_')) return new Response(JSON.stringify({ id: url.split('/').pop(), url: 'https://lob-assets.example/proof.pdf', tracking_events: [{ name: 'In Transit', time: '2026-12-28T10:00:00Z' }, { name: 'Delivered', time: '2026-12-30T15:00:00Z' }] }), { status: 200 });
   throw new Error('unexpected fetch ' + url);
 };
 const api = (await import(API_SRC)).default;
@@ -542,7 +542,7 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key, vee.key, '999999'] });
   ok(r.status === 200 && r.j.sent === 2 && r.j.failed === 1 && lobCalls.length === b0 + 2 && lobCalls.slice(b0).some((c) => c.b.back.includes('Dear Bea,')), 'manual send mails only the chosen people', r.j);
   r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key] });
-  ok(r.j.sent === 0 && /today/.test(r.j.results[0].detail) && lobCalls.length === b0 + 2, 'no double send the same day', r.j);
+  ok(r.j.sent === 1 && lobCalls.length === b0 + 3, 'a practice card can be sent again', r.j);
   const homes = (await mcall('/mb/admin/cards/people', { card: 'new-year' })).j.items, jean = homes.find((x) => x.name === 'The Jean Family');
   r = await mcall('/mb/admin/cards/send', { card: 'new-year', keys: [jean.key] });
   ok(r.j.sent === 0 && /this year/.test(r.j.results[0].detail), 'a home already mailed by the automatic run is not mailed again', r.j);
@@ -566,6 +566,14 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'visitor', keys: [nia.key, bea.key] });
   ok(r.j.sent === 1 && /Address not found/.test(r.j.results[0].detail) && lobCalls.length === b0 + 1, 'real cards skip addresses USPS cannot find', r.j);
   await call('POST', '/admin/cards/save', { token: O, body: { settings: { mode: 'test' } } });
+  // Practice sends never block a real one, and a sent card can be opened
+  await db.query("INSERT INTO members (first_name, last_name, address, city, state, zip, status, household) VALUES ('Pat','Prac','7 Pine St','Alvarado','TX','76009','Member','Prac family')");
+  const prac = (await mcall('/mb/admin/cards/people', { card: 'new-year' })).j.items.find((x) => x.name === 'The Prac Family');
+  r = await mcall('/mb/admin/cards/send', { card: 'new-year', keys: [prac.key] }); ok(r.j.sent === 1 && r.j.mode === 'test', 'practice New Year sent', r.j);
+  r = await mcall('/mb/admin/cards/send', { card: 'new-year', keys: [prac.key] }); ok(r.j.sent === 1, 'practice does not block another send', r.j);
+  const pv = (await mcall('/mb/admin/cards/people', { card: 'new-year' })).j.items.find((x) => x.name === 'The Prac Family');
+  ok(pv.test && pv.mail > 0, 'list shows the practice card', pv);
+  r = await mcall('/mb/admin/cards/view', { id: pv.mail }); ok(r.status === 200 && /proof\.pdf/.test(r.j.url), 'view the card', r.j);
   await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: '' } });
   r = await mcall('/mb/admin/cards/send', { card: 'birthday', keys: [bea.key] }, 'nope'); ok(r.status === 401 || r.status === 403, 'only signed in team managers send cards', r.status);
   r = await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: false } } });

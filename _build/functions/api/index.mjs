@@ -1628,12 +1628,24 @@ async function cardTargets(card, today) {
   const ms = await rows(`SELECT ${M_FIELDS} FROM members WHERE ${HAS_ADDR} AND status <> 'Transferred out' ORDER BY lower(last_name), lower(first_name), id`);
   return ms.map((m) => ({ key: String(m.id), m, ids: [m.id], name: ((m.first_name || '') + ' ' + (m.last_name || '')).trim(), detail: m.status || '', period: 'm' + today }));
 }
+// Open the printed card (Lob's PDF proof) for one mailing. The link Lob gives expires, so it is fetched when asked.
+async function cardsView(me, b) {
+  allow(me, 'team_manage');
+  const row = await one("SELECT lob_id, mode FROM lob_mail WHERE id = $1 AND status = 'sent'", [Number(b && b.id) || 0]);
+  need(row && row.lob_id, 404, 'That card was not found.');
+  const k = await lobKeys(), key = row.mode === 'live' ? k.live : k.test;
+  need(key, 400, 'The Lob ' + row.mode + ' key is missing.');
+  const r = await fetch('https://api.lob.com/v1/postcards/' + encodeURIComponent(row.lob_id), { headers: { Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') }, signal: AbortSignal.timeout(10000) });
+  const j = await r.json().catch(() => ({}));
+  need(r.ok && j.url, 502, 'Lob has not made the picture of this card yet. Try again in a few minutes.');
+  return { url: j.url };
+}
 async function cardsPeople(me, b) {
   allow(me, 'team_manage');
   const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
   const st = await cardSettings(), today = await todayCt(), list = await cardTargets(card, today);
   await cardsTrack(card);
-  const sent = await rows(`SELECT DISTINCT ON (member_id) member_id, to_char(created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d, mode, track
+  const sent = await rows(`SELECT DISTINCT ON (member_id) member_id, to_char(created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d, mode, track, id
     FROM lob_mail WHERE card = $1 AND status = 'sent' ORDER BY member_id, created_at DESC`, [card]);
   const last = Object.fromEntries(sent.map((x) => [String(x.member_id), x]));
   const adr = Object.fromEntries((await rows("SELECT member_id, addr, result, fixed, to_char(checked_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d FROM lob_addr")).map((x) => [String(x.member_id), x]));
@@ -1644,7 +1656,7 @@ async function cardsPeople(me, b) {
       const l = t.ids.map((id) => last[String(id)]).filter(Boolean).sort((a, b) => a.d.localeCompare(b.d)).pop();
       const a = adr[String(t.m.id)], ak = a && a.addr === addrKey(t.m) ? a : null;
       return { key: t.key, name: t.name, detail: t.detail, address: [t.m.address, t.m.city].filter(Boolean).join(', '),
-        last: l ? l.d : '', test: !!(l && l.mode === 'test'), track: l ? l.track : '',
+        last: l ? l.d : '', test: !!(l && l.mode === 'test'), track: l ? l.track : '', mail: l ? Number(l.id) : 0,
         check: ak ? { ok: /^deliverable(_unnecessary_unit)?$/.test(ak.result), bad: ak.result === 'undeliverable', text: ADDR_WORDS[ak.result] || ak.result, fixed: ak.fixed, on: ak.d } : null };
     }),
   };
@@ -1675,7 +1687,7 @@ async function cardsSend(me, b) {
     const claim = await wrote("INSERT INTO lob_mail (member_id, card, period) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id", [t.m.id, card, t.period], 'id');
     if (!claim) { results.push({ key: k, name: t.name, ok: false, detail: card === 'new-year' ? 'Already sent this year' : 'Already sent today' }); continue; }
     const r = await lobSend({ m: t.m, card }, claim.id, key);
-    await q('UPDATE lob_mail SET status = $2, lob_id = $3, detail = $4, mode = $5, period = CASE WHEN $2 = \'failed\' THEN period || \'-failed-\' || id ELSE period END WHERE id = $1',
+    await q('UPDATE lob_mail SET status = $2, lob_id = $3, detail = $4, mode = $5, period = CASE WHEN $2 = \'failed\' THEN period || \'-failed-\' || id WHEN $5 = \'test\' THEN period || \'-test-\' || id ELSE period END WHERE id = $1',
       [claim.id, r.ok ? 'sent' : 'failed', r.id || null, r.detail || '', mode]);
     results.push({ key: k, name: t.name, ok: r.ok, detail: r.detail || '' });
   }
@@ -2338,7 +2350,7 @@ const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdm
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
   'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers,
-  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify };
+  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify, 'POST /mb/admin/cards/view': cardsView };
 // Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
 async function mbOutbox() {
   const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 12 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");

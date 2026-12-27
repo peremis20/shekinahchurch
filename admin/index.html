@@ -259,6 +259,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .as-row .ls{font-size:12px;color:#6B7A93;text-align:right}.as-row .ls.on{color:#157A2F;font-weight:700}
 .as-hd{position:sticky;top:0;background:#F4F6FA;cursor:default;font-weight:800;color:#5D6A80;font-size:12px;text-transform:uppercase;letter-spacing:.04em}.as-hd:hover{background:#F4F6FA}
 .as-ck{display:block;font-size:12px;font-weight:700;margin-top:2px;white-space:normal}.as-ck.ok{color:#157A2F}.as-ck.warn{color:#8A5A00}.as-ck.bad{color:#B42318}.as-ck i{font-style:normal;font-weight:600;color:#6B7A93}
+.as-see{border:0;background:none;padding:0;margin-top:3px;font:800 12px Mulish,system-ui,sans-serif;color:#13294B;text-decoration:underline;cursor:pointer}
 .as-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.as-foot .n{flex:1;font:700 14px Mulish,system-ui,sans-serif;color:#33415C}
 @media(max-width:640px){.as-row{grid-template-columns:28px 1fr}.as-row .ad,.as-row .ls{grid-column:2}.as-row .ls{text-align:left}.as-hd{display:none}}
 /* RSVP (Nov 27, 2026) */
@@ -3394,8 +3395,9 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   var AS={card:'new-year',data:null,pick:{},q:''};
   function asDay(v){return v?alMD(v.slice(5,10)):'';}
   function asCk(c){if(!c)return '';var cls=c.ok?'ok':c.bad?'bad':'warn';return '<span class="as-ck '+cls+'" title="Checked '+esc(c.on||'')+'">'+(c.ok?'&#10003; ':'')+esc(c.text)+(!c.ok&&c.fixed?' <i>USPS: '+esc(c.fixed)+'</i>':'')+'</span>';}
-  function asLast(x,d){if(!x.last)return 'Not yet';var sent='Sent '+asDay(x.last)+(x.last.slice(0,4)!==d.today.slice(0,4)?' '+x.last.slice(0,4):'');
-    if(x.test)return sent+'<br><small>Test, not mailed</small>';
+  function asLast(x,d){if(!x.last)return 'Not yet';return asLast0(x,d)+(x.mail?'<br><button type="button" class="as-see" data-asview="'+x.mail+'">See card</button>':'');}
+  function asLast0(x,d){var sent='Sent '+asDay(x.last)+(x.last.slice(0,4)!==d.today.slice(0,4)?' '+x.last.slice(0,4):'');
+    if(x.test)return sent+'<br><small>Practice, not mailed</small>';
     if(x.track){var m=/^(.*?) (\d{4}-\d{2}-\d{2})$/.exec(x.track);return esc(m?m[1]+' '+asDay(m[2]):x.track)+'<br><small>'+sent+'</small>';}
     return sent;}
   function asHtml(){var d=AS.data,opts=CARDS.map(function(c){return '<option value="'+c.k+'"'+(c.k===AS.card?' selected':'')+'>'+esc(c.n)+'</option>';}).join('');
@@ -3421,6 +3423,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(t.id==='asall'){var q=AS.q.toLowerCase();AS.data.items.forEach(function(x){if(!q||(x.name+' '+x.detail+' '+x.address).toLowerCase().indexOf(q)>=0){if(t.checked&&!(x.check&&x.check.bad))AS.pick[x.key]=1;else delete AS.pick[x.key];}});asDraw();return;}
     var k=t.getAttribute('data-as');if(k!=null){if(t.checked)AS.pick[k]=1;else delete AS.pick[k];asDraw();}});
   $('alsend').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+    var sv=t.getAttribute('data-asview');if(sv){e.preventDefault();var w=window.open('','_blank');t.textContent='Opening...';
+      mbPost('/mb/admin/cards/view',{id:Number(sv)}).then(function(j){if(w)w.location=j.url;else window.location=j.url;t.textContent='See card';}).catch(function(x){if(w)w.close();toast(x.message);t.textContent='See card';});return;}
     if(t.id==='asclear'){AS.pick={};asDraw();return;}
     var mb=t.getAttribute('data-asmode');if(mb){if(!AS.data||mb===AS.data.mode)return;if(mb==='live'&&!window.confirm('Switch to real cards? From now on, cards you send are printed and mailed, and Lob charges for each one.'))return;
       api('/admin/cards/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:{mode:mb}})}).then(function(){toast(mb==='live'?'Real cards on':'Practice mode on');asLoad();loadAuto();}).catch(function(x){toast(x.message);});return;}
