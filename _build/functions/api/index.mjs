@@ -1640,6 +1640,50 @@ async function cardsView(me, b) {
   need(r.ok && j.url, 502, 'Lob has not made the picture of this card yet. Try again in a few minutes.');
   return { url: j.url };
 }
+// Cost of one real card (print + First Class postage). Lob does not send the price back, so it is kept here and
+// stamped on each card when it is mailed. Lob's Developer plan rate for a 6x9 First Class postcard was $1.03 in Dec 2026.
+const CARD_PRICE = 1.03;
+async function cardPrice() {
+  const r = await one("SELECT value FROM automation_status WHERE key = 'lob_price'");
+  const n = r ? Number(r.value) : NaN;
+  return n > 0 && n < 20 ? n : CARD_PRICE;
+}
+async function cardsPriceSave(me, b) {
+  allow(me, 'team_manage');
+  const n = Math.round(Number(b && b.price) * 1000) / 1000;
+  need(n > 0 && n < 20, 400, 'Please enter a price per card, like 1.03.');
+  await q("INSERT INTO automation_status (key, value, updated_at) VALUES ('lob_price', $1, now()) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()", [String(n)]);
+  return { price: n };
+}
+// The cards dashboard: real cards only (practice sends cost nothing and are left out).
+async function cardsStats(me) {
+  allow(me, 'team_manage');
+  const price = await cardPrice();
+  const s = await one(`SELECT
+      count(*) FILTER (WHERE m) AS month_n, coalesce(sum(c) FILTER (WHERE m), 0) AS month_cost,
+      count(*) FILTER (WHERE y) AS year_n, coalesce(sum(c) FILTER (WHERE y), 0) AS year_cost,
+      count(*) FILTER (WHERE track LIKE 'Delivered%') AS delivered,
+      count(*) FILTER (WHERE track NOT LIKE 'Delivered%' AND track NOT LIKE 'Returned%') AS on_way,
+      count(*) FILTER (WHERE track LIKE 'Returned%') AS returned
+    FROM (SELECT coalesce(cost, $1) AS c, track,
+      date_trunc('month', created_at AT TIME ZONE 'America/Chicago') = date_trunc('month', now() AT TIME ZONE 'America/Chicago') AS m,
+      date_trunc('year', created_at AT TIME ZONE 'America/Chicago') = date_trunc('year', now() AT TIME ZONE 'America/Chicago') AS y
+      FROM lob_mail WHERE status = 'sent' AND mode = 'live') x`, [price]);
+  const failed = Number((await one("SELECT count(*)::int AS n FROM lob_mail WHERE status = 'failed' AND mode = 'live' AND created_at > now() - interval '60 days'")).n);
+  const badAddr = await rows(`SELECT m.first_name, m.last_name FROM lob_addr a JOIN members m ON m.id = a.member_id
+    WHERE a.result = 'undeliverable' AND m.status <> 'Transferred out' ORDER BY m.last_name, m.first_name LIMIT 50`);
+  const recent = await rows(`SELECT l.id, l.card, l.track, l.status, l.detail, coalesce(l.cost, $1) AS cost, to_char(l.created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d,
+      m.first_name, m.last_name, m.household FROM lob_mail l LEFT JOIN members m ON m.id = l.member_id
+    WHERE l.mode = 'live' ORDER BY l.created_at DESC LIMIT 15`, [price]);
+  return {
+    price,
+    month: { n: Number(s.month_n), cost: Number(s.month_cost) }, year: { n: Number(s.year_n), cost: Number(s.year_cost) },
+    delivered: Number(s.delivered), onWay: Number(s.on_way), returned: Number(s.returned), failed,
+    badAddr: badAddr.map((x) => ((x.first_name || '') + ' ' + (x.last_name || '')).trim()),
+    recent: recent.map((r) => ({ id: Number(r.id), card: r.card, d: r.d, cost: Number(r.cost), ok: r.status === 'sent', track: r.track || '', detail: r.detail || '',
+      name: r.card === 'new-year' && r.last_name ? 'The ' + r.last_name + ' Family' : ((r.first_name || '') + ' ' + (r.last_name || '')).trim() })),
+  };
+}
 async function cardsPeople(me, b) {
   allow(me, 'team_manage');
   const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
@@ -1651,7 +1695,7 @@ async function cardsPeople(me, b) {
   const adr = Object.fromEntries((await rows("SELECT member_id, addr, result, fixed, to_char(checked_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d FROM lob_addr")).map((x) => [String(x.member_id), x]));
   const missing = Number((await one(`SELECT count(*)::int AS n FROM members WHERE NOT (${HAS_ADDR}) AND status <> 'Transferred out'`)).n);
   return {
-    card, mode: st.mode, ready: !!(await lobKey(st)), missing, today,
+    card, mode: st.mode, ready: !!(await lobKey(st)), missing, today, price: await cardPrice(),
     items: list.map((t) => {
       const l = t.ids.map((id) => last[String(id)]).filter(Boolean).sort((a, b) => a.d.localeCompare(b.d)).pop();
       const a = adr[String(t.m.id)], ak = a && a.addr === addrKey(t.m) ? a : null;
@@ -1669,7 +1713,7 @@ async function cardsSend(me, b) {
   const st = await cardSettings(), key = await lobKey(st);
   need(key, 400, 'Add the Lob ' + st.mode + ' key first.');
   const today = await todayCt(), pick = new Map((await cardTargets(card, today)).map((t) => [t.key, t]));
-  const mode = key.startsWith('live_') ? 'live' : 'test', results = [];
+  const mode = key.startsWith('live_') ? 'live' : 'test', results = [], price = await cardPrice();
   for (const k of keys) {
     const t = pick.get(k);
     if (!t) { results.push({ key: k, ok: false, detail: 'No mailing address' }); continue; }
@@ -1687,8 +1731,8 @@ async function cardsSend(me, b) {
     const claim = await wrote("INSERT INTO lob_mail (member_id, card, period) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id", [t.m.id, card, t.period], 'id');
     if (!claim) { results.push({ key: k, name: t.name, ok: false, detail: card === 'new-year' ? 'Already sent this year' : 'Already sent today' }); continue; }
     const r = await lobSend({ m: t.m, card }, claim.id, key);
-    await q('UPDATE lob_mail SET status = $2, lob_id = $3, detail = $4, mode = $5, period = CASE WHEN $2 = \'failed\' THEN period || \'-failed-\' || id WHEN $5 = \'test\' THEN period || \'-test-\' || id ELSE period END WHERE id = $1',
-      [claim.id, r.ok ? 'sent' : 'failed', r.id || null, r.detail || '', mode]);
+    await q('UPDATE lob_mail SET cost = $6, status = $2, lob_id = $3, detail = $4, mode = $5, period = CASE WHEN $2 = \'failed\' THEN period || \'-failed-\' || id WHEN $5 = \'test\' THEN period || \'-test-\' || id ELSE period END WHERE id = $1',
+      [claim.id, r.ok ? 'sent' : 'failed', r.id || null, r.detail || '', mode, r.ok && mode === 'live' ? price : 0]);
     results.push({ key: k, name: t.name, ok: r.ok, detail: r.detail || '' });
   }
   return { mode, sent: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
@@ -2350,7 +2394,7 @@ const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdm
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
   'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers,
-  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify, 'POST /mb/admin/cards/view': cardsView };
+  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify, 'POST /mb/admin/cards/view': cardsView, 'POST /mb/admin/cards/stats': cardsStats, 'POST /mb/admin/cards/price': cardsPriceSave };
 // Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
 async function mbOutbox() {
   const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 12 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");

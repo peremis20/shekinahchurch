@@ -565,6 +565,15 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   const nia = (await mcall('/mb/admin/cards/people', { card: 'visitor' })).j.items.find((x) => x.name === 'Nia Nowhere');
   b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'visitor', keys: [nia.key, bea.key] });
   ok(r.j.sent === 1 && /Address not found/.test(r.j.results[0].detail) && lobCalls.length === b0 + 1, 'real cards skip addresses USPS cannot find', r.j);
+  // Dashboard: cost stamped on real cards, price can change, practice not counted
+  r = await mcall('/mb/admin/cards/stats', {});
+  ok(r.status === 200 && r.j.price === 1.03 && r.j.month.n >= 1 && Math.abs(r.j.month.cost - Number((await db.query("SELECT coalesce(sum(coalesce(cost, 1.03)), 0) AS c FROM lob_mail WHERE status = 'sent' AND mode = 'live'")).rows[0].c)) < 0.01 && r.j.badAddr.includes('Nia Nowhere') && r.j.recent[0].name, 'dashboard totals at $1.03 a card', r.j);
+  await db.query("UPDATE lob_mail SET cost = 1.03 WHERE cost IS NULL");
+  r = await mcall('/mb/admin/cards/price', { price: '1.10' }); ok(r.j.price === 1.1, 'price saved', r.j);
+  r = await mcall('/mb/admin/cards/stats', {}); ok(r.j.price === 1.1 && Math.abs(r.j.month.cost - Number((await db.query("SELECT sum(cost) AS c FROM lob_mail WHERE status = 'sent' AND mode = 'live'")).rows[0].c)) < 0.01, 'cards already sent keep their old price', r.j.month);
+  r = await mcall('/mb/admin/cards/price', { price: 'abc' }); ok(r.status === 400, 'bad price refused');
+  r = await mcall('/mb/admin/cards/people', { card: 'visitor' }); ok(r.j.price === 1.1, 'price sent to the list for the estimate');
+  await mcall('/mb/admin/cards/price', { price: 1.03 });
   await call('POST', '/admin/cards/save', { token: O, body: { settings: { mode: 'test' } } });
   // Practice sends never block a real one, and a sent card can be opened
   await db.query("INSERT INTO members (first_name, last_name, address, city, state, zip, status, household) VALUES ('Pat','Prac','7 Pine St','Alvarado','TX','76009','Member','Prac family')");

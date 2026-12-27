@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS lob_mail (id bigserial PRIMARY KEY, member_id integer
 -- Card delivery status from Lob tracking, and checked addresses (Dec 26, 2026)
 ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS track text NOT NULL DEFAULT '';
 ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS track_at timestamptz;
+ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS cost numeric(8,3);
 CREATE TABLE IF NOT EXISTS lob_addr (member_id integer PRIMARY KEY, addr text NOT NULL, result text NOT NULL, fixed text NOT NULL DEFAULT '', checked_at timestamptz NOT NULL DEFAULT now());
 
 -- RSVP (Nov 27, 2026): events made in Admin > RSVP, answered from a QR code. One answer per email per event.
