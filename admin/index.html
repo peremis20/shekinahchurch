@@ -243,7 +243,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .al-intro{font-size:15px}
 /* Send cards by hand (Dec 26, 2026) */
 .ad-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.ad-tiles .stat{cursor:default;padding:16px;gap:12px}.ad-tiles .stat svg{width:34px;height:34px;margin-top:2px}.ad-tiles .stat b{font-size:32px}.ad-tiles .stat span{font-size:15px;margin:4px 0 6px}.ad-tiles .stat:hover{transform:none}.ad-tiles .stat svg.i{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
+.ad-tiles .stat{cursor:default;padding:16px;gap:12px}.ad-tiles .stat svg{width:34px;height:34px;margin-top:2px}.ad-tiles .stat>div{min-width:0}.ad-tiles .stat b{font-size:clamp(22px,2.3vw,32px);white-space:nowrap}.ad-tiles .stat span{font-size:15px;margin:4px 0 6px}.ad-tiles .stat:hover{transform:none}.ad-tiles .stat svg.i{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
 .ad-tiles .stat small{display:block;font-size:13.5px;font-weight:600;opacity:.92;line-height:1.35}
 .k-warn{background:linear-gradient(160deg,#E2554B,#B42318)}.k-calm{background:linear-gradient(160deg,var(--teal1),var(--teal2))}
 .ad-price{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;background:#F5F8FD;border:1px solid #E3E8F0;border-radius:12px;padding:12px 14px;font:600 14.5px Mulish,system-ui,sans-serif;color:#33415C}
@@ -275,6 +275,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .as-row .ls{font-size:12px;color:#6B7A93;text-align:right}.as-row .ls.on{color:#157A2F;font-weight:700}
 .as-hd{position:sticky;top:0;background:#F4F6FA;cursor:default;font-weight:800;color:#5D6A80;font-size:12px;text-transform:uppercase;letter-spacing:.04em}.as-hd:hover{background:#F4F6FA}
 .as-ck{display:block;font-size:12px;font-weight:700;margin-top:2px;white-space:normal}.as-ck.ok{color:#157A2F}.as-ck.warn{color:#8A5A00}.as-ck.bad{color:#B42318}.as-ck i{font-style:normal;font-weight:600;color:#6B7A93}
+.as-nm{display:inline-block;background:#FDECEA;color:#B42318;font-weight:800;border-radius:12px;padding:2px 10px}.as-row.nm{opacity:.75}
 .as-see{border:0;background:none;padding:0;margin-top:3px;font:800 12px Mulish,system-ui,sans-serif;color:#13294B;text-decoration:underline;cursor:pointer}
 .as-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.as-foot .n{flex:1;font:700 14px Mulish,system-ui,sans-serif;color:#33415C}
 @media(max-width:640px){.as-row{grid-template-columns:28px 1fr}.as-row .ad,.as-row .ls{grid-column:2}.as-row .ls{text-align:left}.as-hd{display:none}}
@@ -342,6 +343,9 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 #main .gx-q input#gxq,#main .gx-q input#gxq:hover,#main .gx-q input#gxq:focus,#main .gx-q input#gxq:focus-visible{outline:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;background:transparent!important;padding:0!important;margin:0!important;height:100%!important;min-height:0!important;-webkit-appearance:none;appearance:none}
 .gx-n{color:#5B6577;font-size:14px;font-weight:700;margin-right:4px}.gx-x{border:0;background:none;color:#5B6577;font:inherit;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer;padding:6px}
 .gx-to,.gx-from{display:inline-block;font-weight:800;border-radius:4px;padding:3px 10px;white-space:nowrap}.gx-to{background:#E8F0FD;color:#13294B}.gx-from{background:#FBF3E3;color:#6B4A12}
+.gx-keep{margin-top:14px;border:1px solid #E3E8F0;border-radius:4px;background:#FAFBFD}.gx-keep summary{cursor:pointer;padding:12px 14px;font-weight:800;color:#13294B}.gx-keep summary span{display:inline-block;min-width:22px;text-align:center;background:#13294B;color:#fff;border-radius:4px;font-size:12px;padding:1px 6px;margin-left:6px}
+.gx-kb{padding:0 14px 14px}.gx-kb p{margin:0 0 10px;color:#5B6577;font-size:14px}.gx-kadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gx-kadd select{height:40px;border:1px solid #D9E0EA;border-radius:4px;padding:0 10px;font:inherit;min-width:180px}
+.gx-kl{list-style:none;margin:12px 0 0;padding:0}.gx-kl li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #EEF1F6;font-size:14px}.gx-kl li .gx-x{margin-left:auto}
 .gx-tbl{margin-top:12px}.gx-tbl .gx-ck{width:38px;padding-right:0}.gx-tbl input[type=checkbox]{width:18px;height:18px;accent-color:#13294B;cursor:pointer}
 .gx-w{max-width:320px;white-space:pre-line;color:#33415C}.gx-act{white-space:nowrap;text-align:right}
 .gx-i{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #D9E0EA;border-radius:4px;background:#fff;cursor:pointer;margin-left:6px;color:#13294B}.gx-i svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}.gx-i:hover{background:#F3F6FB}.gx-i.del{color:#B3261E}
@@ -3117,7 +3121,15 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function loadGx(){var b=$('gxa');b.innerHTML='<div class="rv-empty">Loading...</div>';
     gxApi('/gx/admin').then(function(j){GX.list=j.exchanges||[];GX.can=!!j.can_edit;GX.canM=!!j.can_matches;if(!GX.open&&GX.list[0])GX.open=GX.list[0].id;gxPeople();})
     .catch(function(e){if(e.status===401)logout('Your session ended. Please sign in again.');else b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
-  function gxPeople(){if(!GX.open){gxRender();return;}gxPost('/gx/admin/people',{id:GX.open}).then(function(j){GX.people=j.people||[];gxRender();}).catch(function(e){toast(e.message);gxRender();});}
+  function gxPeople(){if(!GX.open){gxRender();return;}gxPost('/gx/admin/people',{id:GX.open}).then(function(j){GX.people=j.people||[];gxRender();}).catch(function(e){toast(e.message);gxRender();});
+    if(GX.can)gxPost('/gx/admin/rules',{}).then(function(j){GX.rules=j.rules||[];gxRender();}).catch(function(){});}
+  // Keep apart (Dec 27, 2026): people who should never draw each other. Saved by email, so it carries over to next year.
+  function gxKeep(){if(!GX.can||GX.people.length<2)return '';var R=GX.rules||[];
+    var opt='<option value="">Choose a person</option>'+GX.people.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+'</option>';}).join('');
+    return '<details class="gx-keep"'+(GX.keepOpen?' open':'')+'><summary>Keep apart <span>'+R.length+'</span></summary><div class="gx-kb">'+
+      '<p>People listed here never draw each other, like a husband and wife or a parent and child. The list carries over to next year. The draw also avoids giving anyone the same person they had last year.</p>'+
+      '<div class="gx-kadd"><select id="gxka" aria-label="First person">'+opt+'</select><span>and</span><select id="gxkb" aria-label="Second person">'+opt+'</select><button type="button" class="rv-b pri" data-gx="kadd">Keep apart</button></div>'+
+      (R.length?'<ul class="gx-kl">'+R.map(function(r){return '<li><b>'+esc(r.a_name)+'</b> and <b>'+esc(r.b_name)+'</b><button type="button" class="gx-x" data-gx="krm" data-id="'+r.id+'">Remove</button></li>';}).join('')+'</ul>':'')+'</div></details>';}
   function gxForm(e){e=e||{};var isNew=!e.id;
     return '<div class="rv-form"><h3>'+(isNew?'New gift exchange':'Edit gift exchange')+'</h3><div class="rv-grid">'+
       '<label class="rv-f t">Title<input id="gxt" maxlength="120" value="'+esc(e.title||'Secret Angel Christmas '+new Date().getFullYear())+'"></label>'+
@@ -3161,7 +3173,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       var mt=GX.matches?(M.length?'<table class="rv-tbl gx-tbl gx-mt"><tr><th>Person</th><th>Buys a gift for</th><th>Their Secret Angel</th><th>Wish list of the person they buy for</th></tr>'+M.map(function(n){var g=byGiver[n],r=byRecv[n];
         return '<tr><td class="n">'+esc(n)+'</td><td><span class="gx-to">&rarr; '+esc(g?g.receiver:'Nobody')+'</span></td><td><span class="gx-from">&larr; '+esc(r?r.giver:'Nobody')+'</span></td><td class="gx-w">'+esc(g&&g.wish||'')+'</td></tr>';}).join('')+'</table>':'<div class="rv-empty" style="margin-top:14px">No one matches "'+esc(GX.q)+'".</div>'):'';
       b.innerHTML=top+info+tabs+'<div class="od-scroll">'+mb+mt+'</div></div>';return;}
-    var rows=GX.people.length?bar+'<table class="rv-tbl gx-tbl"><tr>'+(GX.can?'<th class="gx-ck"><input type="checkbox" id="gxall" aria-label="Select all"'+(all?' checked':'')+'></th>':'')+'<th>Name</th><th class="em">Email</th><th>Wish list</th><th class="em">Signed up</th>'+(GX.can?'<th></th>':'')+'</tr>'+
+    var rows=GX.people.length?bar+gxKeep()+'<table class="rv-tbl gx-tbl"><tr>'+(GX.can?'<th class="gx-ck"><input type="checkbox" id="gxall" aria-label="Select all"'+(all?' checked':'')+'></th>':'')+'<th>Name</th><th class="em">Email</th><th>Wish list</th><th class="em">Signed up</th>'+(GX.can?'<th></th>':'')+'</tr>'+
       (list.length?list.map(function(p){
         if(GX.row===p.id)return '<tr class="gx-ed">'+ck(GX.sel[p.id],'data-gxs="'+p.id+'"')+'<td><input id="gxen" value="'+esc(p.name)+'" maxlength="80" aria-label="Name"></td><td class="em"><input id="gxee" type="email" value="'+esc(p.email)+'" aria-label="Email"></td><td><textarea id="gxew" rows="2" maxlength="1000" aria-label="Wish list">'+esc(p.wish||'')+'</textarea></td><td class="em"></td><td class="gx-act"><button type="button" class="rv-b pri" data-gx="psave" data-id="'+p.id+'">Save</button><button type="button" class="gx-x" data-gx="pcancel">Cancel</button></td></tr>';
         return '<tr>'+ck(GX.sel[p.id],'data-gxs="'+p.id+'" aria-label="Select '+esc(p.name)+'"')+'<td class="n">'+esc(p.name)+'</td><td class="em">'+esc(p.email)+'</td><td class="gx-w">'+(p.wish?esc(p.wish):'<span style="color:#8A94A6">Not yet</span>')+'</td><td class="em">'+esc(new Date(p.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric'}))+'</td>'+
@@ -3179,6 +3191,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(a==='mshare'||a==='mmore'){var k=a==='mshare'?'share':'more';GX.menu=GX.menu===k?null:k;gxRender();return;}
     if(GX.menu){GX.menu=null;gxRender();}
     var e=GX.list.filter(function(x){return x.id===GX.open;})[0],pid=Number(bt.getAttribute('data-id'));
+    if(a==='kadd'){var ka=$('gxka').value,kb2=$('gxkb').value;if(!ka||!kb2||ka===kb2){toast('Pick two different people');return;}GX.keepOpen=true;gxPost('/gx/admin/rules',{add:[ka,kb2]}).then(function(j){GX.rules=j.rules;toast('They will not draw each other');gxRender();}).catch(function(x){toast(x.message);});return;}
+    if(a==='krm'){GX.keepOpen=true;gxPost('/gx/admin/rules',{remove:pid}).then(function(j){GX.rules=j.rules;toast('Removed');gxRender();}).catch(function(x){toast(x.message);});return;}
     if(a==='new'){GX.edit='new';gxRender();}
     else if(a==='edit'){GX.edit=GX.open;gxRender();}
     else if(a==='cancel'){GX.edit=null;gxRender();}
@@ -3399,9 +3413,9 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       '<details class="al-cx al-rc"><summary><svg class="ic2" viewBox="0 0 24 24"><path d="M12 7v5l3 2"/><circle cx="12" cy="12" r="8.5"/></svg>Recent cards<small>'+(j.recent.length?j.recent.length+' sent':'None yet')+'</small><svg class="ch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="al-conn">'+rows+'</div></details>';}
   function loadAuto(){var b=$('alauto');if(!can('team_manage')){b.classList.add('hide');return;}
     b.classList.remove('hide');b.innerHTML='<p class="al-sub">Loading...</p>';
-    api('/admin/cards').then(function(j){CARDST=j;b.innerHTML='<details id="aladv"'+(AS.adv?' open':'')+'><summary class="al-advs">Automatic mailing <small>'+(j.settings.on?'On':'Off')+'</small><svg class="ch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="al-advb">'+autoHtml()+'</div></details>';var dd=$('aladv');dd.addEventListener('toggle',function(){AS.adv=dd.open;});}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
+    Promise.all([api('/admin/cards'),mbPost('/mb/admin/cards/auto',{})]).then(function(r){var j=r[0];j.settings.on=!!r[1].on;CARDST=j;b.innerHTML='<details id="aladv"'+(AS.adv?' open':'')+'><summary class="al-advs">Automatic mailing <small>'+(j.settings.on?'On':'Off')+'</small><svg class="ch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></summary><div class="al-advb">'+autoHtml()+'</div></details>';var dd=$('aladv');dd.addEventListener('toggle',function(){AS.adv=dd.open;});}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
   function saveAuto(extra){var st={cards:{},christmas_on:$('alxm').value.trim(),new_year_on:$('alny').value.trim(),daily_cap:Number($('alcap').value)};
-    document.querySelectorAll('[data-cc]').forEach(function(x){st.cards[x.getAttribute('data-cc')]=x.checked;});Object.assign(st,extra||{});
+    document.querySelectorAll('[data-cc]').forEach(function(x){st.cards[x.getAttribute('data-cc')]=x.checked;});Object.assign(st,extra||{});st.on=false;
     api('/admin/cards/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:st})}).then(function(){toast('Saved');loadAuto();asLoad();}).catch(function(e){toast(e.message);});}
   function saveKey(m,v){api('/admin/cards/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:m,key:v})}).then(function(){toast(v?'Key saved':'Key removed');loadAuto();}).catch(function(e){toast(e.message);});}
   $('alauto').addEventListener('click',function(e){var t=e.target;if(!CARDST)return;
@@ -3409,8 +3423,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var kr=t.closest('[data-keyrm]');if(kr){var m2=kr.getAttribute('data-keyrm');if(window.confirm('Remove the saved '+m2+' key?'))saveKey(m2,'');return;}
     var mb=t.closest('[data-mode]');if(mb){var nm=mb.getAttribute('data-mode');if(nm===(CARDST.settings.mode||'test'))return;if(nm==='live'&&!window.confirm('Switch to Live? When mailing is on, real cards are printed and mailed, and Lob charges for each one.'))return;saveAuto({mode:nm});return;}
     t=t.closest('button')||t;if(t.id==='alsave')saveAuto();
-    if(t.id==='alturn'){var on=!CARDST.settings.on;if(on&&!window.confirm(CARDST.key==='live'?'Turn on? Real cards will be mailed every morning, and Lob charges for each one.':'Turn on? With a test key nothing is mailed, so you can check it safely.'))return;saveAuto({on:on});}
-    if(t.id==='alprev'){$('alprevout').innerHTML='<p class="al-sub">Checking...</p>';api('/admin/cards/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(j){
+    if(t.id==='alturn'){var on=!CARDST.settings.on;if(on&&!window.confirm(CARDST.key==='live'?'Turn on? Real cards will be mailed every morning, and Lob charges for each one (never more than your monthly limit).':'Turn on? With a test key nothing is mailed, so you can check it safely.'))return;mbPost('/mb/admin/cards/auto',{on:on}).then(function(){toast(on?'Automatic mailing on':'Automatic mailing off');loadAuto();dashLoad();}).catch(function(x){toast(x.message);});}
+    if(t.id==='alprev'){$('alprevout').innerHTML='<p class="al-sub">Checking...</p>';mbPost('/mb/admin/cards/due',{}).then(function(j){
       $('alprevout').innerHTML=j.due.length?'<p class="al-sub">'+j.due.length+' card'+(j.due.length>1?'s':'')+' due today'+(j.due.length>j.cap?' (only '+j.cap+' go out per day, the rest follow)':'')+':</p><table class="al-tbl">'+j.due.map(function(d){return '<tr><td>'+esc(d.name)+'</td><td>'+esc((CARDST.cards[d.card]||{}).name||d.card)+'</td><td>'+esc(d.city)+'</td></tr>';}).join('')+'</table>':'<p class="al-sub">Nobody is due a card today.</p>';}).catch(function(e){$('alprevout').innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
   });
   // ---------- cards dashboard (Dec 27, 2026): real cards mailed, money spent, delivery, problems ----------
@@ -3422,10 +3436,11 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var tile=function(k,ic,big,label,small){return '<div class="stat '+k+'">'+I(ic)+'<div><b>'+big+'</b><span>'+label+'</span><small>'+small+'</small></div></div>';};
     var h='<div class="al-hd"><div class="ic">'+I('chart')+'</div><div class="tx"><h3>Card mailing at a glance</h3><p>Real cards only. Practice sends are free and not counted.</p></div></div>'+
       '<div class="ad-tiles">'+tile('k-all','mail',d.month.n,'Cards mailed','this month · '+d.year.n+' this year')+
-      tile('k-prayer','money',money(d.month.cost),'Money spent','this month · '+money(d.year.cost)+' this year')+
+      tile(d.month.cost>=d.limit?'k-warn':'k-prayer','money',money(d.month.cost),'Money spent','of '+money(d.limit)+' this month · '+money(d.year.cost)+' this year')+
       tile('k-calm','check',d.delivered,'Delivered',d.onWay+' still on the way')+
       tile(probN?'k-warn':'k-contact','alert',probN,'Problems',probN?'see the note below':'nothing to fix')+'</div>'+
-      '<div class="ad-price"><span class="ic">'+I('tag')+'</span>Each real card is counted at<label>$<input id="adprice" type="number" step="0.01" min="0.01" value="'+d.price.toFixed(2)+'" aria-label="Price per card"></label>for printing and postage.<button type="button" class="al-b" id="adsave">Save price</button></div>';
+      '<div class="ad-price"><span class="ic">'+I('tag')+'</span>Each real card is counted at<label>$<input id="adprice" type="number" step="0.01" min="0.01" value="'+d.price.toFixed(2)+'" aria-label="Price per card"></label>for printing and postage. Monthly limit<label>$<input id="adlimit" type="number" step="1" min="0" value="'+Number(d.limit).toFixed(0)+'" aria-label="Monthly limit"></label><button type="button" class="al-b" id="adsave">Save</button></div>'+
+      '<p class="al-sub">'+(d.room>0?'You can mail '+d.room+' more real card'+(d.room===1?'':'s')+' this month.':'The monthly limit is reached. Real cards will wait until next month.')+' Automatic mailing is <b>'+(d.auto?'on':'off')+'</b>.'+(d.autoLast&&d.autoLast.held?' Last run held '+d.autoLast.held+' card'+(d.autoLast.held===1?'':'s')+' because of the limit.':'')+'</p>';
     if(probN){var lines=[];if(d.returned)lines.push(d.returned+' card'+(d.returned===1?' was':'s were')+' returned to the church.');if(d.failed)lines.push(d.failed+' card'+(d.failed===1?'':'s')+' could not be sent.');
       if(d.badAddr.length)lines.push('USPS could not find the address for '+d.badAddr.map(esc).join(', ')+'. Please fix it in Members.');h+='<div class="ad-prob">'+I('alert')+'<div>'+lines.join('<br>')+'</div></div>';}
     h+='<p class="ad-sub">Recent cards</p>';
@@ -3437,13 +3452,15 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     return h;}
   function dashLoad(){var b=$('aldash');if(!can('team_manage')){b.classList.add('hide');return;}b.classList.remove('hide');
     mbPost('/mb/admin/cards/stats',{}).then(function(j){DS=j;b.innerHTML=dashHtml();}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
-  $('aldash').addEventListener('click',function(e){if(!e.target.closest('#adsave'))return;var v=Number($('adprice').value);
-    mbPost('/mb/admin/cards/price',{price:v}).then(function(j){toast('Price saved: '+money(j.price)+' a card');dashLoad();asLoad();}).catch(function(x){toast(x.message);});});
+  $('aldash').addEventListener('click',function(e){if(!e.target.closest('#adsave'))return;var v=Number($('adprice').value),lm=Number($('adlimit').value);
+    mbPost('/mb/admin/cards/price',{price:v}).then(function(){return mbPost('/mb/admin/cards/limit',{limit:lm});}).then(function(j){toast('Saved: '+money(v)+' a card, '+money(j.limit)+' a month');dashLoad();asLoad();}).catch(function(x){toast(x.message);});});
   // ---------- send cards by hand (Jimmy, Dec 26, 2026: choose who gets a card) ----------
   var AS={card:'new-year',data:null,pick:{},q:''};
   function asDay(v){return v?alMD(v.slice(5,10)):'';}
   function asCk(c){if(!c)return '';var cls=c.ok?'ok':c.bad?'bad':'warn';return '<span class="as-ck '+cls+'" title="Checked '+esc(c.on||'')+'">'+(c.ok?'&#10003; ':'')+esc(c.text)+(!c.ok&&c.fixed?' <i>USPS: '+esc(c.fixed)+'</i>':'')+'</span>';}
-  function asLast(x,d){if(!x.last)return 'Not yet';return asLast0(x,d)+(x.mail?'<br><button type="button" class="as-see" data-asview="'+x.mail+'">See card</button>':'');}
+  function asLast(x,d){var nm='<br><button type="button" class="as-see" data-asnm="'+esc(x.key)+'" data-stop="'+(x.nomail?0:1)+'">'+(x.nomail?'Allow cards again':'Do not mail')+'</button>';
+    if(x.nomail)return '<span class="as-nm">Do not mail</span>'+nm;return asLast1(x,d)+nm;}
+  function asLast1(x,d){if(!x.last)return 'Not yet';return asLast0(x,d)+(x.mail?'<br><button type="button" class="as-see" data-asview="'+x.mail+'">See card</button>':'');}
   function asLast0(x,d){var sent='Sent '+asDay(x.last)+(x.last.slice(0,4)!==d.today.slice(0,4)?' '+x.last.slice(0,4):'');
     if(x.test)return sent+'<br><small>Practice, not mailed</small>';
     if(x.track){var m=/^(.*?) (\d{4}-\d{2}-\d{2})$/.exec(x.track);return esc(m?m[1]+' '+asDay(m[2]):x.track)+'<br><small>'+sent+'</small>';}
@@ -3458,19 +3475,22 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var q=AS.q.toLowerCase(),list=d.items.filter(function(x){return !q||(x.name+' '+x.detail+' '+x.address).toLowerCase().indexOf(q)>=0;});
     var n=Object.keys(AS.pick).length,allOn=list.length&&list.every(function(x){return AS.pick[x.key];});
     var rows='<label class="as-row as-hd"><input type="checkbox" id="asall"'+(allOn?' checked':'')+' aria-label="Select all shown"><span>'+(AS.card==='new-year'?'Home':'Name')+'</span><span class="ad">Address</span><span class="ls">Last sent</span></label>'+
-      (list.length?list.map(function(x){return '<label class="as-row"><input type="checkbox" data-as="'+esc(x.key)+'"'+(AS.pick[x.key]?' checked':'')+'><span><b>'+esc(x.name)+'</b><small>'+esc(x.detail)+'</small></span><span class="ad">'+esc(x.address)+asCk(x.check)+'</span><span class="ls'+(x.last?' on':'')+'">'+asLast(x,d)+'</span></label>';}).join(''):'<div class="al-empty">Nobody matches.</div>');
-    var live=d.mode==='live';
+      (list.length?list.map(function(x){return '<label class="as-row'+(x.nomail?' nm':'')+'"><input type="checkbox" data-as="'+esc(x.key)+'"'+(AS.pick[x.key]&&!x.nomail?' checked':'')+(x.nomail?' disabled':'')+'><span><b>'+esc(x.name)+'</b><small>'+esc(x.detail)+'</small></span><span class="ad">'+esc(x.address)+asCk(x.check)+'</span><span class="ls'+(x.last?' on':'')+'">'+asLast(x,d)+'</span></label>';}).join(''):'<div class="al-empty">Nobody matches.</div>');
+    var live=d.mode==='live',over=live&&n>(d.room==null?9999:d.room);
     return head+'<div class="as-list">'+rows+'</div>'+(d.missing?'<p class="al-sub">'+d.missing+' people have no full mailing address in Members, so they are not listed.</p>':'')+
-      '<div class="as-step"><span>3</span>Send</div><div class="as-foot"><span class="n">'+n+' selected'+(n?' · '+(live?'about '+money(n*(d.price||1.03))+' for printing and postage':'Practice: free, nothing is mailed'):'')+'</span><button type="button" class="al-b" id="asclear"'+(n?'':' disabled')+'>Clear</button><button type="button" class="al-b pri'+(live?' live':'')+'" id="asgo"'+(n&&d.ready?'':' disabled')+'>'+(d.ready?(live?'Mail ':'Practice send ')+n+' card'+(n===1?'':'s'):'Add a Lob key first')+'</button></div>';}
+      '<div class="as-step"><span>3</span>Send</div>'+(over?'<div class="ad-prob">'+I('alert')+'<div>That is more than your monthly limit allows. You can mail '+d.room+' more card'+(d.room===1?'':'s')+' this month (limit '+money(d.limit)+').</div></div>':'')+'<div class="as-foot"><span class="n">'+n+' selected'+(n?' · '+(live?'about '+money(n*(d.price||1.03))+' for printing and postage':'Practice: free, nothing is mailed'):'')+'</span><button type="button" class="al-b" id="asclear"'+(n?'':' disabled')+'>Clear</button><button type="button" class="al-b pri'+(live?' live':'')+'" id="asgo"'+(n&&d.ready&&!over?'':' disabled')+'>'+(d.ready?(live?'Mail ':'Practice send ')+n+' card'+(n===1?'':'s'):'Add a Lob key first')+'</button></div>';}
   function asDraw(){var b=$('alsend'),f=document.activeElement,keep=f&&f.id==='asq'?f.selectionStart:null;b.innerHTML=asHtml();if(keep!=null){var i=$('asq');i.focus();i.setSelectionRange(keep,keep);}}
   function asLoad(){var b=$('alsend');if(!can('team_manage')){b.classList.add('hide');return;}b.classList.remove('hide');AS.data=null;asDraw();
     mbPost('/mb/admin/cards/people',{card:AS.card}).then(function(j){AS.data=j;asDraw();}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
   $('alsend').addEventListener('input',function(e){if(e.target.id==='asq'){AS.q=e.target.value;asDraw();}});
   $('alsend').addEventListener('change',function(e){var t=e.target;
     if(t.id==='ascard'){AS.card=t.value;AS.pick={};AS.q='';asLoad();return;}
-    if(t.id==='asall'){var q=AS.q.toLowerCase();AS.data.items.forEach(function(x){if(!q||(x.name+' '+x.detail+' '+x.address).toLowerCase().indexOf(q)>=0){if(t.checked&&!(x.check&&x.check.bad))AS.pick[x.key]=1;else delete AS.pick[x.key];}});asDraw();return;}
+    if(t.id==='asall'){var q=AS.q.toLowerCase();AS.data.items.forEach(function(x){if(!q||(x.name+' '+x.detail+' '+x.address).toLowerCase().indexOf(q)>=0){if(t.checked&&!(x.check&&x.check.bad)&&!x.nomail)AS.pick[x.key]=1;else delete AS.pick[x.key];}});asDraw();return;}
     var k=t.getAttribute('data-as');if(k!=null){if(t.checked)AS.pick[k]=1;else delete AS.pick[k];asDraw();}});
   $('alsend').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+    var nmk=t.getAttribute('data-asnm');if(nmk!=null){e.preventDefault();var stp=t.getAttribute('data-stop')==='1';
+      if(stp&&!window.confirm('Put '+(AS.card==='new-year'?'this home':'this person')+' on the do not mail list? No cards will be mailed to them, by hand or automatically, until you allow it again.'))return;
+      mbPost('/mb/admin/cards/nomail',{card:AS.card,key:nmk,stop:stp}).then(function(){delete AS.pick[nmk];toast(stp?'Added to do not mail':'Cards allowed again');asLoad();}).catch(function(x){toast(x.message);});return;}
     var sv=t.getAttribute('data-asview');if(sv){e.preventDefault();var w=window.open('','_blank');t.textContent='Opening...';
       mbPost('/mb/admin/cards/view',{id:Number(sv)}).then(function(j){if(w)w.location=j.url;else window.location=j.url;t.textContent='See card';}).catch(function(x){if(w)w.close();toast(x.message);t.textContent='See card';});return;}
     if(t.id==='asclear'){AS.pick={};asDraw();return;}

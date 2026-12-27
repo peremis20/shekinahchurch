@@ -65,6 +65,9 @@ CREATE TABLE IF NOT EXISTS lob_mail (id bigserial PRIMARY KEY, member_id integer
 ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS track text NOT NULL DEFAULT '';
 ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS track_at timestamptz;
 ALTER TABLE lob_mail ADD COLUMN IF NOT EXISTS cost numeric(8,3);
+CREATE TABLE IF NOT EXISTS lob_nomail (member_id integer PRIMARY KEY, added_by text NOT NULL DEFAULT '', added_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS gx_rules (id serial PRIMARY KEY, a_email text NOT NULL, b_email text NOT NULL, a_name text NOT NULL DEFAULT '', b_name text NOT NULL DEFAULT '', created_by text NOT NULL DEFAULT '', created_at timestamptz NOT NULL DEFAULT now());
+CREATE UNIQUE INDEX IF NOT EXISTS gx_rules_pair ON gx_rules (least(a_email, b_email), greatest(a_email, b_email));
 CREATE TABLE IF NOT EXISTS lob_addr (member_id integer PRIMARY KEY, addr text NOT NULL, result text NOT NULL, fixed text NOT NULL DEFAULT '', checked_at timestamptz NOT NULL DEFAULT now());
 
 -- RSVP (Nov 27, 2026): events made in Admin > RSVP, answered from a QR code. One answer per email per event.

@@ -1535,7 +1535,9 @@ export async function cardsDue(st, today) {
   if (!out.length) return out;
   const done = await rows('SELECT member_id, card, period FROM lob_mail WHERE member_id::text IN (SELECT jsonb_array_elements_text($1::jsonb))', [JSON.stringify([...new Set(out.flatMap((x) => (x.ids || [x.m.id]).map(String)))])]);
   const seen = new Set(done.map((d) => d.member_id + '|' + d.card + '|' + d.period));
-  return out.filter((x) => !(x.ids || [x.m.id]).some((id) => seen.has(id + '|' + x.card + '|' + x.period)));
+  const stop = await noMail();
+  // A person on the do not mail list gets no card, and their home gets no New Year card.
+  return out.filter((x) => !(x.ids || [x.m.id]).some((id) => seen.has(id + '|' + x.card + '|' + x.period) || stop.has(Number(id))));
 }
 async function lobSend(x, claim, key) {
   const m = x.m;
@@ -1576,6 +1578,22 @@ export async function cardsRun() {
 // Runs in the members function. Uses the same Lob key and Test or Live switch as automatic mailing.
 // New Year is chosen by home; every other card by person. A person or home gets the same card at most once a day
 // (New Year once a year, shared with automatic mailing), so a double click never mails twice. A failed card can be tried again.
+// Do not mail list (Jimmy, Dec 27, 2026): people who asked not to get cards.
+async function noMail() { return new Set((await rows('SELECT member_id FROM lob_nomail')).map((r) => Number(r.member_id))); }
+// Monthly spending limit for real cards (Jimmy: no more than $30 a month).
+const CARD_LIMIT = 30;
+async function cardLimit() {
+  const r = await one("SELECT value FROM automation_status WHERE key = 'lob_month_limit'");
+  const n = r ? Number(r.value) : NaN;
+  return n >= 0 && n < 100000 ? n : CARD_LIMIT;
+}
+async function monthSpent(price) {
+  const r = await one(`SELECT coalesce(sum(coalesce(cost, $1)), 0) AS c FROM lob_mail WHERE status = 'sent' AND mode = 'live'
+    AND date_trunc('month', created_at AT TIME ZONE 'America/Chicago') = date_trunc('month', now() AT TIME ZONE 'America/Chicago')`, [price]);
+  return Math.round(Number(r.c) * 1000) / 1000;
+}
+// How many more real cards fit under the limit this month.
+async function cardRoom(price) { const lim = await cardLimit(), spent = await monthSpent(price); return { lim, spent, room: Math.max(0, Math.floor((lim - spent + 1e-6) / price)) }; }
 const addrKey = (m) => [m.address, m.city, m.state, m.zip].map((v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '')).join('|');
 const ADDR_WORDS = { deliverable: 'Address OK', deliverable_unnecessary_unit: 'Address OK', deliverable_incorrect_unit: 'Check the apartment number', deliverable_missing_unit: 'Missing apartment number', undeliverable: 'Address not found' };
 // Verify addresses with Lob (USPS data). Uses the live key when saved (test keys only return sample answers).
@@ -1606,10 +1624,12 @@ async function cardsVerify(me, b) {
 }
 // Delivery status from USPS scans that Lob passes on. Only real (live) cards get scans. Checked when the list opens, at most every 6 hours per card.
 const TRACK_WORDS = { 'Delivered': 'Delivered', 'Processed for Delivery': 'Out for delivery', 'In Local Area': 'At local post office', 'In Transit': 'In the mail', 'Mailed': 'Mailed', 'Re-Routed': 'Re-routed', 'Returned to Sender': 'Returned to church' };
-async function cardsTrack(card) {
+async function cardsTrack(card, limit = 20) {
   const key = (await lobKeys()).live; if (!key) return;
-  const due = await rows(`SELECT id, lob_id FROM lob_mail WHERE card = $1 AND status = 'sent' AND mode = 'live' AND lob_id IS NOT NULL AND track NOT IN ('Delivered', 'Returned to church')
-    AND created_at > now() - interval '60 days' AND (track_at IS NULL OR track_at < now() - interval '6 hours') ORDER BY track_at NULLS FIRST LIMIT 20`, [card]);
+  // card null = every card (the dashboard and the daily run).
+  const due = await rows(`SELECT id, lob_id FROM lob_mail WHERE ($1::text IS NULL OR card = $1) AND status = 'sent' AND mode = 'live' AND lob_id IS NOT NULL
+    AND track NOT LIKE 'Delivered%' AND track NOT LIKE 'Returned%'
+    AND created_at > now() - interval '60 days' AND (track_at IS NULL OR track_at < now() - interval '6 hours') ORDER BY track_at NULLS FIRST LIMIT $2`, [card || null, limit]);
   await Promise.all(due.map(async (d) => {
     try {
       const r = await fetch('https://api.lob.com/v1/postcards/' + encodeURIComponent(d.lob_id), { headers: { Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') }, signal: AbortSignal.timeout(10000) });
@@ -1658,7 +1678,8 @@ async function cardsPriceSave(me, b) {
 // The cards dashboard: real cards only (practice sends cost nothing and are left out).
 async function cardsStats(me) {
   allow(me, 'team_manage');
-  const price = await cardPrice();
+  try { await cardsTrack(null, 25); } catch (e) { /* show what we have */ }
+  const price = await cardPrice(), rm = await cardRoom(price);
   const s = await one(`SELECT
       count(*) FILTER (WHERE m) AS month_n, coalesce(sum(c) FILTER (WHERE m), 0) AS month_cost,
       count(*) FILTER (WHERE y) AS year_n, coalesce(sum(c) FILTER (WHERE y), 0) AS year_cost,
@@ -1675,14 +1696,66 @@ async function cardsStats(me) {
   const recent = await rows(`SELECT l.id, l.card, l.track, l.status, l.detail, coalesce(l.cost, $1) AS cost, to_char(l.created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d,
       m.first_name, m.last_name, m.household FROM lob_mail l LEFT JOIN members m ON m.id = l.member_id
     WHERE l.mode = 'live' ORDER BY l.created_at DESC LIMIT 15`, [price]);
+  const last = await one("SELECT value FROM automation_status WHERE key = 'lob_auto_last'");
   return {
-    price,
+    price, limit: rm.lim, room: rm.room, auto: await autoOn(), autoLast: last ? JSON.parse(last.value) : null,
     month: { n: Number(s.month_n), cost: Number(s.month_cost) }, year: { n: Number(s.year_n), cost: Number(s.year_cost) },
     delivered: Number(s.delivered), onWay: Number(s.on_way), returned: Number(s.returned), failed,
     badAddr: badAddr.map((x) => ((x.first_name || '') + ' ' + (x.last_name || '')).trim()),
     recent: recent.map((r) => ({ id: Number(r.id), card: r.card, d: r.d, cost: Number(r.cost), ok: r.status === 'sent', track: r.track || '', detail: r.detail || '',
       name: r.card === 'new-year' && r.last_name ? 'The ' + r.last_name + ' Family' : ((r.first_name || '') + ' ' + (r.last_name || '')).trim() })),
   };
+}
+// Add or take someone off the do not mail list. For New Year the key is the home; everyone at that home is marked.
+async function cardsNoMail(me, b) {
+  allow(me, 'team_manage');
+  const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
+  const t = (await cardTargets(card, await todayCt())).find((x) => x.key === String(b && b.key));
+  need(t, 404, 'That person was not found.');
+  if (b.stop) for (const id of t.ids) await q('INSERT INTO lob_nomail (member_id, added_by) VALUES ($1, $2) ON CONFLICT (member_id) DO NOTHING', [id, me.email]);
+  else await q('DELETE FROM lob_nomail WHERE member_id IN (SELECT jsonb_array_elements_text($1::jsonb)::int)', [JSON.stringify(t.ids.map(Number))]);
+  return { ok: true, stop: !!b.stop };
+}
+async function cardsLimitSave(me, b) {
+  allow(me, 'team_manage');
+  const n = Math.round(Number(b && b.limit) * 100) / 100;
+  need(n >= 0 && n < 100000, 400, 'Please enter a monthly limit in dollars, like 30.');
+  await q("INSERT INTO automation_status (key, value, updated_at) VALUES ('lob_month_limit', $1, now()) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()", [String(n)]);
+  return { limit: n };
+}
+// Automatic mailing now runs here (moved from the main server, Dec 27, 2026). Its on/off switch is its own
+// setting, so the old sender in the main server (which reads lob_cards.on) never mails again.
+async function autoOn() { const r = await one("SELECT value FROM automation_status WHERE key = 'lob_auto'"); return !!(r && r.value === 'on'); }
+async function cardsAuto(me, b) {
+  allow(me, 'team_manage');
+  if (b && typeof b.on === 'boolean') await q("INSERT INTO automation_status (key, value, updated_at) VALUES ('lob_auto', $1, now()) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()", [b.on ? 'on' : 'off']);
+  return { on: await autoOn() };
+}
+// Who the automatic run would mail today (same rules as the run itself).
+async function cardsPreviewNow(me) {
+  allow(me, 'team_manage');
+  const st = await cardSettings(), today = await todayCt(), due = await cardsDue(st, today);
+  return { due: due.map((x) => ({ card: x.card, name: x.m.fam ? 'The ' + x.m.fam + ' Family' : ((x.m.first_name || '') + ' ' + (x.m.last_name || '')).trim(), city: x.m.city })), cap: st.daily_cap };
+}
+// Daily Neon trigger: refresh delivery status, then mail what is due if automatic mailing is on.
+// The path carries a secret so nobody else can start a run. Runs are safe to repeat: every card is claimed first.
+export async function cardsCron() {
+  try { await cardsTrack(null, 60); } catch (e) { /* tracking can wait */ }
+  if (!(await autoOn())) return { on: false };
+  const st = await cardSettings(), key = await lobKey(st);
+  if (!key) return { on: true, error: 'No Lob ' + st.mode + ' key yet' };
+  const mode = key.startsWith('live_') ? 'live' : 'test', price = await cardPrice(), today = await todayCt();
+  let due = await cardsDue(st, today), held = 0;
+  const cap = Math.max(0, Math.min(Number(st.daily_cap) || 0, 500));
+  if (due.length > cap) due = due.slice(0, cap);
+  if (mode === 'live') { const rm = await cardRoom(price); if (due.length > rm.room) { held = due.length - rm.room; due = due.slice(0, rm.room); } }
+  let sent = 0, failed = 0;
+  for (const x of due) {
+    const r = await mailOne({ m: x.m, ids: x.ids || [x.m.id], period: x.period }, x.card, key, mode, price);
+    if (r.ok) sent++; else if (!r.skip) failed++;
+  }
+  await q("INSERT INTO automation_status (key, value, updated_at) VALUES ('lob_auto_last', $1, now()) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()", [JSON.stringify({ today, mode, sent, failed, held })]);
+  return { on: true, mode, due: due.length + held, sent, failed, held };
 }
 async function cardsPeople(me, b) {
   allow(me, 'team_manage');
@@ -1693,17 +1766,37 @@ async function cardsPeople(me, b) {
     FROM lob_mail WHERE card = $1 AND status = 'sent' ORDER BY member_id, created_at DESC`, [card]);
   const last = Object.fromEntries(sent.map((x) => [String(x.member_id), x]));
   const adr = Object.fromEntries((await rows("SELECT member_id, addr, result, fixed, to_char(checked_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS d FROM lob_addr")).map((x) => [String(x.member_id), x]));
+  const stop = await noMail();
   const missing = Number((await one(`SELECT count(*)::int AS n FROM members WHERE NOT (${HAS_ADDR}) AND status <> 'Transferred out'`)).n);
   return {
-    card, mode: st.mode, ready: !!(await lobKey(st)), missing, today, price: await cardPrice(),
+    card, mode: st.mode, ready: !!(await lobKey(st)), missing, today, price: await cardPrice(), room: (await cardRoom(await cardPrice())).room, limit: await cardLimit(),
     items: list.map((t) => {
       const l = t.ids.map((id) => last[String(id)]).filter(Boolean).sort((a, b) => a.d.localeCompare(b.d)).pop();
       const a = adr[String(t.m.id)], ak = a && a.addr === addrKey(t.m) ? a : null;
       return { key: t.key, name: t.name, detail: t.detail, address: [t.m.address, t.m.city].filter(Boolean).join(', '),
-        last: l ? l.d : '', test: !!(l && l.mode === 'test'), track: l ? l.track : '', mail: l ? Number(l.id) : 0,
+        last: l ? l.d : '', test: !!(l && l.mode === 'test'), track: l ? l.track : '', mail: l ? Number(l.id) : 0, nomail: t.ids.some((id) => stop.has(Number(id))),
         check: ak ? { ok: /^deliverable(_unnecessary_unit)?$/.test(ak.result), bad: ak.result === 'undeliverable', text: ADDR_WORDS[ak.result] || ak.result, fixed: ak.fixed, on: ak.d } : null };
     }),
   };
+}
+// Mails one card to one person or home: address check for real cards, claim (never twice), send, record cost.
+async function mailOne(t, card, key, mode, price) {
+  if (mode === 'live') {
+    let a = await one('SELECT addr, result FROM lob_addr WHERE member_id = $1', [t.m.id]);
+    if (!a || a.addr !== addrKey(t.m)) {
+      try { const v = await lobVerify(t.m, key); a = { result: v.result };
+        for (const mid of t.ids) await q(`INSERT INTO lob_addr (member_id, addr, result, fixed, checked_at) VALUES ($1, $2, $3, $4, now())
+          ON CONFLICT (member_id) DO UPDATE SET addr = excluded.addr, result = excluded.result, fixed = excluded.fixed, checked_at = now()`, [mid, addrKey(t.m), v.result, v.fixed]);
+      } catch (e) { a = null; }
+    }
+    if (a && a.result === 'undeliverable') return { ok: false, detail: 'Address not found, please fix it in Members' };
+  }
+  const claim = await wrote("INSERT INTO lob_mail (member_id, card, period) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id", [t.m.id, card, t.period], 'id');
+  if (!claim) return { ok: false, skip: true, detail: card === 'new-year' ? 'Already sent this year' : 'Already sent today' };
+  const r = await lobSend({ m: t.m, card }, claim.id, key);
+  await q('UPDATE lob_mail SET cost = $6, status = $2, lob_id = $3, detail = $4, mode = $5, period = CASE WHEN $2 = \'failed\' THEN period || \'-failed-\' || id WHEN $5 = \'test\' THEN period || \'-test-\' || id ELSE period END WHERE id = $1',
+    [claim.id, r.ok ? 'sent' : 'failed', r.id || null, r.detail || '', mode, r.ok && mode === 'live' ? price : 0]);
+  return { ok: r.ok, detail: r.detail || '' };
 }
 async function cardsSend(me, b) {
   allow(me, 'team_manage');
@@ -1713,27 +1806,17 @@ async function cardsSend(me, b) {
   const st = await cardSettings(), key = await lobKey(st);
   need(key, 400, 'Add the Lob ' + st.mode + ' key first.');
   const today = await todayCt(), pick = new Map((await cardTargets(card, today)).map((t) => [t.key, t]));
-  const mode = key.startsWith('live_') ? 'live' : 'test', results = [], price = await cardPrice();
+  const mode = key.startsWith('live_') ? 'live' : 'test', results = [], price = await cardPrice(), stop = await noMail();
+  if (mode === 'live') {
+    const want = keys.filter((k) => pick.has(k) && !pick.get(k).ids.some((id) => stop.has(Number(id)))).length, rm = await cardRoom(price);
+    need(want <= rm.room, 400, 'That would go over your monthly limit of $' + rm.lim.toFixed(2) + '. $' + rm.spent.toFixed(2) + ' is spent this month, so you can mail ' + rm.room + ' more card' + (rm.room === 1 ? '' : 's') + ' until next month.');
+  }
   for (const k of keys) {
     const t = pick.get(k);
     if (!t) { results.push({ key: k, ok: false, detail: 'No mailing address' }); continue; }
-    // Real cards: check the address first (once per address) and skip ones USPS cannot find.
-    if (mode === 'live') {
-      let a = await one('SELECT addr, result FROM lob_addr WHERE member_id = $1', [t.m.id]);
-      if (!a || a.addr !== addrKey(t.m)) {
-        try { const v = await lobVerify(t.m, key); a = { result: v.result };
-          for (const mid of t.ids) await q(`INSERT INTO lob_addr (member_id, addr, result, fixed, checked_at) VALUES ($1, $2, $3, $4, now())
-            ON CONFLICT (member_id) DO UPDATE SET addr = excluded.addr, result = excluded.result, fixed = excluded.fixed, checked_at = now()`, [mid, addrKey(t.m), v.result, v.fixed]);
-        } catch (e) { a = null; }
-      }
-      if (a && a.result === 'undeliverable') { results.push({ key: k, name: t.name, ok: false, detail: 'Address not found, please fix it in Members' }); continue; }
-    }
-    const claim = await wrote("INSERT INTO lob_mail (member_id, card, period) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING id", [t.m.id, card, t.period], 'id');
-    if (!claim) { results.push({ key: k, name: t.name, ok: false, detail: card === 'new-year' ? 'Already sent this year' : 'Already sent today' }); continue; }
-    const r = await lobSend({ m: t.m, card }, claim.id, key);
-    await q('UPDATE lob_mail SET cost = $6, status = $2, lob_id = $3, detail = $4, mode = $5, period = CASE WHEN $2 = \'failed\' THEN period || \'-failed-\' || id WHEN $5 = \'test\' THEN period || \'-test-\' || id ELSE period END WHERE id = $1',
-      [claim.id, r.ok ? 'sent' : 'failed', r.id || null, r.detail || '', mode, r.ok && mode === 'live' ? price : 0]);
-    results.push({ key: k, name: t.name, ok: r.ok, detail: r.detail || '' });
+    if (t.ids.some((id) => stop.has(Number(id)))) { results.push({ key: k, name: t.name, ok: false, detail: 'On the do not mail list' }); continue; }
+    const r = await mailOne(t, card, key, mode, price);
+    results.push({ key: k, name: t.name, ok: r.ok, detail: r.detail });
   }
   return { mode, sent: results.filter((r) => r.ok).length, failed: results.filter((r) => !r.ok).length, results };
 }
@@ -1997,14 +2080,29 @@ const gxDay = (d) => d ? new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', 
 // One shuffled circle: each person gives to the next one, so any count of 3 or more works.
 // family(id) is optional: people who share an email (a mom signing up her kids) are kept
 // from drawing each other when the shuffle allows it.
-export function gxCircle(ids, family) {
+// hard(g, r) and soft(g, r) say a pair should be avoided. Hard rules (same email, "keep apart" pairs set by the team)
+// are kept whenever any circle allows it; soft ones (the same match as last year) are dropped only if needed.
+export function gxCircle(ids, family, hard, soft) {
   const shuffle = () => { const a = ids.slice(); for (let i = a.length - 1; i > 0; i--) { const j = randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  let a = shuffle();
-  if (family) for (let t = 0; t < 2000; t++) {
-    if (a.every((g, i) => family(g) !== family(a[(i + 1) % a.length]))) break;
-    a = shuffle();
+  const bad = (g, r, withSoft) => (family && family(g) === family(r)) || (hard && hard(g, r)) || (withSoft && soft && soft(g, r));
+  const fits = (a, withSoft) => a.every((g, i) => !bad(g, a[(i + 1) % a.length], withSoft));
+  let a = shuffle(), kept = 'all';
+  if (family || hard || soft) {
+    let t = 0;
+    for (; t < 4000 && !fits(a, true); t++) a = shuffle();
+    if (!fits(a, true)) { kept = 'rules'; for (t = 0; t < 4000 && !fits(a, false); t++) a = shuffle(); if (!fits(a, false)) kept = 'none'; }
   }
-  return a.map((g, i) => [g, a[(i + 1) % a.length]]);
+  const pairs = a.map((g, i) => [g, a[(i + 1) % a.length]]);
+  pairs.kept = kept;
+  return pairs;
+}
+// Keep apart rules (by email, so they carry over to next year) and last year's matches.
+async function gxAvoid(e, people) {
+  const em = new Map(people.map((p) => [p.id, lower(p.email)]));
+  const rules = new Set((await rows('SELECT a_email, b_email FROM gx_rules')).flatMap((r) => [r.a_email + '|' + r.b_email, r.b_email + '|' + r.a_email]));
+  const prev = await one("SELECT id FROM gx_exchanges WHERE id < $1 AND status = 'drawn' ORDER BY id DESC LIMIT 1", [e.id]);
+  const last = new Set(prev ? (await rows('SELECT lower(g.email) AS g, lower(r.email) AS r FROM gx_people g JOIN gx_people r ON r.id = g.receiver_id WHERE g.exchange_id = $1', [prev.id])).map((x) => x.g + '|' + x.r) : []);
+  return { hard: (g, r) => rules.has(em.get(g) + '|' + em.get(r)), soft: (g, r) => last.has(em.get(g) + '|' + em.get(r)) };
 }
 async function gxCurrent() { return one(`SELECT ${GX_COLS} FROM gx_exchanges e ORDER BY e.id DESC LIMIT 1`); }
 // Gift amount: a range like $20 to $40 when a low end is set, else just the top.
@@ -2047,13 +2145,25 @@ async function gxDraw(e) {
   const people = await rows('SELECT id, name, email, wish FROM gx_people WHERE exchange_id = $1', [e.id]);
   need(people.length >= 3, 400, 'At least 3 people need to sign up before names can be drawn.');
   const by = new Map(people.map((p) => [p.id, p]));
-  const pairs = gxCircle(people.map((p) => p.id), (id) => String(by.get(id).email).toLowerCase());
+  const av = await gxAvoid(e, people);
+  const pairs = gxCircle(people.map((p) => p.id), (id) => String(by.get(id).email).toLowerCase(), av.hard, av.soft);
   // One statement sets every match, so a draw is never half done.
   await q(`UPDATE gx_people p SET receiver_id = m.r FROM (SELECT (x->>0)::int AS g, (x->>1)::int AS r FROM jsonb_array_elements($1::jsonb) x) m WHERE p.id = m.g AND p.exchange_id = $2`, [JSON.stringify(pairs), e.id]);
   await q("UPDATE gx_exchanges SET status = 'drawn', drawn_at = now() WHERE id = $1", [e.id]);
   let sent = 0;
   for (const [g, r] of pairs) if ((await gxMailMatch(e, by.get(g), by.get(r))).ok) sent++;
-  return { people: people.length, sent };
+  return { people: people.length, sent, kept: pairs.kept };
+}
+// Keep apart list for the gift exchange (Jimmy, Dec 27, 2026): spouses, parents and children, anyone who should not draw each other.
+async function gxAdminRules(me, b) {
+  gxEdit(me);
+  if (b && b.add) {
+    const [x, y] = await Promise.all(b.add.slice(0, 2).map((id) => one('SELECT name, email FROM gx_people WHERE id = $1', [Number(id)])));
+    need(x && y && lower(x.email) !== lower(y.email), 400, 'Pick two different people.');
+    await q(`INSERT INTO gx_rules (a_email, b_email, a_name, b_name, created_by) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING`, [lower(x.email), lower(y.email), str(x.name, 80), str(y.name, 80), me.email]);
+  }
+  if (b && b.remove) await q('DELETE FROM gx_rules WHERE id = $1', [Number(b.remove)]);
+  return { rules: await rows('SELECT id, a_name, b_name, a_email, b_email FROM gx_rules ORDER BY lower(a_name), lower(b_name)') };
 }
 // Daily (Neon trigger) and on every page visit: draw any exchange whose sign ups have closed. Safe to run any time.
 async function gxAuto() {
@@ -2190,7 +2300,7 @@ async function gxAdminDelete(me, b) {
 // The gift exchange also runs as its own small Neon function ("gifts", Dec 18, 2026) built from gifts.mjs,
 // so it can ship without redeploying the whole api. Same database, same sign in.
 const GX_ADMIN = { 'GET /gx/admin': gxAdminList, 'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw,
-  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish, 'POST /gx/admin/person': gxAdminPerson, 'POST /gx/admin/matches': gxAdminMatches };
+  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish, 'POST /gx/admin/person': gxAdminPerson, 'POST /gx/admin/matches': gxAdminMatches, 'POST /gx/admin/rules': gxAdminRules };
 export async function gxFetch(req) {
   const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/', key = req.method + ' ' + path, pub = path === '/gx' || path === '/';
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req, pub) };
@@ -2394,7 +2504,8 @@ const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdm
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
   'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers,
-  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify, 'POST /mb/admin/cards/view': cardsView, 'POST /mb/admin/cards/stats': cardsStats, 'POST /mb/admin/cards/price': cardsPriceSave };
+  'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify, 'POST /mb/admin/cards/view': cardsView, 'POST /mb/admin/cards/stats': cardsStats, 'POST /mb/admin/cards/price': cardsPriceSave,
+  'POST /mb/admin/cards/nomail': cardsNoMail, 'POST /mb/admin/cards/limit': cardsLimitSave, 'POST /mb/admin/cards/auto': cardsAuto, 'POST /mb/admin/cards/due': cardsPreviewNow };
 // Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
 async function mbOutbox() {
   const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 12 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");
@@ -2415,6 +2526,11 @@ export async function mbFetch(req) {
     else if (key === 'POST /mb/verify') out = await mbLoginVerify(req);
     else if (key === 'POST /mb/logout') out = await mbLogout(req);
     else if (key === 'POST /mb/outbox') out = await mbOutbox();
+    else if (req.method === 'POST' && path.startsWith('/mb/cron/cards/')) {
+      const k = await one("SELECT value FROM automation_status WHERE key = 'cards_cron_key'");
+      need(k && k.value && path === '/mb/cron/cards/' + k.value, 404, 'Not found.');
+      out = await cardsCron();
+    }
     else if (MB_MINE[key]) { const u = await mbWho(req); out = await MB_MINE[key](u, req.method === 'POST' ? await body(req) : {}); }
     else if (MB_ADMIN[key]) { const me = await who(req); out = await MB_ADMIN[key](me, req.method === 'POST' ? await body(req) : {}); }
     else throw new Fail(404, 'Not found.');

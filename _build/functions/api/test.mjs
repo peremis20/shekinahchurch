@@ -52,13 +52,15 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url.startsWith('https://api.lob.com/v1/postcards/psc_')) return new Response(JSON.stringify({ id: url.split('/').pop(), url: 'https://lob-assets.example/proof.pdf', tracking_events: [{ name: 'In Transit', time: '2026-12-28T10:00:00Z' }, { name: 'Delivered', time: '2026-12-30T15:00:00Z' }] }), { status: 200 });
   throw new Error('unexpected fetch ' + url);
 };
-const api = (await import(API_SRC)).default;
+const API_MOD = await import(API_SRC), api = API_MOD.default;
+// Each Neon function serves its own paths: /gx in gifts, /mb in members, the rest in api.
+const route = (path) => (path.startsWith('/gx') ? { fetch: API_MOD.gxFetch } : path.startsWith('/mb') ? { fetch: API_MOD.mbFetch } : api);
 let ipn = 0;
 async function call(method, path, { token, body, ip, extra } = {}) {
   const headers = { origin: 'https://shekinahsda.org', 'x-forwarded-for': ip || '10.0.0.' + (++ipn % 250), ...(extra || {}) };
   if (token) headers.authorization = 'Bearer ' + token;
   if (body !== undefined) headers['content-type'] = 'application/json';
-  const r = await api.fetch(new Request('https://api.local' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
+  const r = await route(path).fetch(new Request('https://api.local' + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }));
   let j = null; try { j = await r.json(); } catch {}
   return { status: r.status, j, headers: r.headers };
 }
@@ -288,7 +290,7 @@ r = await sub({ kind: 'contact', name: 'No Tick', email: 'notick@x.org', message
 ok((await db.query("SELECT count(*)::int n FROM submissions WHERE kind='newsletter' AND email='notick@x.org'")).rows[0].n === 0, 'no box, not added');
 
 // ---- fine tuning one person ----
-r = await call('GET', '/admin/admins', { token: O }); ok(r.j.titles.length === 8 && r.j.admins.find((a) => a.email === 'clerk@x.org').perms.members_edit === true && r.j.perm_list.length === 8, 'team page data for admins', r.j.titles && r.j.titles.length);
+r = await call('GET', '/admin/admins', { token: O }); ok(r.j.titles.length === 8 && r.j.admins.find((a) => a.email === 'clerk@x.org').perms.members_edit === true && r.j.perm_list.length === 10, 'team page data for admins', r.j.titles && r.j.titles.length);
 r = await call('POST', '/admin/admins/update', { token: O, body: { email: 'leader@x.org', title: 'leader', can_see_private: false, perms: { site_edit: true, team_manage: false }, areas: ['visit'] } });
 let L = r.j.admins.find((a) => a.email === 'leader@x.org'); ok(r.status === 200 && L.perms.site_edit === true && L.areas.join() === 'visit' && L.custom === true, 'custom access for one person', L);
 ok((await seen('leader')) === 'visit', 'custom areas apply at once', await seen('leader'));
@@ -504,6 +506,9 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: '' } }); ok(r.status === 200 && r.j.removed === 'live', 'live key removed');
   r = await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: true, daily_cap: 9999, christmas_on: 'bad' } } });
   ok(r.status === 200 && r.j.settings.on === true && r.j.settings.daily_cap === 500 && r.j.settings.christmas_on === '12-08', 'settings cleaned when saved', r.j);
+  // Keep the yearly cards off today's date so these checks do not depend on the day they run.
+  { const td = (await call('GET', '/admin/cards', { token: O })) && new Date().toISOString().slice(5, 10); const off = td === '03-03' ? '03-04' : '03-03';
+    await call('POST', '/admin/cards/save', { token: O, body: { settings: { christmas_on: off, new_year_on: off } } }); }
   r = await call('POST', '/cron/reminders', {}); ok(r.j.cards.error && lobCalls.length === 0, 'no key, nothing mailed', r.j.cards);
   r = await call('POST', '/admin/cards/preview', { token: O });
   const names = r.j.due.map((d) => d.card + ':' + d.name).sort();
@@ -574,6 +579,33 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await mcall('/mb/admin/cards/price', { price: 'abc' }); ok(r.status === 400, 'bad price refused');
   r = await mcall('/mb/admin/cards/people', { card: 'visitor' }); ok(r.j.price === 1.1, 'price sent to the list for the estimate');
   await mcall('/mb/admin/cards/price', { price: 1.03 });
+  // Do not mail, monthly limit, automatic run in the members function (Dec 27, 2026)
+  await call('POST', '/admin/cards/save', { token: O, body: { settings: { mode: 'live' } } });
+  await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: 'live_zzz1234567890' } });
+  let vl = (await mcall('/mb/admin/cards/people', { card: 'birthday' })).j.items; const beaK = vl.find((x) => x.name === 'Bea Day').key;
+  r = await mcall('/mb/admin/cards/nomail', { card: 'birthday', key: beaK, stop: true }); ok(r.j.ok && r.j.stop, 'added to do not mail');
+  vl = (await mcall('/mb/admin/cards/people', { card: 'birthday' })).j.items; ok(vl.find((x) => x.key === beaK).nomail === true, 'list shows do not mail');
+  b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'we-miss-you', keys: [beaK] }); ok(r.j.sent === 0 && /do not mail/.test(r.j.results[0].detail) && lobCalls.length === b0, 'do not mail is never mailed', r.j);
+  await mcall('/mb/admin/cards/nomail', { card: 'birthday', key: beaK, stop: false });
+  vl = (await mcall('/mb/admin/cards/people', { card: 'birthday' })).j.items; ok(vl.find((x) => x.key === beaK).nomail === false, 'cards allowed again');
+  r = await mcall('/mb/admin/cards/limit', { limit: 30 }); ok(r.j.limit === 30, 'limit saved');
+  r = await mcall('/mb/admin/cards/stats', {}); const spent0 = r.j.month.cost; ok(r.j.limit === 30 && r.j.room === Math.floor((30 - spent0 + 1e-6) / 1.03), 'room under the limit', r.j);
+  await mcall('/mb/admin/cards/limit', { limit: Math.round((spent0 + 1.03) * 100) / 100 });
+  const two = vl.filter((x) => !x.nomail).slice(0, 2).map((x) => x.key);
+  b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'we-miss-you', keys: two }); ok(r.status === 400 && /monthly limit/.test(r.j.error) && lobCalls.length === b0, 'a batch over the limit is refused', r.j);
+  r = await mcall('/mb/admin/cards/people', { card: 'we-miss-you' }); ok(r.j.room === 1, 'list knows the room left', r.j.room);
+  // automatic run: off by default, own switch, secret path
+  await db.query("INSERT INTO automation_status (key, value) VALUES ('cards_cron_key', 'k3y') ON CONFLICT (key) DO UPDATE SET value = 'k3y'");
+  r = await mcall('/mb/cron/cards/nope', {}); ok(r.status === 404, 'cron needs the secret path');
+  r = await mcall('/mb/cron/cards/k3y', {}); ok(r.status === 200 && r.j.on === false, 'automatic mailing off by default', r.j);
+  r = await mcall('/mb/admin/cards/auto', { on: true }); ok(r.j.on === true, 'automatic mailing switched on');
+  await call('POST', '/admin/cards/save', { token: O, body: { settings: { on: false } } });
+  b0 = lobCalls.length; r = await call('POST', '/cron/reminders', {}); ok(r.j.cards.on === false && lobCalls.length === b0, 'the old sender in the main server never mails', r.j.cards);
+  await call('POST', '/admin/cards/save', { token: O, body: { settings: { birthday: true, cards: { birthday: true, visitor: true, 'we-miss-you': true, 'supporter-thank-you': true, christmas: true, 'new-year': true }, new_year_on: today.slice(5) } } });
+  r = await mcall('/mb/admin/cards/due', {}); const dueN = r.j.due.length; ok(dueN >= 1, 'preview of the automatic run', r.j);
+  b0 = lobCalls.length; r = await mcall('/mb/cron/cards/k3y', {}); ok(r.j.on && r.j.mode === 'live' && r.j.sent <= 1 && r.j.held >= 0 && lobCalls.length - b0 <= 1, 'automatic run stays under the limit', r.j);
+  await mcall('/mb/admin/cards/auto', { on: false }); await mcall('/mb/admin/cards/limit', { limit: 30 });
+  await call('POST', '/admin/cards/key', { token: O, body: { mode: 'live', key: '' } }); await call('POST', '/admin/cards/save', { token: O, body: { settings: { mode: 'test' } } });
   await call('POST', '/admin/cards/save', { token: O, body: { settings: { mode: 'test' } } });
   // Practice sends never block a real one, and a sent card can be opened
   await db.query("INSERT INTO members (first_name, last_name, address, city, state, zip, status, household) VALUES ('Pat','Prac','7 Pine St','Alvarado','TX','76009','Member','Prac family')");
@@ -818,6 +850,8 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   { await db.query("UPDATE gx_people SET welcome_pending = true WHERE name = 'Ann Kid'"); const mq = mails.length; r = await call('POST', '/gx/cron'); ok(r.j.welcome && r.j.welcome.length === 1 && r.j.welcome[0].ok && mails.length === mq + 1 && /You are signed up/.test(mails[mq].text), 'gx: a queued welcome email is sent once by the nightly run', r.j);
     r = await call('POST', '/gx/cron'); ok(r.j.welcome.length === 0, 'gx: a queued welcome email is never sent twice', r.j); } await db.query("DELETE FROM gx_people WHERE name = 'Ann Kid'");
   { let ok2 = true; for (let t = 0; t < 300; t++) { const fam = { 1: 'a', 2: 'a', 3: 'b', 4: 'b', 5: 'c', 6: 'c', 7: 'd' }; const pr = gxCircle([1, 2, 3, 4, 5, 6, 7], (x) => fam[x]); if (pr.some(([g, r2]) => fam[g] === fam[r2])) ok2 = false; } ok(ok2, 'gx: kids who share a mom\'s email never draw each other'); }
+  { let okh = true, oks = 0; for (let t = 0; t < 300; t++) { const pr = gxCircle([1, 2, 3, 4, 5, 6], null, (g, r2) => (g === 1 && r2 === 2) || (g === 2 && r2 === 1), (g, r2) => g === 3 && r2 === 4); if (pr.some(([g, r2]) => (g === 1 && r2 === 2) || (g === 2 && r2 === 1))) okh = false; if (!pr.some(([g, r2]) => g === 3 && r2 === 4)) oks++; } ok(okh && oks === 300, 'gx: keep apart pairs and last year\'s match are avoided'); }
+  { const pr = gxCircle([1, 2, 3], null, () => false, (g, r2) => true); ok(pr.length === 3 && pr.kept === 'rules', 'gx: if last year cannot be avoided the draw still works'); }
   r = await call('POST', '/gx', { body: { name: 'Bad', email: 'nope' } }); ok(r.status === 400, 'gx: email checked');
   r = await call('POST', '/gx', { body: { name: 'No Wish', email: 'nowish@x.org' } }); ok(r.status === 400 && /gift/.test(r.j.error), 'gx: a gift wish is required', r.j);
   r = await call('POST', '/gx/admin/draw', { token: O, body: { id: gid } }); ok(r.status === 400, 'gx: needs 3 people to draw');
@@ -842,6 +876,10 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   r = await call('GET', '/gx'); ok(r.j.exchange.drawn && !r.j.exchange.open, 'gx: public shows drawn', r.j);
   r = await call('POST', '/gx/admin/people', { token: O, body: { id: gid } }); ok(r.j.people.every((p) => p.matched) && !/receiver/.test(JSON.stringify(r.j)), 'gx: team sees matched, not who', r.j);
   { await db.query('UPDATE gx_people SET welcome_pending = true WHERE id = $1', [dee]); const mq = mails.length; r = await call('POST', '/gx/cron'); ok(r.j.welcome.length === 1 && /Secret Angel for/.test(mails[mq].text), 'gx: after the draw a queued email resends their match', r.j); }
+  { const pp = (await db.query('SELECT id FROM gx_people ORDER BY id LIMIT 2')).rows; if (pp.length === 2) {
+    r = await call('POST', '/gx/admin/rules', { token: O, body: { add: [pp[0].id, pp[1].id] } }); ok(r.status === 200 && r.j.rules.length >= 1, 'gx: keep apart rule saved', r.j);
+    r = await call('POST', '/gx/admin/rules', { token: O, body: { add: [pp[0].id, pp[0].id] } }); ok(r.status === 400, 'gx: same person refused');
+    const rid = r.j && (await call('POST', '/gx/admin/rules', { token: O, body: {} })).j.rules[0].id; r = await call('POST', '/gx/admin/rules', { token: O, body: { remove: rid } }); ok(r.j.rules.every((x) => x.id !== rid), 'gx: rule removed'); } }
   r = await call('POST', '/gx/admin/matches', { token: O, body: { id: gid } }); ok(r.j.matches.length === 4 && r.j.matches.every((m) => m.giver && m.receiver && m.giver !== m.receiver) && new Set(r.j.matches.map((m) => m.receiver_id)).size === 4, 'gx: an admin can see who drew whom', r.j);
   r = await call('GET', '/gx/admin', { token: O }); ok(r.j.can_matches === true, 'gx: admins are told they can see matches');
   // ---- member requests ----
