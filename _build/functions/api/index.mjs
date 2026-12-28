@@ -1431,7 +1431,7 @@ const ROUTES = {
   'POST /members/updates': updatesList, 'POST /members/updates/approve': updatesApprove, 'POST /members/updates/dismiss': updatesDismiss,
   'POST /members/households': householdSuggest, 'POST /members/household': householdAnswer, 'POST /members/list': memberList, 'POST /members/find': memberFind, 'POST /members/save': memberSave, 'POST /members/delete': memberDelete, 'POST /members/merge': memberMerge, 'POST /members/read': memberRead, 'POST /members/import': memberImport,
   'POST /admin/cards/save': cardsSave, 'POST /admin/cards/key': cardsKey, 'POST /admin/cards/preview': cardsPreview,
-  'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw, 'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish,
+  'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw, 'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/archive': gxAdminArchive, 'POST /gx/admin/wish': gxAdminWish,
   'POST /rsvp/event': rsvpEventSave, 'POST /rsvp/event/delete': rsvpEventDelete, 'POST /rsvp/responses': rsvpResponses, 'POST /rsvp/response/delete': rsvpResponseDelete, 'POST /rsvp/response/add': rsvpResponseAdd, 'POST /rsvp/response/update': rsvpResponseUpdate, 'POST /rsvp/key': rsvpKey,
   'POST /orders/item': orderItemSave, 'POST /orders/item/delete': orderItemDelete, 'POST /orders/list': orderList, 'POST /orders/add': orderAdd, 'POST /orders/update': orderUpdate,
   'POST /meetings/get': meetingGet, 'POST /meetings/save': meetingSave, 'POST /meetings/delete': meetingDelete, 'POST /meetings/motion': motionSave, 'POST /meetings/motion/delete': motionDelete,
@@ -2076,7 +2076,7 @@ const GX_TODAY = "(now() AT TIME ZONE 'America/Chicago')::date";
 // Sign ups close at 9 PM Chicago time on the closing day, and names are drawn right then.
 const GX_CLOSE = "(e.signup_until + time '21:00') <= (now() AT TIME ZONE 'America/Chicago')";
 const GX_COLS = `e.id, e.title, e.price_cents, e.price_min_cents, to_char(e.event_date, 'YYYY-MM-DD') AS event_date, to_char(e.signup_until, 'YYYY-MM-DD') AS signup_until,
-  e.status, e.drawn_at, (e.status = 'open' AND (e.signup_until IS NULL OR NOT ${GX_CLOSE})) AS open,
+  e.status, e.drawn_at, e.archived_at, (e.status = 'open' AND (e.signup_until IS NULL OR NOT ${GX_CLOSE})) AS open,
   (e.status <> 'drawn' AND e.signup_until IS NOT NULL AND ${GX_CLOSE}) AS due,
   (SELECT count(*)::int FROM gx_people p WHERE p.exchange_id = e.id) AS people`;
 const gxEdit = (me) => need(!!(me.perms.calendar_edit || me.perms.team_manage), 403, 'You do not have permission to run the gift exchange.');
@@ -2109,7 +2109,8 @@ async function gxAvoid(e, people) {
   const last = new Set(prev ? (await rows('SELECT lower(g.email) AS g, lower(r.email) AS r FROM gx_people g JOIN gx_people r ON r.id = g.receiver_id WHERE g.exchange_id = $1', [prev.id])).map((x) => x.g + '|' + x.r) : []);
   return { hard: (g, r) => rules.has(em.get(g) + '|' + em.get(r)), soft: (g, r) => last.has(em.get(g) + '|' + em.get(r)) };
 }
-async function gxCurrent() { return one(`SELECT ${GX_COLS} FROM gx_exchanges e ORDER BY e.id DESC LIMIT 1`); }
+// The live one is the newest that is not archived; with none, the public page says sign ups open soon.
+async function gxCurrent() { return one(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.archived_at IS NULL ORDER BY e.id DESC LIMIT 1`); }
 // Gift amount: a range like $20 to $40 when a low end is set, else just the top.
 const gxLim = (e) => (e.price_min_cents ? usd(e.price_min_cents) + ' to ' + usd(e.price_cents) : usd(e.price_cents));
 function gxPublic(e) { return e && { title: e.title, price_cents: e.price_cents, price_min_cents: e.price_min_cents, event_date: e.event_date, signup_until: e.signup_until, open: e.open, drawn: e.status === 'drawn', people: e.people }; }
@@ -2172,7 +2173,7 @@ async function gxAdminRules(me, b) {
 }
 // Daily (Neon trigger) and on every page visit: draw any exchange whose sign ups have closed. Safe to run any time.
 async function gxAuto() {
-  const due = await rows(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.status <> 'drawn' AND e.signup_until IS NOT NULL AND ${GX_CLOSE}`);
+  const due = await rows(`SELECT ${GX_COLS} FROM gx_exchanges e WHERE e.status <> 'drawn' AND e.archived_at IS NULL AND e.signup_until IS NOT NULL AND ${GX_CLOSE}`);
   const out = [];
   for (const e of due) {
     if (e.people < 3) { out.push({ id: e.id, skipped: 'fewer than 3 people' }); continue; }
@@ -2296,6 +2297,16 @@ async function gxAdminRemove(me, b) {
   await q('DELETE FROM gx_people WHERE id = $1', [p.id]);
   return { ok: true };
 }
+// Archive a finished exchange (Jimmy, Dec 27, 2026): kept to look back on, read only, and the page is ready for the next one.
+async function gxAdminArchive(me, b) {
+  gxEdit(me);
+  const id = Number(b && b.id) || 0, on = !(b && b.archive === false);
+  const e = await one('SELECT status FROM gx_exchanges WHERE id = $1', [id]);
+  need(e, 404, 'That gift exchange was not found.');
+  need(!on || e.status === 'drawn', 400, 'Draw names before you archive it.');
+  await q(`UPDATE gx_exchanges SET archived_at = ${on ? 'now()' : 'NULL'} WHERE id = $1`, [id]);
+  return gxAdminList(me);
+}
 async function gxAdminDelete(me, b) {
   gxEdit(me);
   await q('DELETE FROM gx_exchanges WHERE id = $1', [Number(b && b.id) || 0]);
@@ -2305,7 +2316,7 @@ async function gxAdminDelete(me, b) {
 // The gift exchange also runs as its own small Neon function ("gifts", Dec 18, 2026) built from gifts.mjs,
 // so it can ship without redeploying the whole api. Same database, same sign in.
 const GX_ADMIN = { 'GET /gx/admin': gxAdminList, 'POST /gx/admin/people': gxAdminPeople, 'POST /gx/admin/save': gxAdminSave, 'POST /gx/admin/draw': gxAdminDraw,
-  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish, 'POST /gx/admin/person': gxAdminPerson, 'POST /gx/admin/matches': gxAdminMatches, 'POST /gx/admin/rules': gxAdminRules };
+  'POST /gx/admin/resend': gxAdminResend, 'POST /gx/admin/remove': gxAdminRemove, 'POST /gx/admin/delete': gxAdminDelete, 'POST /gx/admin/wish': gxAdminWish, 'POST /gx/admin/person': gxAdminPerson, 'POST /gx/admin/matches': gxAdminMatches, 'POST /gx/admin/rules': gxAdminRules, 'POST /gx/admin/archive': gxAdminArchive };
 export async function gxFetch(req) {
   const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/', key = req.method + ' ' + path, pub = path === '/gx' || path === '/';
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cors(req, pub) };

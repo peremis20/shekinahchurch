@@ -893,6 +893,15 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
     const rid = r.j && (await call('POST', '/gx/admin/rules', { token: O, body: {} })).j.rules[0].id; r = await call('POST', '/gx/admin/rules', { token: O, body: { remove: rid } }); ok(r.j.rules.every((x) => x.id !== rid), 'gx: rule removed'); } }
   r = await call('POST', '/gx/admin/matches', { token: O, body: { id: gid } }); ok(r.j.matches.length === 4 && r.j.matches.every((m) => m.giver && m.receiver && m.giver !== m.receiver) && new Set(r.j.matches.map((m) => m.receiver_id)).size === 4, 'gx: an admin can see who drew whom', r.j);
   r = await call('GET', '/gx/admin', { token: O }); ok(r.j.can_matches === true, 'gx: admins are told they can see matches');
+  // Archive: kept and viewable, public page goes back to "sign ups open soon", nightly run ignores it
+  r = await call('POST', '/gx/admin/archive', { token: O, body: { id: gid } }); ok(r.status === 200 && r.j.exchanges.find((x) => x.id === gid).archived_at, 'gx: a drawn exchange is archived', r.j);
+  r = await call('GET', '/gx'); ok(r.j.exchange === null || r.j.exchange === undefined || r.j.exchange.title !== 'Secret Angel 2026', 'gx: public page no longer shows the archived one', r.j);
+  r = await call('POST', '/gx/admin/matches', { token: O, body: { id: gid } }); ok(r.j.matches.length === 4, 'gx: archived exchange still shows who drew whom');
+  r = await call('POST', '/gx/admin/save', { token: O, body: { title: 'Next one', price: '25' } }); const gid2 = r.j.id;
+  r = await call('POST', '/gx/admin/archive', { token: O, body: { id: gid2 } }); ok(r.status === 400, 'gx: cannot archive before the draw');
+  r = await call('GET', '/gx'); ok(r.j.exchange && r.j.exchange.title === 'Next one' && r.j.exchange.open, 'gx: new exchange is live on the page', r.j);
+  await call('POST', '/gx/admin/delete', { token: O, body: { id: gid2 } });
+  r = await call('POST', '/gx/admin/archive', { token: O, body: { id: gid, archive: false } }); ok(!r.j.exchanges.find((x) => x.id === gid).archived_at, 'gx: archive can be undone');
   // ---- member requests ----
   { const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
     await db.query('DELETE FROM rate_events');

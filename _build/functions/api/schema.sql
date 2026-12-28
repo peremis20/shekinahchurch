@@ -153,6 +153,7 @@ CREATE TABLE IF NOT EXISTS gx_exchanges (
   id serial PRIMARY KEY, title text NOT NULL, price_cents int NOT NULL DEFAULT 2500, event_date date, signup_until date,
   status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed','drawn')), created_by text, created_at timestamptz NOT NULL DEFAULT now(), drawn_at timestamptz);
 ALTER TABLE gx_exchanges ADD COLUMN IF NOT EXISTS price_min_cents int;
+ALTER TABLE gx_exchanges ADD COLUMN IF NOT EXISTS archived_at timestamptz;
 CREATE TABLE IF NOT EXISTS gx_people (
   id serial PRIMARY KEY, exchange_id int NOT NULL REFERENCES gx_exchanges(id) ON DELETE CASCADE, name text NOT NULL, email text NOT NULL,
   wish text NOT NULL DEFAULT '', token_hash text NOT NULL UNIQUE, receiver_id int REFERENCES gx_people(id) ON DELETE SET NULL,
