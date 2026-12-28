@@ -290,7 +290,7 @@ r = await sub({ kind: 'contact', name: 'No Tick', email: 'notick@x.org', message
 ok((await db.query("SELECT count(*)::int n FROM submissions WHERE kind='newsletter' AND email='notick@x.org'")).rows[0].n === 0, 'no box, not added');
 
 // ---- fine tuning one person ----
-r = await call('GET', '/admin/admins', { token: O }); ok(r.j.titles.length === 8 && r.j.admins.find((a) => a.email === 'clerk@x.org').perms.members_edit === true && r.j.perm_list.length === 10, 'team page data for admins', r.j.titles && r.j.titles.length);
+r = await call('GET', '/admin/admins', { token: O }); ok(r.j.titles.length === 8 && r.j.admins.find((a) => a.email === 'clerk@x.org').perms.members_edit === true && r.j.perm_list.length === 11, 'team page data for admins', r.j.titles && r.j.titles.length);
 r = await call('POST', '/admin/admins/update', { token: O, body: { email: 'leader@x.org', title: 'leader', can_see_private: false, perms: { site_edit: true, team_manage: false }, areas: ['visit'] } });
 let L = r.j.admins.find((a) => a.email === 'leader@x.org'); ok(r.status === 200 && L.perms.site_edit === true && L.areas.join() === 'visit' && L.custom === true, 'custom access for one person', L);
 ok((await seen('leader')) === 'visit', 'custom areas apply at once', await seen('leader'));
@@ -570,6 +570,15 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   const nia = (await mcall('/mb/admin/cards/people', { card: 'visitor' })).j.items.find((x) => x.name === 'Nia Nowhere');
   b0 = lobCalls.length; r = await mcall('/mb/admin/cards/send', { card: 'visitor', keys: [nia.key, bea.key] });
   ok(r.j.sent === 1 && /Address not found/.test(r.j.results[0].detail) && lobCalls.length === b0 + 1, 'real cards skip addresses USPS cannot find', r.j);
+  // Cards permission: a clerk sees nothing until given cards, then can mail but not change the price
+  await db.query("INSERT INTO admins (email, full_name, role, title, perms) VALUES ('cardhelper@x.org', 'Card Helper', 'volunteer', 'clerk', NULL) ON CONFLICT (email) DO NOTHING");
+  const CT = 'card-helper-token-1'; await db.query("INSERT INTO admin_sessions (token_hash, email, expires_at) VALUES ($1, 'cardhelper@x.org', now() + interval '1 day')", [createHash('sha256').update(CT).digest('hex')]);
+  r = await mcall('/mb/admin/cards/stats', {}, CT); ok(r.status === 403, 'clerk without cards permission is refused', r);
+  await db.query(`UPDATE admins SET perms = coalesce(perms, '{}'::jsonb) || '{"cards":true}'::jsonb WHERE email = 'cardhelper@x.org'`);
+  r = await mcall('/mb/admin/cards/stats', {}, CT); ok(r.status === 200, 'clerk with cards permission opens the dashboard', r);
+  r = await mcall('/mb/admin/cards/people', { card: 'visitor' }, CT); ok(r.status === 200 && Array.isArray(r.j.items), 'clerk with cards permission sees the mail list', r.status);
+  r = await mcall('/mb/admin/cards/price', { price: 2 }, CT); ok(r.status === 403, 'clerk with cards permission cannot change the price', r);
+  r = await mbFetch(new Request('https://mb.local/mb/admin/me', { headers: { origin: 'https://shekinahsda.org', authorization: 'Bearer ' + CT } })); r = { j: await r.json() }; ok(r.j.cards === true && r.j.team_manage === false, 'members me says cards', r.j);
   // Dashboard: cost stamped on real cards, price can change, practice not counted
   r = await mcall('/mb/admin/cards/stats', {});
   ok(r.status === 200 && r.j.price === 1.03 && r.j.month.n >= 1 && Math.abs(r.j.month.cost - Number((await db.query("SELECT coalesce(sum(coalesce(cost, 1.03)), 0) AS c FROM lob_mail WHERE status = 'sent' AND mode = 'live'")).rows[0].c)) < 0.01 && r.j.badAddr.includes('Nia Nowhere') && r.j.recent[0].name, 'dashboard totals at $1.03 a card', r.j);

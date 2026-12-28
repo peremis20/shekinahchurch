@@ -3440,7 +3440,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       tile(d.month.cost>=d.limit?'k-warn':'k-prayer','money',money(d.month.cost),'Money spent','of '+money(d.limit)+' this month · '+money(d.year.cost)+' this year')+
       tile('k-calm','check',d.delivered,'Delivered',d.onWay+' still on the way')+
       tile(probN?'k-warn':'k-contact','alert',probN,'Problems',probN?'see the note below':'nothing to fix')+'</div>'+
-      '<div class="ad-price"><span class="ic">'+I('tag')+'</span>Each real card is counted at<label>$<input id="adprice" type="number" step="0.01" min="0.01" value="'+d.price.toFixed(2)+'" aria-label="Price per card"></label>for printing and postage. Monthly limit<label>$<input id="adlimit" type="number" step="1" min="0" value="'+Number(d.limit).toFixed(0)+'" aria-label="Monthly limit"></label><button type="button" class="al-b" id="adsave">Save</button></div>'+
+      (can('team_manage')?'<div class="ad-price"><span class="ic">'+I('tag')+'</span>Each real card is counted at<label>$<input id="adprice" type="number" step="0.01" min="0.01" value="'+d.price.toFixed(2)+'" aria-label="Price per card"></label>for printing and postage. Monthly limit<label>$<input id="adlimit" type="number" step="1" min="0" value="'+Number(d.limit).toFixed(0)+'" aria-label="Monthly limit"></label><button type="button" class="al-b" id="adsave">Save</button></div>':'<div class="ad-price"><span class="ic">'+I('tag')+'</span>Each real card is counted at '+money(d.price)+' for printing and postage. Monthly limit '+money(d.limit)+'. Only an admin can change these.</div>')+
       '<p class="al-sub">'+(d.room>0?'You can mail '+d.room+' more real card'+(d.room===1?'':'s')+' this month.':'The monthly limit is reached. Real cards will wait until next month.')+' Automatic mailing is <b>'+(d.auto?'on':'off')+'</b>.'+(d.autoLast&&d.autoLast.held?' Last run held '+d.autoLast.held+' card'+(d.autoLast.held===1?'':'s')+' because of the limit.':'')+'</p>';
     if(probN){var lines=[];if(d.returned)lines.push(d.returned+' card'+(d.returned===1?' was':'s were')+' returned to the church.');if(d.failed)lines.push(d.failed+' card'+(d.failed===1?'':'s')+' could not be sent.');
       if(d.badAddr.length)lines.push('USPS could not find the address for '+d.badAddr.map(esc).join(', ')+'. Please fix it in Members.');h+='<div class="ad-prob">'+I('alert')+'<div>'+lines.join('<br>')+'</div></div>';}
@@ -3451,7 +3451,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       return '<div class="ad-row"><span><b>'+esc(r.name)+'</b></span><span class="hm">'+esc(cn(r.card))+'</span><span class="hm">'+asDay(r.d)+'</span><span class="hm"><span class="ad-st '+cls+'" title="'+esc(r.ok?t:r.detail)+'">'+esc(t)+'</span></span><span class="r">'+(r.ok?money(r.cost):'$0.00')+'</span></div>';}).join('')+'</div>';
     else h+='<p class="al-sub">No real cards yet. They will show here once you mail one.</p>';
     return h;}
-  function dashLoad(){var b=$('aldash');if(!can('team_manage')){b.classList.add('hide');return;}b.classList.remove('hide');
+  function dashLoad(){var b=$('aldash');if(!canCards()){b.classList.add('hide');return;}b.classList.remove('hide');
     mbPost('/mb/admin/cards/stats',{}).then(function(j){DS=j;b.innerHTML=dashHtml();}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
   $('aldash').addEventListener('click',function(e){if(!e.target.closest('#adsave'))return;var v=Number($('adprice').value),lm=Number($('adlimit').value);
     mbPost('/mb/admin/cards/price',{price:v}).then(function(){return mbPost('/mb/admin/cards/limit',{limit:lm});}).then(function(j){toast('Saved: '+money(v)+' a card, '+money(j.limit)+' a month');dashLoad();asLoad();}).catch(function(x){toast(x.message);});});
@@ -3481,7 +3481,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     return head+'<div class="as-list">'+rows+'</div>'+(d.missing?'<p class="al-sub">'+d.missing+' people have no full mailing address in Members, so they are not listed.</p>':'')+
       '<div class="as-step"><span>3</span>Send</div>'+(over?'<div class="ad-prob">'+I('alert')+'<div>That is more than your monthly limit allows. You can mail '+d.room+' more card'+(d.room===1?'':'s')+' this month (limit '+money(d.limit)+').</div></div>':'')+'<div class="as-foot"><span class="n">'+n+' selected'+(n?' · '+(live?'about '+money(n*(d.price||1.03))+' for printing and postage':'Practice: free, nothing is mailed'):'')+'</span><button type="button" class="al-b" id="asclear"'+(n?'':' disabled')+'>Clear</button><button type="button" class="al-b pri'+(live?' live':'')+'" id="asgo"'+(n&&d.ready&&!over?'':' disabled')+'>'+(d.ready?(live?'Mail ':'Practice send ')+n+' card'+(n===1?'':'s'):'Add a Lob key first')+'</button></div>';}
   function asDraw(){var b=$('alsend'),f=document.activeElement,keep=f&&f.id==='asq'?f.selectionStart:null;b.innerHTML=asHtml();if(keep!=null){var i=$('asq');i.focus();i.setSelectionRange(keep,keep);}}
-  function asLoad(){var b=$('alsend');if(!can('team_manage')){b.classList.add('hide');return;}b.classList.remove('hide');AS.data=null;asDraw();
+  function asLoad(){var b=$('alsend');if(!canCards()){b.classList.add('hide');return;}b.classList.remove('hide');AS.data=null;asDraw();
     mbPost('/mb/admin/cards/people',{card:AS.card}).then(function(j){AS.data=j;asDraw();}).catch(function(e){b.innerHTML='<p class="al-sub">'+esc(e.message)+'</p>';});}
   $('alsend').addEventListener('input',function(e){if(e.target.id==='asq'){AS.q=e.target.value;asDraw();}});
   $('alsend').addEventListener('change',function(e){var t=e.target;
@@ -3506,7 +3506,9 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     chunks.reduce(function(p,c){return p.then(function(){return mbPost('/mb/admin/cards/send',{card:AS.card,keys:c}).then(function(j){sent+=j.sent;j.results.forEach(function(r){if(!r.ok)bad.push((r.name||'One')+': '+r.detail);});});});},Promise.resolve())
     .then(function(){AS.pick={};toast(sent+' card'+(sent===1?'':'s')+' sent'+(live?'':' (test)')+(bad.length?'. '+bad.length+' not sent.':''));if(bad.length)window.alert('Not sent:\n'+bad.slice(0,30).join('\n'));asLoad();loadAuto();dashLoad();})
     .catch(function(x){toast(x.message);asLoad();});});
+  function canCards(){return can('team_manage')||!!(MB.me&&MB.me.cards);}
   function loadAssets(){
+    if(!MB.me&&!can('team_manage')){mbApi('/mb/admin/me').then(function(j){MB.me=j;dashLoad();asLoad();}).catch(function(){});}
     dashLoad();asLoad();
     loadAuto();
     $('algrid').innerHTML=CARDS.map(function(c){var b='/assets/cards/'+c.k+'/';

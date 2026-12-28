@@ -48,7 +48,7 @@ async function wrote(stmt, params = [], pick = '*') {
 // A person has a "title" (a preset) and optional per person overrides in admins.perms.
 // admins.role stays one of admin | staff | volunteer for older code; the title is what the Team page shows.
 export const AREAS = ['prayer', 'visit', 'contact', 'bible', 'transfer', 'newsletter'];
-export const PERMS = ['messages_manage', 'messages_delete', 'members_view', 'members_edit', 'members_delete', 'site_edit', 'email_list', 'team_manage', 'calendar_edit', 'meetings'];
+export const PERMS = ['messages_manage', 'messages_delete', 'members_view', 'members_edit', 'members_delete', 'site_edit', 'email_list', 'team_manage', 'calendar_edit', 'meetings', 'cards'];
 const ALL = Object.fromEntries(PERMS.map((p) => [p, true]));
 const NONE = Object.fromEntries(PERMS.map((p) => [p, false]));
 export const TITLES = {
@@ -192,6 +192,8 @@ async function who(req) {
   need(a, 401, 'Please sign in again.');
   return { email: a.email, token: m[1], full_name: a.full_name || '', ...access(a) };
 }
+// Mail cards (Asset Library): admins, or anyone given the cards permission (Jimmy, Dec 27, 2026: Nakita).
+const allowCards = (me) => need(me.perms.team_manage || me.perms.cards, 403, 'You do not have access to this. Ask an admin if you need it.');
 const allow = (me, perm) => need(me.perms[perm], 403, 'You do not have access to this. Ask an admin if you need it.');
 
 async function loginStart(req) {
@@ -1606,7 +1608,7 @@ async function lobVerify(m, key) {
   return { result: str(j.deliverability, 40) || 'undeliverable', fixed: str(fixed, 300) };
 }
 async function cardsVerify(me, b) {
-  allow(me, 'team_manage');
+  allowCards(me);
   const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
   const keys = Array.isArray(b && b.keys) ? [...new Set(b.keys.map(String))].slice(0, 40) : [];
   need(keys.length, 400, 'Please choose at least one person.');
@@ -1650,7 +1652,7 @@ async function cardTargets(card, today) {
 }
 // Open the printed card (Lob's PDF proof) for one mailing. The link Lob gives expires, so it is fetched when asked.
 async function cardsView(me, b) {
-  allow(me, 'team_manage');
+  allowCards(me);
   const row = await one("SELECT lob_id, mode FROM lob_mail WHERE id = $1 AND status = 'sent'", [Number(b && b.id) || 0]);
   need(row && row.lob_id, 404, 'That card was not found.');
   const k = await lobKeys(), key = row.mode === 'live' ? k.live : k.test;
@@ -1677,7 +1679,7 @@ async function cardsPriceSave(me, b) {
 }
 // The cards dashboard: real cards only (practice sends cost nothing and are left out).
 async function cardsStats(me) {
-  allow(me, 'team_manage');
+  allowCards(me);
   try { await cardsTrack(null, 25); } catch (e) { /* show what we have */ }
   const price = await cardPrice(), rm = await cardRoom(price);
   const s = await one(`SELECT
@@ -1708,7 +1710,7 @@ async function cardsStats(me) {
 }
 // Add or take someone off the do not mail list. For New Year the key is the home; everyone at that home is marked.
 async function cardsNoMail(me, b) {
-  allow(me, 'team_manage');
+  allowCards(me);
   const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
   const t = (await cardTargets(card, await todayCt())).find((x) => x.key === String(b && b.key));
   need(t, 404, 'That person was not found.');
@@ -1733,7 +1735,7 @@ async function cardsAuto(me, b) {
 }
 // Who the automatic run would mail today (same rules as the run itself).
 async function cardsPreviewNow(me) {
-  allow(me, 'team_manage');
+  allowCards(me);
   const st = await cardSettings(), today = await todayCt(), due = await cardsDue(st, today);
   return { due: due.map((x) => ({ card: x.card, name: x.m.fam ? 'The ' + x.m.fam + ' Family' : ((x.m.first_name || '') + ' ' + (x.m.last_name || '')).trim(), city: x.m.city })), cap: st.daily_cap };
 }
@@ -1758,7 +1760,7 @@ export async function cardsCron() {
   return { on: true, mode, due: due.length + held, sent, failed, held };
 }
 async function cardsPeople(me, b) {
-  allow(me, 'team_manage');
+  allowCards(me);
   const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
   const st = await cardSettings(), today = await todayCt(), list = await cardTargets(card, today);
   await cardsTrack(card);
@@ -1799,7 +1801,7 @@ async function mailOne(t, card, key, mode, price) {
   return { ok: r.ok, detail: r.detail || '' };
 }
 async function cardsSend(me, b) {
-  allow(me, 'team_manage');
+  allowCards(me);
   const card = str(b && b.card, 40); need(CARDS[card], 400, 'Please pick a card.');
   const keys = Array.isArray(b && b.keys) ? [...new Set(b.keys.map(String))].slice(0, 40) : [];
   need(keys.length, 400, 'Please choose at least one person.');
@@ -2420,7 +2422,7 @@ async function mbReceipt(u, b, staff) {
   return { name: r.receipt_name, type: r.receipt_type, data: String(r.data || '').replace(/\s+/g, '') };
 }
 // --- team side
-async function mbAdminMe(me) { return { treasurer: await mbTreasurer(me), team_manage: !!me.perms.team_manage, calendar_edit: !!me.perms.calendar_edit }; }
+async function mbAdminMe(me) { return { treasurer: await mbTreasurer(me), team_manage: !!me.perms.team_manage, calendar_edit: !!me.perms.calendar_edit, cards: !!(me.perms.team_manage || me.perms.cards) }; }
 async function mbAdminRefunds(me) {
   const t = await mbTreasurer(me);
   need(t || me.perms.team_manage, 403, 'Only the treasurer can see refund requests.');
