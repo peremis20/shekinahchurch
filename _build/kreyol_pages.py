@@ -187,6 +187,18 @@ def main_footer():
 
 
 FOOTER = FOOTER_SIMPLE
+BLOG = {}  # Kreyol blog posts by slug, filled in build() for related_blog cards
+
+
+def blog_lookup(posts=None):
+    """Kreyol blog posts that have a real built page (not a redirect stub), by slug."""
+    out = {}
+    for x in kreyol_posts(posts):
+        f = os.path.join(OUT, 'blog', x['slug'], 'index.html')
+        if os.path.exists(f) and 'http-equiv="refresh"' in open(f, encoding='utf-8').read(4000):
+            continue
+        out[x['slug']] = x
+    return out
 
 
 def head(title, desc, url, ld):
@@ -284,6 +296,10 @@ def study_page(s, all_s):
                     p.append('<ol class="cmds">%s</ol>' % ''.join('<li>%s</li>' % e(i) for i in x['list']))
                 elif 'prayer' in x:
                     p.append('<div class="pray"><strong>%s</strong><p>%s</p></div>' % (e(x['prayer']), e(x['text'])))
+            c = sec.get('cta')  # optional: one call to action link after the section text (kreyol row 186)
+            if isinstance(c, dict) and c.get('text') and str(c.get('href', '')).startswith('/') and not str(c['href']).startswith('//'):
+                p.append('<p class="study-cta">%s<a class="btn" href="%s">%s</a></p>'
+                         % (e(c['lead']) if c.get('lead') else '', e(c['href']), e(c['text'])))
             for f in sec.get('faq', []):
                 p.append('<h3>%s</h3><p>%s</p>' % (e(f['q']), e(f['a'])))
         if any(isinstance(x, dict) and 'quote' in x for sec in art['sections'] for x in sec['p']):
@@ -300,7 +316,8 @@ def study_page(s, all_s):
     rel = [o for sl in s.get('related', []) for o in all_s if o['slug'] == sl]
     same = [o for o in all_s if o.get('theme') == s.get('theme') and o['slug'] != s['slug'] and o not in rel]
     others = (rel + same + [o for o in all_s if o['slug'] != s['slug'] and o not in rel and o not in same])[:4]
-    p.append('<h2>Lòt etid an Kreyòl</h2><div class="cards">%s</div>' % ''.join(card(o) for o in others))
+    blog = [BLOG[sl] for sl in s.get('related_blog', []) if sl in BLOG]  # optional: Kreyol blog posts as read cards (kreyol row 152)
+    p.append('<h2>Lòt etid an Kreyòl</h2><div class="cards">%s</div>' % ''.join([card(o) for o in others] + [read_card(b) for b in blog]))
     p.append('</main>' + FOOTER + PLAY_JS + '<script src="/assets/js/page-actions.js" defer></script></body></html>\n')
     return ''.join(p)
 
@@ -478,8 +495,9 @@ def write(rel, content):
 
 
 def build(posts=None):
-    global FOOTER
+    global FOOTER, BLOG
     FOOTER = main_footer()  # read again here: build.py has just rewritten the home page
+    BLOG = blog_lookup(posts)
     try:
         import importlib.util
         spec = importlib.util.spec_from_file_location('kreyol_lint', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools', 'kreyol_lint.py'))
