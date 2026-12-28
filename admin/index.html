@@ -3140,7 +3140,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       (R.length?'<ul class="gx-kl">'+R.map(function(r){return '<li><b>'+esc(r.a_name)+'</b> and <b>'+esc(r.b_name)+'</b><button type="button" class="gx-x" data-gx="krm" data-id="'+r.id+'">Remove</button></li>';}).join('')+'</ul>':'')+'</div></details>';}
   function gxForm(e){e=e||{};var isNew=!e.id;
     return '<div class="rv-form"><h3>'+(isNew?'New gift exchange':'Edit gift exchange')+'</h3><div class="rv-grid">'+
-      '<label class="rv-f t">Title<input id="gxt" maxlength="120" value="'+esc(e.title||'Secret Angel Christmas '+new Date().getFullYear())+'"></label>'+
+      '<label class="rv-f t">Title<input id="gxt" maxlength="120" value="'+esc(e.title||'Secret Angel Holiday Gift Exchange '+new Date().getFullYear())+'"></label>'+
       '<label class="rv-f">Gift range from ($)<input id="gxm" inputmode="decimal" placeholder="optional" value="'+esc(e.price_min_cents?String(e.price_min_cents/100):'')+'"></label>'+
       '<label class="rv-f">Gift limit, up to ($)<input id="gxp" inputmode="decimal" value="'+esc(e.price_cents!=null?String(e.price_cents/100):'25')+'"></label>'+
       '<label class="rv-f">Sign ups close<input id="gxs" type="date" value="'+esc(e.signup_until||'')+'"></label>'+
