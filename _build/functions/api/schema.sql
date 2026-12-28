@@ -177,3 +177,6 @@ CREATE TABLE IF NOT EXISTS mb_suggestions (id bigserial PRIMARY KEY, email text 
   event_id bigint REFERENCES cal_events(id) ON DELETE SET NULL, decided_by text, decided_at timestamptz, created_at timestamptz NOT NULL DEFAULT now());
 
 CREATE TABLE IF NOT EXISTS mb_outbox (id serial PRIMARY KEY, send_at timestamptz NOT NULL, msg jsonb NOT NULL, sent_at timestamptz, result text, created_at timestamptz NOT NULL DEFAULT now());
+
+-- Extra access outside the Team page roles (Asset Library). Kept apart so a Team page save never wipes it.
+CREATE TABLE IF NOT EXISTS admin_extra (email text PRIMARY KEY, cards boolean NOT NULL DEFAULT false, updated_by text, updated_at timestamptz DEFAULT now());

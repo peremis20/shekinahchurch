@@ -187,10 +187,13 @@ const ip = (req) => str((req.headers.get('x-forwarded-for') || '').split(',')[0]
 async function who(req) {
   const m = /^Bearer\s+(\S+)$/.exec(req.headers.get('authorization') || '');
   need(m, 401, 'Please sign in again.');
-  const a = await one(`SELECT a.email, a.role, a.title, a.perms, a.can_see_private, a.full_name FROM admin_sessions s JOIN admins a ON a.email = s.email
+  const a = await one(`SELECT a.email, a.role, a.title, a.perms, a.can_see_private, a.full_name, coalesce(x.cards, false) AS x_cards FROM admin_sessions s JOIN admins a ON a.email = s.email
+                       LEFT JOIN admin_extra x ON lower(x.email) = lower(a.email)
                        WHERE s.token_hash = $1 AND s.expires_at > now() AND a.suspended_at IS NULL`, [sha(m[1])]);
   need(a, 401, 'Please sign in again.');
-  return { email: a.email, token: m[1], full_name: a.full_name || '', ...access(a) };
+  const acc = access(a);
+  if (a.x_cards) acc.perms.cards = true; // extra access kept apart from perms, so a Team page save never wipes it
+  return { email: a.email, token: m[1], full_name: a.full_name || '', ...acc };
 }
 // Mail cards (Asset Library): admins, or anyone given the cards permission (Jimmy, Dec 27, 2026: Nakita).
 const allowCards = (me) => need(me.perms.team_manage || me.perms.cards, 403, 'You do not have access to this. Ask an admin if you need it.');
@@ -2502,12 +2505,26 @@ async function mbAdminApprovers(me, b) {
            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()`, [JSON.stringify(list), me.email]);
   return mbAdminMembers(me);
 }
+// Extra access a Team page role does not cover (Jimmy, Dec 27, 2026). Today: Asset Library (mail cards).
+async function teamExtra(me) {
+  allow(me, 'team_manage');
+  const list = await rows('SELECT lower(email) AS email, cards FROM admin_extra WHERE cards');
+  return { cards: list.map((r) => r.email) };
+}
+async function teamExtraSave(me, b) {
+  allow(me, 'team_manage');
+  const email = lower(str(b && b.email, 200));
+  need(await one('SELECT 1 FROM admins WHERE lower(email) = $1', [email]), 404, 'That person is not on the team.');
+  await q(`INSERT INTO admin_extra (email, cards, updated_by, updated_at) VALUES ($1, $2, $3, now())
+           ON CONFLICT (email) DO UPDATE SET cards = excluded.cards, updated_by = excluded.updated_by, updated_at = now()`, [email, !!(b && b.cards), me.email]);
+  return teamExtra(me);
+}
 const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdminRefunds, 'POST /mb/admin/decide': mbAdminDecide,
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
   'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers,
   'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify, 'POST /mb/admin/cards/view': cardsView, 'POST /mb/admin/cards/stats': cardsStats, 'POST /mb/admin/cards/price': cardsPriceSave,
-  'POST /mb/admin/cards/nomail': cardsNoMail, 'POST /mb/admin/cards/limit': cardsLimitSave, 'POST /mb/admin/cards/auto': cardsAuto, 'POST /mb/admin/cards/due': cardsPreviewNow };
+  'GET /mb/admin/extra': teamExtra, 'POST /mb/admin/extra': teamExtraSave, 'POST /mb/admin/cards/nomail': cardsNoMail, 'POST /mb/admin/cards/limit': cardsLimitSave, 'POST /mb/admin/cards/auto': cardsAuto, 'POST /mb/admin/cards/due': cardsPreviewNow };
 // Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
 async function mbOutbox() {
   const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 12 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");

@@ -574,7 +574,9 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   await db.query("INSERT INTO admins (email, full_name, role, title, perms) VALUES ('cardhelper@x.org', 'Card Helper', 'volunteer', 'clerk', NULL) ON CONFLICT (email) DO NOTHING");
   const CT = 'card-helper-token-1'; await db.query("INSERT INTO admin_sessions (token_hash, email, expires_at) VALUES ($1, 'cardhelper@x.org', now() + interval '1 day')", [createHash('sha256').update(CT).digest('hex')]);
   r = await mcall('/mb/admin/cards/stats', {}, CT); ok(r.status === 403, 'clerk without cards permission is refused', r);
-  await db.query(`UPDATE admins SET perms = coalesce(perms, '{}'::jsonb) || '{"cards":true}'::jsonb WHERE email = 'cardhelper@x.org'`);
+  r = await mcall('/mb/admin/extra', { email: 'cardhelper@x.org', cards: true }, CT); ok(r.status === 403, 'only team managers give extra access', r);
+  r = await mcall('/mb/admin/extra', { email: 'cardhelper@x.org', cards: true }); ok(r.status === 200 && r.j.cards.includes('cardhelper@x.org'), 'admin gives Asset Library access', r.j);
+  await db.query("UPDATE admins SET perms = '{\"meetings\":true}'::jsonb WHERE email = 'cardhelper@x.org'"); // a Team page save rewrites perms
   r = await mcall('/mb/admin/cards/stats', {}, CT); ok(r.status === 200, 'clerk with cards permission opens the dashboard', r);
   r = await mcall('/mb/admin/cards/people', { card: 'visitor' }, CT); ok(r.status === 200 && Array.isArray(r.j.items), 'clerk with cards permission sees the mail list', r.status);
   r = await mcall('/mb/admin/cards/price', { price: 2 }, CT); ok(r.status === 403, 'clerk with cards permission cannot change the price', r);
