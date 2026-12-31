@@ -776,7 +776,12 @@
    "Lè ou konnen ou se yon sèl moun konplè devan Bondye, kijan sa ka chanje fason ou pran swen tèt ou?",
    "Kiyès ou konnen ki gen pè pou moun ki mouri yo, ki bezwen tande bon nouvèl sa a?"
   ],
-  "theme": "verite"
+  "theme": "verite",
+  "related": [
+   "kisa-ki-rive-le-yon-moun-mouri",
+   "eske-lanfe-ap-boule-pou-tout-tan",
+   "kreyasyon-an-kijan-bondye-kreye-moun"
+  ]
  },
  {
   "slug": "le-w-dekouraje",
@@ -911,7 +916,12 @@
    "Èske gen yon peche ou toujou ap al repeche nan fon lanmè a?",
    "Èske gen yon moun ou bezwen padone semèn sa a?"
   ],
-  "theme": "gras"
+  "theme": "gras",
+  "related": [
+   "kisa-bib-la-di-sou-divos-ak-remaryaj",
+   "sali-pa-lagras-kijan-pou-m-sove",
+   "batem-kijan-pou-m-batize"
+  ]
  },
  {
   "slug": "kisa-bib-la-di-sou-saba-a",
@@ -1134,7 +1144,12 @@
    "Kijan konnen laverite sa a ka chanje fason ou viv lapenn ou?",
    "Si Jezi te retounen jodi a, èske ou pare pou w kontre l?"
   ],
-  "theme": "verite"
+  "theme": "verite",
+  "related": [
+   "ko-nanm-lespri-souf",
+   "dezyem-vini-jezi",
+   "eske-lanfe-ap-boule-pou-tout-tan"
+  ]
  },
  {
   "slug": "eske-konstanten-te-chanje-bib-la",
