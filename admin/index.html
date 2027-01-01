@@ -241,6 +241,114 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .al-b{height:44px;padding:0 18px;border-radius:12px;font:800 14.5px Mulish,system-ui,sans-serif;cursor:pointer;border:1.5px solid #CBD6E8;background:#fff;color:#0B2152;transition:transform .12s,box-shadow .15s}.al-b:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(16,24,40,.1)}.al-b.pri{background:linear-gradient(180deg,#2C6BE8,#1A4FC4);border:0;color:#fff;box-shadow:0 4px 12px rgba(29,95,224,.25)}
 .al-recent h4{margin:0 0 8px;font:800 13px Mulish,system-ui,sans-serif;color:#5D6A80;text-transform:uppercase;letter-spacing:.05em}.al-empty{padding:16px;border:1.5px dashed #D5DDEA;border-radius:12px;color:#6B7A93;font:600 14px Mulish,system-ui,sans-serif;text-align:center}
 .al-intro{font-size:15px}
+/* Finance (Jan 1, 2027) */
+.fn{display:flex;flex-direction:column;gap:16px;font-family:Mulish,system-ui,sans-serif}
+.fn .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fn-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.fn-who{margin:0;color:#5D6A80;font-size:14.5px;font-weight:600}
+.fn-hb,.fn-acts{display:flex;flex-wrap:wrap;gap:10px}
+.fn-tabs{margin-top:0;overflow-x:auto;scrollbar-width:none;gap:22px}.fn-tabs::-webkit-scrollbar{display:none}.fn-tabs button{white-space:nowrap}
+.fn-count{display:inline-block;background:#E2554B;color:#fff;border-radius:10px;font-size:12px;padding:0 7px;margin-left:4px;line-height:18px}
+.fn-mo{display:flex;align-items:center;gap:8px;font:700 14px Mulish,system-ui,sans-serif;color:#5D6A80}
+.fn select,.fn input[type=text],.fn input[type=date],.fn input[type=search],.fn input:not([type]),.fn input[list]{height:42px;border:1.5px solid #CBD6E8;border-radius:10px;padding:0 10px;font:600 14.5px Mulish,system-ui,sans-serif;color:#0B2152;background:#fff;min-width:0;width:100%;box-sizing:border-box}
+.fn-mo select{width:auto}
+.fn select:focus,.fn input:focus{outline:2px solid #2C6BE8;outline-offset:1px;border-color:#2C6BE8}
+.fn-tiles .stat{height:auto!important;min-height:0}
+.fn-tiles .stat b{white-space:nowrap}
+.fn-t2{grid-template-columns:minmax(0,420px)}
+.fn-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.fn-card h3,.fn-form h3{margin:0;font:800 17px Mulish,system-ui,sans-serif;color:#0B2152}
+.fn-ch{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between}
+.fn-ch>div:first-child{flex:1;min-width:220px}
+.fn-none{margin:0;padding:14px;border:1.5px dashed #D5DDEA;border-radius:12px;color:#6B7A93;font-weight:600;font-size:14px;text-align:center}
+.fn-link{border:0;background:none;color:#1A4FC4;font:800 14px Mulish,system-ui,sans-serif;cursor:pointer;padding:4px 0}
+.fn-foot{margin:0;color:#5D6A80;font-size:14px}
+.fn-todo{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:12px 14px;background:#F5F8FD;border:1px solid #E3E8F0;border-radius:12px}
+.fn-todo b{color:#0B2152}.fn-todo span{flex:1;min-width:160px;color:#5D6A80;font-size:14px}
+.fn-drow{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,40%);gap:12px;align-items:center;padding:6px 0;border-bottom:1px solid #EEF1F6}.fn-drow:last-child{border:0}
+.fn-drow b{display:block;color:#0B2152;font-size:14.5px}.fn-drow span{color:#5D6A80;font-size:13.5px}
+.fn-bar{height:10px;border-radius:6px;background:#E8EDF5;overflow:hidden}.fn-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#33A456,#1D7438)}
+.fn-bar.near i{background:linear-gradient(90deg,#F0A03C,#D9660F)}.fn-bar.over i{background:linear-gradient(90deg,#E2554B,#B42318)}
+.fn-tw{overflow-x:auto;border:1px solid #E6EBF3;border-radius:12px}
+.fn-t{width:100%;border-collapse:collapse;font-size:14px;color:#1F2A44}
+.fn-t th{background:#F4F6FA;font:800 12px Mulish,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#5D6A80;text-align:left;padding:10px 12px;white-space:nowrap}
+.fn-t td{padding:10px 12px;border-top:1px solid #EEF1F6;vertical-align:middle}
+.fn-t td small{display:block;color:#5D6A80;font-size:12.5px}
+.fn-t .num{text-align:right;font-weight:800;white-space:nowrap}.fn-t td.in{color:#1D7438}.fn-t td.out{color:#0B2152}.fn-t td.conf{color:#A84A08}
+.fn-t td.d{white-space:nowrap;color:#5D6A80;font-weight:700}
+.fn-t td.act{white-space:nowrap;text-align:right}
+.fn-t tr.void td{opacity:.55;text-decoration:line-through}
+.fn-pill{display:inline-block;border-radius:12px;padding:2px 10px;font:800 12px Mulish,system-ui,sans-serif;white-space:nowrap}
+.fn-pill.in{background:#E6F5EB;color:#1D7438}.fn-pill.out{background:#E8F0FD;color:#1450B8}.fn-pill.conf{background:#FFF1E3;color:#A84A08}.fn-pill.void{background:#FDECEA;color:#B42318}
+.fn-sm{height:32px;padding:0 10px;border-radius:9px;border:1.5px solid #CBD6E8;background:#fff;color:#0B2152;font:800 13px Mulish,system-ui,sans-serif;cursor:pointer;margin-left:6px}
+.fn-sm.del{color:#B42318;border-color:#F3C4BF}
+.fn-q{min-width:220px}
+.fn-form{border-color:#C8D9F8;box-shadow:0 8px 24px rgba(20,60,140,.08)}
+.fn-x{border:0;background:#F1F4F9;width:34px;height:34px;border-radius:10px;font-size:20px;line-height:1;cursor:pointer;color:#33415C}
+.fn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.fn-f{display:flex;flex-direction:column;gap:5px;justify-content:flex-end}.fn-f.wide,.fn-grid .wide{grid-column:1/-1}
+.fn-f label{font:800 13px Mulish,system-ui,sans-serif;color:#33415C}
+.fn-f input[type=file]{font-size:14px}
+.fn-fb{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.fn-gh{display:flex;gap:10px;flex-wrap:wrap}.fn-gh .fn-f{width:190px}
+.fn-lines td{padding:6px 8px}.fn-lines td.num input{text-align:right;max-width:120px;margin-left:auto;display:block}
+.fn-gf{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.fn-sum{flex:1;display:flex;flex-wrap:wrap;gap:6px 14px;color:#5D6A80;font-size:14px}.fn-sum b{color:#0B2152}
+.fn-gf .rv-b.pri[disabled]{opacity:.5;cursor:default}
+.fn-stmt{border:1px solid #E3E8F0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.fn-stmt>b{color:#0B2152;margin-bottom:4px}.fn-stmt>div{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-bottom:1px solid #EEF1F6;padding:4px 0}.fn-stmt .tot{font-weight:900;border:0;color:#0B2152}.fn-stmt .rv-b{align-self:flex-start;margin-top:8px}
+.rv-b svg{width:18px;height:18px}
+.fn-rq{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid #E6EBF3;border-radius:12px}
+.fn-rq .tx{flex:1;min-width:240px;display:flex;flex-direction:column;gap:3px}.fn-rq .tx>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fn-rq b{color:#0B2152}.fn-rq .tx>span{font-size:14px}.fn-rq small{color:#5D6A80;font-size:13px}
+.fn-ra{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.fn-pm{width:auto!important}
+.fn-ok{color:#1D7438;border-color:#B7DEC3}
+.fn-st{border-radius:12px;padding:2px 10px;font:800 12px Mulish,system-ui,sans-serif}.fn-st.w{background:#FFF4DA;color:#7A5200}.fn-st.a{background:#E8F0FD;color:#1450B8}.fn-st.p{background:#E6F5EB;color:#1D7438}.fn-st.d{background:#FDECEA;color:#B42318}
+.fn-dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.fn-dc{border:1px solid #E3E8F0;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px}.fn-dc.off{opacity:.6}
+.fn-dc .h{display:flex;justify-content:space-between;align-items:center;gap:8px}.fn-dc .h b{color:#0B2152;font-size:15px}.fn-dc small{color:#5D6A80;font-size:12.5px;overflow-wrap:anywhere}
+.fn-dc .n,.fn-pb .n{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:#5D6A80}.fn-dc .n b,.fn-pb .n b{color:#0B2152}
+.fn-dc .left{font-size:13.5px;color:#1D7438}.fn-dc .left.over{color:#B42318}
+.fn-pj{border:1px solid #E6EBF3;border-radius:12px;overflow:hidden}
+.fn-pb{width:100%;border:0;background:#fff;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px;text-align:left;cursor:pointer;font:inherit}
+.fn-pb:hover{background:#F8FAFD}.fn-pb .a b{display:block;color:#0B2152;font-size:15px}.fn-pb .a small{color:#5D6A80;font-size:13px}
+.fn-pb .b{display:flex;flex-direction:column;gap:5px}.fn-pb .c{font-size:14px;color:#1D7438;white-space:nowrap}.fn-pb .c.over{color:#B42318}
+.fn-pe{border-top:1px solid #EEF1F6;background:#FAFBFD;padding:8px 14px}
+.fn-pe>div{display:grid;grid-template-columns:70px minmax(0,1fr) auto auto;gap:10px;padding:6px 0;border-bottom:1px solid #EEF1F6;font-size:14px}.fn-pe>div:last-child{border:0}.fn-pe .d{color:#5D6A80;font-weight:700}.fn-pe .m{color:#5D6A80}.fn-pe b{color:#0B2152}
+.fn-pe .fn-none{margin:6px 0}
+.fn-rep{background:#fff;border:1px solid #E3E8F0;border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px;color:#13254F}
+.fn-rep header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-bottom:3px solid #0B2152;padding-bottom:12px}
+.fn-rep header small{font:800 11.5px Mulish,system-ui,sans-serif;letter-spacing:.1em;color:#1D7438}.fn-rep h2{margin:2px 0 0;font:900 24px Mulish,system-ui,sans-serif;color:#0B2152}
+.fn-rep .ad{font-size:13px;color:#5D6A80;text-align:right}
+.fn-rep .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.fn-rep .sum div{background:#F4F7FC;border-radius:10px;padding:10px 12px}.fn-rep .sum span{display:block;font-size:12.5px;color:#5D6A80;font-weight:700}.fn-rep .sum b{font-size:20px;color:#0B2152}.fn-rep .sum .in b{color:#1D7438}
+.fn-rep .cols{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.fn-rep h3{margin:0 0 6px;font:800 15px Mulish,system-ui,sans-serif;color:#0B2152}.fn-rep h4{margin:12px 0 4px;font:800 13px Mulish,system-ui,sans-serif;color:#5D6A80}
+.fn-rep .r{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #EEF1F6;font-size:14px}.fn-rep .r.t{border:0;font-weight:900}
+.fn-rep table{width:100%;border-collapse:collapse;font-size:14px}.fn-rep th,.fn-rep td{padding:6px 4px;border-bottom:1px solid #EEF1F6;text-align:right}.fn-rep th:first-child,.fn-rep td:first-child{text-align:left}.fn-rep th{font-size:12px;color:#5D6A80;text-transform:uppercase;letter-spacing:.04em}.fn-rep td.over{color:#B42318;font-weight:800}
+.fn-rep footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:13px;color:#5D6A80;border-top:1px solid #E3E8F0;padding-top:10px}
+@media(max-width:900px){.fn-two{grid-template-columns:1fr}.fn-two>div:empty{display:none}.fn-rep .sum{grid-template-columns:1fr 1fr}.fn-rep .cols{grid-template-columns:1fr}}
+@media(max-width:700px){
+  .fn-hb .rv-b,.fn-acts .rv-b{flex:1;justify-content:center}
+  .fn-tw{border:0;overflow:visible}
+  .fn-t thead{display:none}.fn-t,.fn-t tbody,.fn-t tr,.fn-t td{display:block;width:100%;box-sizing:border-box}
+  .fn-t tr{border:1px solid #E6EBF3;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}
+  .fn-t td{border:0;padding:0}
+  .fn-t td[data-l]{grid-column:1/-1;font-size:13.5px}
+  .fn-t td[data-l]:empty{display:none}
+  .fn-t td.num{grid-column:3;grid-row:1;font-size:16px}
+  .fn-t td.act{grid-column:1/-1;text-align:left}.fn-t td.act:empty{display:none}.fn-sm{margin:4px 6px 0 0}
+  .fn-lines tr{grid-template-columns:1fr 1fr}.fn-lines td[data-l]{grid-column:auto;display:flex;flex-direction:column;gap:3px}
+  .fn-lines td[data-l]::before{content:attr(data-l);font:800 12px Mulish,system-ui,sans-serif;color:#5D6A80}
+  .fn-lines td.num{grid-column:auto;grid-row:auto;font-size:inherit}
+  .fn-lines td[data-l=Giver]{grid-column:1/-1}.fn-lines td.num input{max-width:none;text-align:left}
+  .fn-lines td:last-child{grid-column:1/-1;text-align:right}
+  .fn-gf .rv-b.pri{width:100%;justify-content:center}
+  .fn-pb{grid-template-columns:1fr auto}.fn-pb .b{grid-column:1/-1;grid-row:2}
+  .fn-pe>div{grid-template-columns:60px minmax(0,1fr) auto}.fn-pe .m{display:none}
+  .fn-drow{grid-template-columns:1fr}
+  .fn-rep{padding:16px}.fn-rep .ad{text-align:left}
+  .fn-gh{width:100%}.fn-gh .fn-f{flex:1;width:auto;min-width:140px}
+  .fn-q{width:100%}
+}
 /* Send cards by hand (Dec 26, 2026) */
 .ad-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ad-tiles .stat{cursor:default;padding:16px;gap:12px}.ad-tiles .stat svg{width:34px;height:34px;margin-top:2px}.ad-tiles .stat>div{min-width:0}.ad-tiles .stat b{font-size:clamp(22px,2.3vw,32px);white-space:nowrap}.ad-tiles .stat span{font-size:15px;margin:4px 0 6px}.ad-tiles .stat:hover{transform:none}.ad-tiles .stat svg.i{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
@@ -1282,6 +1390,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
         <section id="rsvp" class="hide"><div class="rv" id="rv"></div></section>
         <section id="gifts" class="hide"><div class="rv" id="gxa"></div></section>
         <section id="reqs" class="hide"><div class="rv" id="mba"></div></section>
+        <section id="fin" class="hide"><div class="rv fn" id="fna"></div></section>
         <section id="orders" class="hide"><div class="rv" id="od"></div></section>
         <section id="giving" class="hide"><div class="rv" id="gv"></div></section>
         <section id="meetings" class="hide"><div class="rv" id="mt"></div></section>
@@ -1730,12 +1839,13 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     {k:'orders',grp:'mng',label:'Orders',icon:'ticket',title:'Orders',sub:'Any church order: shirts, meals, books, tickets, sign ups. Payments and pickup.',need:'calendar_edit',need2:'team_manage'},
     {k:'giving',hidden:true,grp:'mng',label:'Giving',icon:'money',title:'Giving Causes',sub:'The causes on the public giving page, what came in for each, and who gave.',need:'calendar_edit',need2:'team_manage'},
     {k:'reqs',grp:'mng',label:'Member Requests',icon:'money',title:'Member Requests',sub:'Refunds members ask for, their event ideas, and who has a member account.',vis:function(){return !!(MB.me&&(MB.me.treasurer||MB.me.team_manage||MB.me.calendar_edit));}},
+    {k:'fin',grp:'mng',label:'Finance',icon:'money',title:'Finance',sub:'Tithe and offerings, department money and requests, projects, refunds and reports.',vis:function(){return !!(MB.me&&MB.me.fin&&MB.me.fin.any);}},
     {k:'meetings',grp:'mng',label:'Meetings',icon:'clip',title:'Meetings',sub:'Business and board meetings: agenda, votes, action items and minutes.',need:'meetings'},
     {k:'assets',grp:'mng',label:'Asset Library',icon:'image',title:'Asset Library',sub:'Mail card designs for our Lob campaigns. One place, always up to date.'},
     {k:'reports',grp:'mng',label:'Reports',icon:'chart',title:'Reports',sub:'How the website is serving people, by the numbers.',need:'messages_manage'},
     {k:'site',grp:'mng',label:'Settings',icon:'gear',title:'Settings',sub:'Edit website content: announcement, sermons, ministries and posts.',need:'site_edit'}
   ];
-  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','gifts','orders','giving','meetings','reqs'];
+  var SECTIONS_ALL=['app','team','news','mem','site','reports','cal','proj','assets','rsvp','gifts','orders','giving','meetings','reqs','fin'];
   function navItem(k){return NAV.filter(function(n){return n.k===k;})[0];}
   var NAVG={com:'Communications',ppl:'People',mng:'Manage'}, navShut={};
   try{navShut=JSON.parse(localStorage.getItem('shk_navgrp')||'{}')||{};}catch(x){}
@@ -1764,7 +1874,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     $('bt').textContent=n.title;$('bs').textContent=n.sub;navBoot=false;
     var sec='app';
     if(k==='newsletter'&&can('email_list')&&!forceApp)sec='news';
-    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp'||k==='gifts'||k==='orders'||k==='meetings'||k==='reqs')sec=k;
+    else if(k==='mem'||k==='team'||k==='site'||k==='reports'||k==='cal'||k==='proj'||k==='assets'||k==='rsvp'||k==='gifts'||k==='orders'||k==='meetings'||k==='reqs'||k==='fin')sec=k;
     if(sec==='app'){kind=({prayer:'prayer',contact:'contact',visit:'visit',newsletter:'newsletter'})[k]||'all';if(k==='dash'||k==='messages'){}page=1;openId=null;}
     SECTIONS_ALL.forEach(function(x){$(x).classList.toggle('hide',x!==sec);});
     var T=sec==='news'?'newsletter':(sec==='mem'||sec==='team')?sec:(sec==='app'&&kind!=='all'?kind:'');if(sec==='mem'){memF=null;memK='';}
@@ -1789,6 +1899,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     if(sec==='rsvp')loadRsvp();
     if(sec==='gifts'){GX.edit=null;loadGx();}
     if(sec==='reqs')loadMb();
+    if(sec==='fin'){FN.form=null;FN.q='';FN.st=null;FN.popen=null;(MB.me?Promise.resolve():mbApi('/mb/admin/me').then(function(j){MB.me=j;})).then(loadFin);}
     if(sec==='meetings'){MT.open=null;MT.data=null;MT.edit=null;MT.search=null;MT.draft={};loadMeetings();}
     if(sec==='orders'){OD.open=null;OD.edit=null;OD.key=null;OD.view='list';loadOrders();}
     if(sec==='giving'){GV.open=null;GV.edit=null;loadGiving();}
@@ -2753,6 +2864,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function roleSel(v,dis,list){return '<select data-tr="role"'+(dis?' disabled':'')+'>'+titlesOf(list).map(function(t){return '<option value="'+t.id+'"'+(t.id===v?' selected':'')+'>'+esc(t.label)+'</option>';}).join('')+'</select>';}
   function boxes(kind,labels,on,dis){return Object.keys(labels).map(function(k){return '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-'+kind+'="'+k+'"'+(on(k)?' checked':'')+(dis?' disabled':'')+'> '+labels[k]+'</label>';}).join('');}
   var TEAMX=null; // extra access (Asset Library), kept in the members server
+  function xFin(em){return !!(TEAMX&&TEAMX.fin_view&&TEAMX.fin_view.indexOf(String(em).toLowerCase())>=0);}
   function xCards(em){return !!(TEAMX&&TEAMX.cards.indexOf(String(em).toLowerCase())>=0);}
   function team(list){window.__team=list;setTimeout(renderTK,0);
     var ts=titlesOf(list),A=list.admins||[],tl=function(a){return a.title||a.role;};
@@ -2777,6 +2889,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
           '<div class="tm-sec"><b>Full name</b><div class="tm-in"><input type="text" data-tnm maxlength="80" value="'+esc(a.full_name||'')+'" placeholder="First and last name"><button type="button" class="e" data-tnmsave>Save name</button></div></div>'+
           '<div class="tm-sec"><b>Role</b>'+roleSel(t,mine,list)+(mine?'<span class="when">You cannot change your own role. Ask another admin.</span>':'<span class="when">Upgrade or downgrade. It saves as soon as you pick.</span>')+'</div>'+
           '<div class="tm-sec"><b>Private prayers</b><label class="tm-sw"><input type="checkbox" data-tr="priv"'+(a.can_see_private?' checked':'')+(mine?' disabled':'')+'><span>'+(a.can_see_private?'Can see them':'Hidden from them')+'</span></label></div>'+
+          (!adm?'<div class="tm-sec"><b>Finance</b><label class="tm-sw"><input type="checkbox" data-tf="1"'+(xFin(a.email)?' checked':'')+(TEAMX?'':' disabled')+'><span>'+(xFin(a.email)?'Can see the finances':'No access')+'</span></label><span class="when">See totals, gifts, expenses and reports. Only the treasurer records money. Department leaders are set on the Finance page.</span></div>':'')+
           (!adm?'<div class="tm-sec"><b>Asset Library</b><label class="tm-sw"><input type="checkbox" data-tx="cards"'+(xCards(a.email)?' checked':'')+(TEAMX?'':' disabled')+'><span>'+(xCards(a.email)?'Can mail cards':'No access')+'</span></label><span class="when">Mail cards, track them and keep the do not mail list. Price, monthly limit and automatic mailing stay with admins.</span></div>':'')+
           (!mine&&!adm?'<div class="tm-sec tm-wide" data-czp="1"><b>Fine tune what they can do</b><div class="tm-cz-p"><div><b>Can do</b>'+boxes('pm',PERM_LABEL,function(k){return !!pr[k];})+'</div><div><b>Can see these messages</b>'+boxes('ar',AREA_LABEL,function(k){return ar.indexOf(k)>=0;})+'<span class="when">Everyone can read, set the status and add notes on the messages they can see.</span></div></div></div>':'')+
           (mine?'':'<div class="tm-sec tm-wide"><b>Account</b><div class="tm-in"><button type="button" class="e" data-sus="'+(sus?'0':'1')+'">'+(sus?'Reactivate':'Suspend')+'</button><button type="button" class="tm-del" data-rm="'+esc(a.email)+'">'+pjI('trash')+' Remove from team</button></div><span class="when">'+(sus?'Suspended'+(a.suspended_at?' '+esc(when(a.suspended_at)):'')+'. They cannot sign in. Reactivate to give their access back with the same settings.':'Suspend blocks sign in right away but keeps their settings. Remove deletes them from the team.')+'</span></div>')+
@@ -2784,6 +2897,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       :'<div class="pj-empty">No one on the team yet.</div>';}
   function teamSave(body){$('terr').textContent='';return api('/admin/admins/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(j){team(j);$('terr').style.color='var(--green)';$('terr').textContent='Saved.';setTimeout(function(){$('terr').textContent='';$('terr').style.color='';},2000);}).catch(function(e2){$('terr').style.color='';$('terr').textContent=e2.message;api('/admin/admins').then(team).catch(function(){});});}
   $('tlist').addEventListener('change',function(e){var row=e.target.closest('[data-em]');if(!row||e.target.hasAttribute('data-tnm'))return;
+    if(e.target.hasAttribute('data-tf')){var onf=e.target.checked;mbPost('/mb/admin/fin/access',{email:row.getAttribute('data-em'),view:onf}).then(function(j){TEAMX=j;team(window.__team);teamMsg(onf?'Finance view given.':'Finance view removed.');}).catch(function(x){e.target.checked=!onf;$('terr').style.color='';$('terr').textContent=x.message;});return;}
     if(e.target.hasAttribute('data-tx')){var on=e.target.checked;mbPost('/mb/admin/extra',{email:row.getAttribute('data-em'),cards:on}).then(function(j){TEAMX=j;team(window.__team);teamMsg(on?'Asset Library access given.':'Asset Library access removed.');}).catch(function(x){e.target.checked=!on;$('terr').style.color='';$('terr').textContent=x.message;});return;}
     var body={email:row.getAttribute('data-em'),title:row.querySelector('[data-tr=role]').value,can_see_private:row.querySelector('[data-tr=priv]').checked};
     if(e.target.hasAttribute('data-pm')||e.target.hasAttribute('data-ar')){body.perms={};row.querySelectorAll('[data-pm]').forEach(function(c){body.perms[c.getAttribute('data-pm')]=c.checked;});body.areas=[];row.querySelectorAll('[data-ar]').forEach(function(c){if(c.checked)body.areas.push(c.getAttribute('data-ar'));});}
@@ -3523,6 +3637,203 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     .then(function(){AS.pick={};toast(sent+' card'+(sent===1?'':'s')+' sent'+(live?'':' (test)')+(bad.length?'. '+bad.length+' not sent.':''));if(bad.length)window.alert('Not sent:\n'+bad.slice(0,30).join('\n'));asLoad();loadAuto();dashLoad();})
     .catch(function(x){toast(x.message);asLoad();});});
   function canCards(){return can('team_manage')||!!(MB.me&&MB.me.cards);}
+  // ---------- Finance (Jimmy, Jan 1, 2027) ----------
+  // Tithe and offerings by person, expenses, department money and requests, projects, refunds, conference, reports.
+  // The server decides who sees what: treasurer records, admins and "Finance: view" see, leaders see their own department.
+  var FN={tab:null,ov:null,month:null,people:null,lines:null,list:null,q:'',reqs:null,proj:null,popen:null,pent:null,rep:null,st:null,form:null,busy:false};
+  var FNI={up:'<path d="M12 19V5M6 11l6-6 6 6"/>',down:'<path d="M12 5v14M6 13l6 6 6-6"/>',bank:'<path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',home:'<path d="M4 20V10l8-6 8 6v10"/><path d="M9 20v-6h6v6"/>',
+    warn:'<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17v.5"/>',box:'<path d="M3 7h18v12H3z"/><path d="M8 7V4h8v3"/>',target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',print:'<path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="6"/>'};
+  function fnI(n){return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(FNI[n]||'')+'</svg>';}
+  function fnUsd(c,sign){c=Number(c||0);var a=Math.abs(c)/100,s=a.toLocaleString('en-US',{minimumFractionDigits:a%1?2:0,maximumFractionDigits:2});return (c<0?'−':(sign&&c>0?'+':''))+'$'+s;}
+  function fnDay(d){return d?rvDate(d,{month:'short',day:'numeric'}):'';}
+  function fnMonthName(m){var p=m.split('-');return new Date(+p[0],+p[1]-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});}
+  function fnRole(){return (FN.ov&&FN.ov.role)||(MB.me&&MB.me.fin)||{};}
+  function fnTabs(){var r=fnRole(),t=[];
+    if(r.view)t.push(['over','Overview'],['gifts','Tithe and offerings'],['exp','Expenses']);
+    t.push(['dept','Departments and requests'],['proj','Projects']);
+    if(r.view)t.push(['ref','Refunds'],['conf','Conference'],['rep','Reports']);return t;}
+  var FN_KIND={gift:['Tithe and offerings','in'],other_in:['Money in','in'],expense:['Expense','out'],payout:['Department payout','out'],refund:['Refund','out'],conference:['Sent to conference','conf']};
+  function fnPill(k){var x=FN_KIND[k]||[k,'out'];return '<span class="fn-pill '+x[1]+'">'+esc(x[0])+'</span>';}
+  function fnOpts(list,sel,blank){return (blank!=null?'<option value="">'+esc(blank)+'</option>':'')+list.map(function(o){var v=typeof o==='object'?o[0]:o,l=typeof o==='object'?o[1]:o;return '<option value="'+esc(v)+'"'+(String(v)===String(sel)?' selected':'')+'>'+esc(l)+'</option>';}).join('');}
+  function fnDepts(active){return ((FN.ov&&FN.ov.depts)||[]).filter(function(d){return !active||d.active;});}
+  function fnDeptOpts(sel,blank){return fnOpts(fnDepts(true).map(function(d){return [d.id,d.name];}),sel,blank);}
+  function fnProjOpts(deptId,sel){var d=fnDepts().filter(function(x){return String(x.id)===String(deptId);})[0];var L=((FN.proj&&FN.proj.projects)||[]).filter(function(p){return !d||p.dept===d.name;});
+    return fnOpts(L.map(function(p){return [p.id,p.name+(p.status==='Completed'?' (completed)':'')];}),sel,'No project');}
+  function fnField(id,label,html,wide){return '<div class="fn-f'+(wide?' wide':'')+'"><label for="'+id+'">'+esc(label)+'</label>'+html+'</div>';}
+  function fnIn(id,val,type,ph){return '<input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(type==='text'||!type?'':'')+'>';}
+  function fnSel(id,opts){return '<select id="'+id+'">'+opts+'</select>';}
+  function fnV(id){var e=$(id);return e?e.value.trim():'';}
+  function fnFile(id){var e=$(id);var f=e&&e.files&&e.files[0];if(!f)return Promise.resolve(null);if(f.size>4*1024*1024)return Promise.reject(new Error('That receipt file is too large. The limit is 4 MB.'));
+    return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok({name:f.name,data:String(r.result)});};r.onerror=function(){no(new Error('Could not read that file.'));};r.readAsDataURL(f);});}
+  function fnToday(){return (FN.ov&&FN.ov.today)||new Date().toISOString().slice(0,10);}
+  function loadFin(){var b=$('fna');if(!FN.ov)b.innerHTML='<div class="rv-empty">Loading...</div>';
+    var m=FN.month||null;
+    return mbPost('/mb/admin/fin/overview',{month:m,year:m?Number(m.slice(0,4)):null}).then(function(j){FN.ov=j;FN.month=j.month;var t=fnTabs();if(!FN.tab||!t.some(function(x){return x[0]===FN.tab;}))FN.tab=t[0][0];
+      var need=[];if(!FN.proj)need.push(mbPost('/mb/admin/fin/projects',{}).then(function(p){FN.proj=p;}).catch(function(){FN.proj={projects:[]};}));
+      if(j.role.view&&!FN.people)need.push(mbPost('/mb/admin/fin/people',{}).then(function(p){FN.people=p.people||[];}).catch(function(){FN.people=[];}));
+      return Promise.all(need).then(function(){return fnTabLoad();});}).catch(function(e){b.innerHTML='<div class="rv-empty">'+esc(e.message)+'</div>';});}
+  function fnTabLoad(){var t=FN.tab,r=fnRole(),mo=FN.month,from=mo+'-01',to=mo+'-31';
+    var p=Promise.resolve();
+    if(t==='gifts')p=mbPost('/mb/admin/fin/entries',{kind:'gift',from:FN.q?null:from,to:FN.q?null:to,q:FN.q}).then(function(j){FN.list=j.entries;});
+    else if(t==='exp')p=mbPost('/mb/admin/fin/entries',{from:FN.q?null:from,to:FN.q?null:to,q:FN.q}).then(function(j){FN.list=j.entries.filter(function(e){return e.kind==='expense'||e.kind==='payout'||e.kind==='other_in';});});
+    else if(t==='ref')p=Promise.all([mbPost('/mb/admin/fin/entries',{kind:'refund',q:FN.q}),mbPost('/mb/admin/fin/entries',{kind:'other_in',q:FN.q})]).then(function(a){FN.list=a[0].entries;FN.inlist=a[1].entries;});
+    else if(t==='conf')p=mbPost('/mb/admin/fin/entries',{kind:'conference'}).then(function(j){FN.list=j.entries;});
+    else if(t==='over')p=mbPost('/mb/admin/fin/entries',{from:from,to:to}).then(function(j){FN.list=j.entries.slice(0,12);});
+    else if(t==='dept')p=mbPost('/mb/admin/fin/requests',{}).then(function(j){FN.reqs=j.requests;});
+    else if(t==='proj')p=mbPost('/mb/admin/fin/projects',FN.popen?{id:FN.popen}:{}).then(function(j){FN.proj=j;FN.pent=j.entries||null;});
+    else if(t==='rep')p=mbPost('/mb/admin/fin/report',{month:mo}).then(function(j){FN.rep=j;});
+    return p.then(fnRender).catch(function(e){toast(e.message);fnRender();});}
+  function fnHead(){var r=fnRole(),t=fnTabs(),ov=FN.ov;
+    var who=r.treasurer?'You are the treasurer: you can record money and answer requests.':r.view?'You can see the church finances. Only the treasurer records money.':'You see your own department: its budget, requests and projects.';
+    var btns=r.treasurer?'<div class="fn-hb"><button type="button" class="rv-b pri" data-fn="go" data-t="gifts">'+I('plus')+'Record tithe and offerings</button><button type="button" class="rv-b" data-fn="form" data-f="exp">'+I('plus')+'Record expense</button></div>':'';
+    var months=[];for(var i=0;i<18;i++){var d=new Date(Number(fnToday().slice(0,4)),Number(fnToday().slice(5,7))-1-i,1);months.push([d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'),d.toLocaleDateString('en-US',{month:'long',year:'numeric'})]);}
+    var mo=r.view&&['over','gifts','exp','rep'].indexOf(FN.tab)>=0?'<div class="fn-mo"><label for="fnmo">Month</label><select id="fnmo">'+fnOpts(months,FN.month)+'</select></div>':'';
+    return '<div class="fn-top"><p class="fn-who">'+esc(who)+'</p>'+btns+'</div>'+
+      '<div class="gx-tabs fn-tabs" role="tablist">'+t.map(function(x){var n=x[0]==='dept'&&ov&&ov.waiting&&ov.waiting.n&&r.treasurer?' <span class="fn-count">'+ov.waiting.n+'</span>':'';return '<button type="button" role="tab" aria-selected="'+(FN.tab===x[0])+'" data-fn="tab" data-t="'+x[0]+'">'+esc(x[1])+n+'</button>';}).join('')+'</div>'+mo;}
+  function fnTile(cls,icon,big,label,small){return '<div class="stat '+cls+'">'+fnI(icon)+'<div><b>'+big+'</b><span>'+esc(label)+'</span>'+(small?'<small>'+small+'</small>':'')+'</div></div>';}
+  function fnTable(list,opts){opts=opts||{};if(!list||!list.length)return '<p class="fn-none">'+esc(opts.empty||'Nothing recorded yet.')+'</p>';var r=fnRole();
+    return '<div class="fn-tw"><table class="fn-t"><thead><tr><th>Date</th><th>What</th><th>Who</th><th>Fund, department or project</th><th>How</th><th class="num">Amount</th>'+(r.treasurer||opts.receipts?'<th><span class="sr">Actions</span></th>':'')+'</tr></thead><tbody>'+
+      list.map(function(e){var k=FN_KIND[e.kind]||['','out'],where=[e.fund,e.dept,e.project].filter(Boolean).join(' · ');
+        var act=(e.has_receipt?'<button type="button" class="fn-sm" data-fn="receipt" data-id="'+e.id+'">Receipt</button>':'')+(r.treasurer&&!e.voided_on?'<button type="button" class="fn-sm del" data-fn="void" data-id="'+e.id+'">Void</button>':'');
+        return '<tr'+(e.voided_on?' class="void"':'')+'><td class="d">'+esc(fnDay(e.on_date))+'</td><td>'+fnPill(e.kind)+(e.voided_on?' <span class="fn-pill void">Voided</span>':'')+'</td><td data-l="Who">'+esc(e.person||'')+(e.note?'<small>'+esc(e.note)+'</small>':'')+'</td><td data-l="Fund, department or project">'+esc(where||'')+'</td><td data-l="How">'+esc([e.method,e.ref].filter(Boolean).join(' '))+'</td><td class="num '+k[1]+'">'+fnUsd(k[1]==='in'?e.amount_cents:-e.amount_cents,true)+'</td>'+(r.treasurer||opts.receipts?'<td class="act">'+act+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div>';}
+  function fnSearch(ph){return '<label class="fn-q"><span class="sr">Search</span><input id="fnq" type="search" placeholder="'+esc(ph)+'" value="'+esc(FN.q)+'"></label>';}
+  function fnCard(title,sub,body,extra){return '<section class="al-card fn-card"><div class="fn-ch"><div><h3>'+esc(title)+'</h3>'+(sub?'<p class="al-sub">'+esc(sub)+'</p>':'')+'</div>'+(extra||'')+'</div>'+body+'</section>';}
+  function fnBar(spent,budget){var pct=budget?Math.min(100,Math.round(spent/budget*100)):0,cls=budget&&spent>budget?'over':pct>=85?'near':'';return '<div class="fn-bar '+cls+'"><i style="width:'+(budget?pct:0)+'%"></i></div>';}
+  // ---- forms shown inline on the current tab
+  function fnFormHtml(){var f=FN.form,r=fnRole();if(!f||!r.treasurer&&f!=='req')return '';var td=fnToday(),h='',title='',save='Save';
+    var how=fnSel('ff_m',fnOpts(FN.ov.methods,'Cash'));
+    if(f==='exp'){title='Record expense';h=fnField('ff_d','Department',fnSel('ff_d',fnDeptOpts('','Choose'))+'')+fnField('ff_p','Project',fnSel('ff_p',fnProjOpts('','')))+fnField('ff_who','Paid to',fnIn('ff_who','','text','Store or person'))+fnField('ff_a','Amount',fnIn('ff_a','','text','0.00'))+fnField('ff_dt','Date',fnIn('ff_dt',td,'date'))+fnField('ff_m','How',how)+fnField('ff_ref','Check number',fnIn('ff_ref',''))+fnField('ff_n','What it was for',fnIn('ff_n',''),true)+fnField('ff_f','Receipt photo or PDF','<input id="ff_f" type="file" accept="image/*,application/pdf">');save='Save expense';}
+    else if(f==='pay'){title='Give money to a department';h=fnField('ff_d','Department',fnSel('ff_d',fnDeptOpts('','Choose')))+fnField('ff_p','Project',fnSel('ff_p',fnProjOpts('','')))+fnField('ff_who','Given to',fnIn('ff_who','','text','Leader name'))+fnField('ff_a','Amount',fnIn('ff_a','','text','0.00'))+fnField('ff_dt','Date',fnIn('ff_dt',td,'date'))+fnField('ff_m','How',how)+fnField('ff_ref','Check number',fnIn('ff_ref',''))+fnField('ff_n','What it is for',fnIn('ff_n',''),true);save='Save payout';}
+    else if(f==='in'){title='Other money in';h=fnField('ff_fund','Fund',fnSel('ff_fund',fnOpts(FN.ov.funds,'Other')))+fnField('ff_d','For a department',fnSel('ff_d',fnDeptOpts('','No department')))+fnField('ff_who','From',fnIn('ff_who','','text','Fundraiser, donor, bank interest'))+fnField('ff_a','Amount',fnIn('ff_a','','text','0.00'))+fnField('ff_dt','Date',fnIn('ff_dt',td,'date'))+fnField('ff_m','How',how)+fnField('ff_n','Note',fnIn('ff_n',''),true);}
+    else if(f==='ref'){title='Record a refund';h=fnField('ff_who','Refund to',fnIn('ff_who','','text','Full name'))+fnField('ff_fund','Fund it came from',fnSel('ff_fund',fnOpts(FN.ov.funds,'Offering')))+fnField('ff_a','Amount',fnIn('ff_a','','text','0.00'))+fnField('ff_dt','Date',fnIn('ff_dt',td,'date'))+fnField('ff_m','How',how)+fnField('ff_n','Reason',fnIn('ff_n',''),true);save='Save refund';}
+    else if(f==='conf'){title='Send to the conference';h=fnField('ff_fund','Fund',fnSel('ff_fund',fnOpts(['Tithe','Missions'],'Tithe')))+fnField('ff_a','Amount',fnIn('ff_a',FN.ov.conference_owed>0?(FN.ov.conference_owed/100).toFixed(2):'','text','0.00'))+fnField('ff_dt','Date',fnIn('ff_dt',td,'date'))+fnField('ff_m','How',fnSel('ff_m',fnOpts(FN.ov.methods,'Bank transfer')))+fnField('ff_ref','Reference',fnIn('ff_ref',''))+fnField('ff_n','Note',fnIn('ff_n',''),true);save='Save';}
+    else if(f==='req'){var my=fnDepts(true).filter(function(d){return r.treasurer||(r.leads||[]).indexOf(Number(d.id))>=0;});title='Ask the treasurer for money';h=fnField('ff_d','Department',fnSel('ff_d',fnOpts(my.map(function(d){return [d.id,d.name];}),my.length===1?my[0].id:'',my.length===1?null:'Choose')))+fnField('ff_p','Project',fnSel('ff_p',fnProjOpts(my.length===1?my[0].id:'','')))+fnField('ff_a','Amount',fnIn('ff_a','','text','0.00'))+fnField('ff_by','Needed by',fnIn('ff_by','','date'))+fnField('ff_n','What is it for?',fnIn('ff_n',''),true);save='Send request';}
+    else if(f==='dept'){var d=fnDepts().filter(function(x){return String(x.id)===String(FN.fid);})[0]||{};title=d.id?'Edit '+d.name:'Add a department';h=fnField('ff_nm','Name',fnIn('ff_nm',d.name||''))+fnField('ff_b','Budget for '+FN.ov.year,fnIn('ff_b',d.id?(Number(d.budget_cents)/100):'','text','0'))+fnField('ff_l','Leaders (emails of team members)',fnIn('ff_l',(d.leaders||[]).join(', '),'text','name@example.com'),true)+(d.id?fnField('ff_act','Status',fnSel('ff_act',fnOpts([['1','Active'],['0','Not used anymore']],d.active?'1':'0'))):'');save='Save';}
+    else if(f==='open'){var o=FN.ov;title='Starting balance';h='<p class="al-sub wide">The money in the bank on the day you start using this page. Everything recorded after that date adds to it or takes from it.</p>'+fnField('ff_a','Amount in the bank',fnIn('ff_a',o.opening_date?(o.opening_cents/100).toFixed(2):'','text','0.00'))+fnField('ff_dt','On this date',fnIn('ff_dt',o.opening_date||td,'date'));}
+    return '<section class="al-card fn-form" id="fnform"><div class="fn-ch"><h3>'+esc(title)+'</h3><button type="button" class="fn-x" data-fn="close" aria-label="Close">×</button></div><div class="fn-grid">'+h+'</div><div class="fn-fb"><button type="button" class="rv-b" data-fn="close">Cancel</button><button type="button" class="rv-b pri" data-fn="save">'+esc(save)+'</button></div></section>';}
+  function fnSave(){var f=FN.form;if(FN.busy)return;var done=function(msg){FN.busy=false;FN.form=null;toast(msg);FN.proj=null;loadFin();};
+    var fail=function(x){FN.busy=false;toast(x.message);};FN.busy=true;
+    if(f==='exp'||f==='pay'||f==='in'||f==='ref'||f==='conf'){fnFile('ff_f').then(function(file){var b={kind:{exp:'expense',pay:'payout',in:'other_in',ref:'refund',conf:'conference'}[f],amount:fnV('ff_a'),on_date:fnV('ff_dt'),method:fnV('ff_m'),ref:fnV('ff_ref'),note:fnV('ff_n'),person:fnV('ff_who'),fund:fnV('ff_fund'),dept_id:fnV('ff_d')||null,project_id:fnV('ff_p')||null,file:file};
+      return mbPost('/mb/admin/fin/save',b);}).then(function(){done('Saved');}).catch(fail);}
+    else if(f==='req')mbPost('/mb/admin/fin/request',{dept_id:fnV('ff_d'),amount:fnV('ff_a'),needed_by:fnV('ff_by'),reason:fnV('ff_n'),project_id:fnV('ff_p')||null}).then(function(){done('Request sent to the treasurer');}).catch(fail);
+    else if(f==='dept'){var b=$('ff_b').value.trim();mbPost('/mb/admin/fin/dept',{id:FN.fid||null,name:fnV('ff_nm'),leaders:fnV('ff_l'),year:FN.ov.year,budget:b===''?null:b,active:$('ff_act')?$('ff_act').value==='1':true}).then(function(){done('Department saved');}).catch(fail);}
+    else if(f==='open')mbPost('/mb/admin/fin/opening',{amount:fnV('ff_a'),date:fnV('ff_dt')}).then(function(){done('Starting balance saved');}).catch(fail);
+    else FN.busy=false;}
+  // ---- tabs
+  function fnOver(){var o=FN.ov,r=fnRole(),fund={};(o.by_fund||[]).forEach(function(x){fund[x.fund]=Number(x.cents);});
+    var fl=['Tithe','Offering'].map(function(k){return k+' '+fnUsd(fund[k]||0);}).join(' · ')+(Object.keys(fund).filter(function(k){return k!=='Tithe'&&k!=='Offering';}).length?' · Other '+fnUsd(Object.keys(fund).filter(function(k){return k!=='Tithe'&&k!=='Offering';}).reduce(function(a,k){return a+fund[k];},0)):'');
+    var tiles='<div class="ad-tiles fn-tiles">'+fnTile('k-all','bank',fnUsd(o.balance_cents),'In the bank',o.opening_date?'Starting balance on '+esc(fnDay(o.opening_date))+' plus everything recorded':'Set the starting balance below')+
+      fnTile('k-prayer','up',fnUsd(o.month_in),'Came in, '+fnMonthName(o.month),esc(fl))+fnTile('k-contact','down',fnUsd(o.month_out),'Went out, '+fnMonthName(o.month),'Expenses, payouts, refunds and conference')+
+      fnTile('k-visit','home',fnUsd(Math.max(0,o.conference_owed)),'Still to send to conference','Tithe and missions not yet forwarded')+'</div>';
+    var wait=(FN.reqs||[]).length?'':'';
+    var dep=fnDepts(true).filter(function(d){return Number(d.budget_cents)||Number(d.spent_cents)||Number(d.raised_cents);});
+    var depts=fnCard('Department budgets, '+o.year,'Spent this year compared with each budget.',dep.length?dep.map(function(d){return '<div class="fn-drow"><div><b>'+esc(d.name)+'</b><span>'+fnUsd(d.spent_cents)+(Number(d.budget_cents)?' of '+fnUsd(d.budget_cents):' spent, no budget set')+'</span></div>'+fnBar(Number(d.spent_cents),Number(d.budget_cents))+'</div>';}).join(''):'<p class="fn-none">No budgets yet. Set them in Departments and requests.</p>','<button type="button" class="fn-link" data-fn="tab" data-t="dept">Manage</button>');
+    var todo='<section class="al-card fn-card"><div class="fn-ch"><h3>Waiting for you</h3><button type="button" class="fn-link" data-fn="tab" data-t="dept">See all requests</button></div>'+
+      (o.waiting.n?'<div class="fn-todo"><b>'+o.waiting.n+' department request'+(o.waiting.n>1?'s':'')+'</b><span>'+fnUsd(o.waiting.cents)+' asked for</span><button type="button" class="rv-b sec" data-fn="tab" data-t="dept">Review</button></div>':'')+
+      (o.approved.n?'<div class="fn-todo"><b>'+o.approved.n+' approved, not paid yet</b><span>'+fnUsd(o.approved.cents)+'</span><button type="button" class="rv-b sec" data-fn="tab" data-t="dept">Pay</button></div>':'')+
+      (o.member_refunds_open?'<div class="fn-todo"><b>'+o.member_refunds_open+' member refund request'+(o.member_refunds_open>1?'s':'')+'</b><span>With receipts, in Member Requests</span><button type="button" class="rv-b sec" data-fn="goreqs">Open</button></div>':'')+
+      (o.waiting.n||o.approved.n||o.member_refunds_open?'':'<p class="fn-none">Nothing waiting. All caught up.</p>')+'</section>';
+    var act=fnCard('Activity, '+fnMonthName(o.month),'Nothing is ever deleted. A mistake is voided with a reason and entered again.',fnTable(FN.list,{empty:'Nothing recorded this month yet.'}));
+    var open=r.treasurer?'<p class="fn-foot">'+(o.opening_date?'Starting balance: '+fnUsd(o.opening_cents)+' on '+esc(fnDay(o.opening_date))+'. ':'')+'<button type="button" class="fn-link" data-fn="form" data-f="open">'+(o.opening_date?'Change':'Set the starting balance')+'</button></p>':'';
+    return tiles+'<div class="fn-two">'+todo+depts+'</div>'+act+open;}
+  function fnGifts(){var r=fnRole(),o=FN.ov,L=FN.lines||(FN.lines=[fnLine(),fnLine(),fnLine()]);
+    var ppl=(FN.people||[]).map(function(p){return '<option value="'+esc(p.name)+'">';}).join('');
+    var tot={},all=0;L.forEach(function(l){var c=Math.round(Number(String(l.amount).replace(/[$,\s]/g,''))*100);if(c>0){tot[l.fund]=(tot[l.fund]||0)+c;all+=c;}});var n=L.filter(function(l){return Number(String(l.amount).replace(/[$,\s]/g,''))>0;}).length;
+    var entry=r.treasurer?'<section class="al-card fn-card"><div class="fn-ch"><div><h3>Record a Sabbath'+"'"+'s envelopes</h3><p class="al-sub">One line per envelope. Type a member'+"'"+'s name and pick it from the list so it shows on their giving statement, or leave it blank for Anonymous.</p></div>'+
+      '<div class="fn-gh">'+fnField('fn_gd','Date',fnIn('fn_gd',FN.gdate||fnToday(),'date'))+fnField('fn_gm','Usually paid by',fnSel('fn_gm',fnOpts(o.methods,FN.gm||'Cash')))+'</div></div>'+
+      '<datalist id="fnppl">'+ppl+'</datalist><div class="fn-tw"><table class="fn-t fn-lines"><thead><tr><th>Giver</th><th>Fund</th><th>For a department</th><th>How</th><th>Check number</th><th class="num">Amount</th><th><span class="sr">Remove</span></th></tr></thead><tbody>'+
+      L.map(function(l,i){return '<tr data-i="'+i+'"><td data-l="Giver"><input data-k="who" list="fnppl" value="'+esc(l.who)+'" placeholder="Anonymous" aria-label="Giver"></td><td data-l="Fund"><select data-k="fund" aria-label="Fund">'+fnOpts(o.funds,l.fund)+'</select></td><td data-l="For a department"><select data-k="dept" aria-label="For a department">'+fnDeptOpts(l.dept,'No')+'</select></td><td data-l="How"><select data-k="method" aria-label="How">'+fnOpts(o.methods,l.method||FN.gm||'Cash')+'</select></td><td data-l="Check number"><input data-k="ref" value="'+esc(l.ref)+'" aria-label="Check number"></td><td data-l="Amount" class="num"><input data-k="amount" inputmode="decimal" value="'+esc(l.amount)+'" placeholder="0.00" aria-label="Amount"></td><td><button type="button" class="fn-sm del" data-fn="rmline" data-i="'+i+'" aria-label="Remove line">×</button></td></tr>';}).join('')+'</tbody></table></div>'+
+      '<div class="fn-gf"><button type="button" class="rv-b sec" data-fn="addline">'+I('plus')+'Add a line</button><div class="fn-sum">'+Object.keys(tot).map(function(k){return '<span>'+esc(k)+' <b>'+fnUsd(tot[k])+'</b></span>';}).join('')+'</div><button type="button" class="rv-b pri" data-fn="savelines"'+(n?'':' disabled')+'>Save '+n+' gift'+(n===1?'':'s')+(all?' · '+fnUsd(all):'')+'</button></div></section>':'';
+    var years=[];for(var y=Number(fnToday().slice(0,4));y>=Number(fnToday().slice(0,4))-4;y--)years.push(String(y));
+    var st=FN.st,stHtml=st?'<div class="fn-stmt" id="fnstmt"><b>'+esc(st.name)+' · '+st.year+' giving</b>'+(st.gifts.length?st.gifts.map(function(g){return '<div><span>'+esc(fnDay(g.on_date))+' · '+esc(g.fund||'')+(g.kind==='refund'?' (refund)':'')+'</span><b>'+fnUsd(g.kind==='refund'?-g.amount_cents:g.amount_cents)+'</b></div>';}).join('')+'<div class="tot"><span>Total</span><b>'+fnUsd(st.total_cents)+'</b></div><button type="button" class="rv-b" data-fn="printstmt">'+fnI('print')+'Print or save as PDF</button>':'<p class="fn-none">No gifts recorded for this person in '+st.year+'.</p>')+'</div>':'';
+    var stmt=fnCard('Giving statement for taxes','Every gift a person gave in the year, with the total.','<div class="fn-grid">'+fnField('fn_sp','Person','<input id="fn_sp" list="fnppl2" placeholder="Start typing a name"><datalist id="fnppl2">'+ppl+'</datalist>')+fnField('fn_sy','Year',fnSel('fn_sy',fnOpts(years,String(Number(fnToday().slice(0,4))-(Number(fnToday().slice(5,7))<=3?1:0)))))+'<div class="fn-f"><button type="button" class="rv-b pri" data-fn="stmt">Make statement</button></div></div>'+stHtml);
+    var list=fnCard(FN.q?'Gifts matching "'+FN.q+'"':'Gifts, '+fnMonthName(FN.month),null,fnTable(FN.list,{empty:'No gifts recorded.'}),fnSearch('Search a name or check number'));
+    return entry+'<div class="fn-two">'+stmt+'<div></div></div>'+list;}
+  function fnLine(){return {who:'',fund:'Tithe',dept:'',method:'',ref:'',amount:''};}
+  function fnExp(){var r=fnRole();var b=r.treasurer?'<div class="fn-acts"><button type="button" class="rv-b pri" data-fn="form" data-f="exp">'+I('plus')+'Record expense</button><button type="button" class="rv-b" data-fn="form" data-f="pay">'+I('plus')+'Give money to a department</button><button type="button" class="rv-b" data-fn="form" data-f="in">'+I('plus')+'Other money in</button></div>':'';
+    return b+fnCard(FN.q?'Matching "'+FN.q+'"':'Money out, '+fnMonthName(FN.month),'Expenses, money given to departments, and other money that came in.',fnTable(FN.list,{empty:'Nothing recorded this month.',receipts:true}),fnSearch('Search who, what or check number'));}
+  function fnDept(){var r=fnRole(),o=FN.ov,rq=FN.reqs||[];
+    var reqs=rq.length?rq.map(function(x){var st={Waiting:'w',Approved:'a',Declined:'d',Paid:'p'}[x.status]||'w',d=fnDepts().filter(function(z){return String(z.id)===String(x.dept_id);})[0],left=d&&Number(d.budget_cents)?fnUsd(Number(d.budget_cents)-Number(d.spent_cents))+' left in budget':'';
+      var act='';if(r.treasurer&&x.status==='Waiting')act='<button type="button" class="rv-b fn-ok" data-fn="rq" data-a="approve" data-id="'+x.id+'">Approve</button><button type="button" class="rv-b del" data-fn="rq" data-a="decline" data-id="'+x.id+'">Decline</button>';
+      else if(r.treasurer&&x.status==='Approved')act='<select class="fn-pm" id="fnpm'+x.id+'" aria-label="Paid by">'+fnOpts(o.methods,'Zelle')+'</select><button type="button" class="rv-b pri" data-fn="rq" data-a="pay" data-id="'+x.id+'">Mark paid</button>';
+      return '<div class="fn-rq"><div class="tx"><div><b>'+esc(x.dept)+' · '+fnUsd(x.amount_cents)+'</b><span class="fn-st '+st+'">'+esc(x.status)+'</span></div><span>'+esc(x.reason)+(x.project?' · Project: '+esc(x.project):'')+'</span><small>Asked by '+esc(x.requested_name||x.requested_by)+' on '+esc(fnDay(x.sent_on))+(x.needed_by?' · needed by '+esc(fnDay(x.needed_by)):'')+(left&&x.status==='Waiting'?' · '+left:'')+(x.paid_on?' · paid '+esc(fnDay(x.paid_on)):'')+(x.note?' · Note: '+esc(x.note):'')+'</small></div>'+(act?'<div class="fn-ra">'+act+'</div>':'')+'</div>';}).join(''):'<p class="fn-none">No requests yet.</p>';
+    var canAsk=r.treasurer||(r.leads||[]).length;
+    var rqCard=fnCard('Requests from departments',r.treasurer?'The leader asks, you approve, then you mark it paid when the money is sent. The leader gets an email at each step.':'Ask the treasurer for money. You get an email when it is approved and when it is paid.',reqs,canAsk?'<button type="button" class="rv-b pri" data-fn="form" data-f="req">'+I('plus')+'Ask for money</button>':'');
+    var D=fnDepts(!r.treasurer);
+    var cards='<div class="fn-dgrid">'+D.map(function(d){var b=Number(d.budget_cents),s=Number(d.spent_cents),left=b-s;
+      return '<div class="fn-dc'+(d.active?'':' off')+'"><div class="h"><b>'+esc(d.name)+'</b>'+(r.treasurer?'<button type="button" class="fn-sm" data-fn="editdept" data-id="'+d.id+'">Edit</button>':'')+'</div><small>'+(d.leaders&&d.leaders.length?'Leader: '+esc(d.leaders.join(', ')):'No leader set')+(d.active?'':' · not used')+'</small>'+fnBar(s,b)+
+        '<div class="n"><span><b>'+fnUsd(s)+'</b> spent</span><span>'+(b?'budget '+fnUsd(b):'no budget')+'</span></div>'+(Number(d.raised_cents)?'<div class="n"><span><b>'+fnUsd(d.raised_cents)+'</b> given to it</span></div>':'')+(b?'<b class="left'+(left<0?' over':'')+'">'+(left<0?fnUsd(-left)+' over budget':fnUsd(left)+' left')+'</b>':'')+'</div>';}).join('')+'</div>';
+    var dCard=fnCard('Departments, '+o.year,'Spent counts expenses and money given to the department this year.',cards,r.treasurer?'<div class="fn-acts"><button type="button" class="rv-b pri" data-fn="form" data-f="pay">Give money to a department</button><button type="button" class="rv-b" data-fn="form" data-f="dept" data-new="1">'+I('plus')+'Add department</button></div>':'');
+    return rqCard+dCard;}
+  function fnProj(){var P=(FN.proj&&FN.proj.projects)||[],pl=0,sp=0,over=0;P.forEach(function(p){var c=Math.round(Number(p.planned||0)*100);pl+=c;sp+=Number(p.spent_cents);if(c&&Number(p.spent_cents)>c)over++;});
+    var tiles='<div class="ad-tiles fn-tiles">'+fnTile('k-all','box',fnUsd(pl),'Planned for '+P.length+' project'+(P.length===1?'':'s'),'From the Projects page')+fnTile('k-prayer','down',fnUsd(sp),'Spent so far','Expenses and payouts tagged to a project')+fnTile('k-calm','target',fnUsd(Math.max(0,pl-sp)),'Left to spend','Planned minus spent')+fnTile(over?'k-warn':'k-calm','warn',String(over),'Over budget',over?'See the red bars below':'None')+'</div>';
+    var list=P.length?P.map(function(p){var c=Math.round(Number(p.planned||0)*100),s=Number(p.spent_cents),open=String(FN.popen)===String(p.id);
+      var left=c?(s>c?fnUsd(s-c)+' over':fnUsd(c-s)+' left'):'No planned cost';
+      return '<div class="fn-pj"><button type="button" class="fn-pb" data-fn="popen" data-id="'+p.id+'" aria-expanded="'+open+'"><span class="a"><b>'+esc(p.name)+'</b><small>'+esc([p.dept,p.status,[fnDay(p.start_on),fnDay(p.end_on)].filter(Boolean).join(' to ')].filter(Boolean).join(' · '))+'</small></span><span class="b"><span class="n"><span><b>'+fnUsd(s)+'</b> spent</span><span>'+(c?'planned '+fnUsd(c):'')+'</span></span>'+fnBar(s,c)+'</span><b class="c'+(c&&s>c?' over':'')+'">'+esc(left)+'</b></button>'+
+        (open?'<div class="fn-pe">'+(FN.pent&&FN.pent.length?FN.pent.map(function(e){return '<div><span class="d">'+esc(fnDay(e.on_date))+'</span><span class="w">'+esc((FN_KIND[e.kind]||[''])[0])+': '+esc([e.person,e.note].filter(Boolean).join(', '))+'</span><span class="m">'+esc([e.method,e.ref].filter(Boolean).join(' '))+'</span><b>'+fnUsd(e.amount_cents)+'</b></div>';}).join(''):'<p class="fn-none">Nothing recorded for this project yet. Pick it when you record an expense or give money to a department.</p>')+'</div>':'')+'</div>';}).join(''):'<p class="fn-none">No projects yet. Add them on the Projects page.</p>';
+    return tiles+fnCard('Projects and their money','Tap a project to see every expense and payout recorded for it. Its actual cost on the Projects page updates by itself.',list,'<button type="button" class="rv-b" data-fn="gopj">Open the Projects page</button>');}
+  function fnRef(){var r=fnRole(),o=FN.ov;
+    var mr='<div class="fn-todo"><b>Member refund requests</b><span>'+(o.member_refunds_open?o.member_refunds_open+' waiting. ':'')+'When members pay for church things and send a receipt, approve and pay them in Member Requests. Paid ones are added here as expenses by themselves.</span><button type="button" class="rv-b sec" data-fn="goreqs">Open</button></div>';
+    return (r.treasurer?'<div class="fn-acts"><button type="button" class="rv-b pri" data-fn="form" data-f="ref">'+I('plus')+'Record a refund</button></div>':'')+fnCard('Refunds',"Money given back, such as a gift that was a mistake or an event that was cancelled. It comes off that fund's total and the person's giving statement.",mr+fnTable(FN.list,{empty:'No refunds recorded.'}),fnSearch('Search a name'));}
+  function fnConf(){var r=fnRole(),o=FN.ov;
+    return '<div class="ad-tiles fn-tiles fn-t2">'+fnTile(o.conference_owed>0?'k-visit':'k-calm','home',fnUsd(Math.max(0,o.conference_owed)),'Still to send to the conference','Tithe and missions received, minus refunds and what was already sent')+'</div>'+
+      (r.treasurer?'<div class="fn-acts"><button type="button" class="rv-b pri" data-fn="form" data-f="conf">'+I('plus')+'Record money sent to the conference</button></div>':'')+
+      fnCard('Sent to the Southwest Region Conference',null,fnTable(FN.list,{empty:'Nothing sent yet.'}));}
+  function fnRep(){var p=FN.rep;if(!p)return '';var rows=function(L,key){return L.map(function(x){return '<div class="r"><span>'+esc(x.label)+(x.n>1?' ('+x.n+')':'')+'</span><b>'+fnUsd(x[key||'cents'])+'</b></div>';}).join('');};
+    var out=[].concat(p.conference.map(function(x){return {label:'Sent to conference ('+x.label.toLowerCase()+')',cents:x.cents};}),p.expenses,p.refunds.map(function(x){return {label:'Refunds ('+x.label.toLowerCase()+')',cents:x.cents,n:x.n};}));
+    var html='<article class="fn-rep" id="fnrep"><header><div><small>TREASURER'+"'"+'S REPORT</small><h2>'+esc(fnMonthName(p.month))+'</h2></div><div class="ad">Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, Texas 76009</div></header>'+
+      '<div class="sum"><div><span>Start of month</span><b>'+(p.opening_cents==null?'Not set':fnUsd(p.opening_cents))+'</b></div><div class="in"><span>Money in</span><b>'+fnUsd(p.income_cents,true)+'</b></div><div class="out"><span>Money out</span><b>'+fnUsd(-p.out_cents)+'</b></div><div class="end"><span>End of month</span><b>'+(p.closing_cents==null?'Not set':fnUsd(p.closing_cents))+'</b></div></div>'+
+      '<div class="cols"><section><h3>Money in</h3>'+(p.income.length?rows(p.income):'<p class="fn-none">None</p>')+'<div class="r t"><span>Total in</span><b>'+fnUsd(p.income_cents)+'</b></div>'+(p.raised.length?'<h4>Given to departments (included above)</h4>'+rows(p.raised):'')+'</section>'+
+      '<section><h3>Money out</h3>'+(out.length?rows(out):'<p class="fn-none">None</p>')+'<div class="r t"><span>Total out</span><b>'+fnUsd(p.out_cents)+'</b></div></section></div>'+
+      (p.depts.length?'<section><h3>Department budgets, year to date</h3><table><thead><tr><th>Department</th><th>Budget</th><th>Given to it</th><th>Spent</th><th>Left</th></tr></thead><tbody>'+p.depts.map(function(d){var b=Number(d.budget_cents),s=Number(d.spent_cents);return '<tr><td>'+esc(d.name)+'</td><td>'+(b?fnUsd(b):'')+'</td><td>'+(Number(d.raised_cents)?fnUsd(d.raised_cents):'')+'</td><td>'+fnUsd(s)+'</td><td class="'+(b&&s>b?'over':'')+'">'+(b?fnUsd(b-s):'')+'</td></tr>';}).join('')+'</tbody></table></section>':'')+
+      (p.projects.length?'<section><h3>Projects</h3><table><thead><tr><th>Project</th><th>This month</th><th>Spent so far</th><th>Planned</th><th>Left</th></tr></thead><tbody>'+p.projects.map(function(x){var c=Math.round(Number(x.planned||0)*100),s=Number(x.spent_cents);return '<tr><td>'+esc(x.name)+'</td><td>'+fnUsd(x.month_cents)+'</td><td>'+fnUsd(s)+'</td><td>'+(c?fnUsd(c):'')+'</td><td class="'+(c&&s>c?'over':'')+'">'+(c?fnUsd(c-s):'')+'</td></tr>';}).join('')+'</tbody></table></section>':'')+
+      '<footer><span>Still to send to conference: <b>'+fnUsd(Math.max(0,FN.ov.conference_owed))+'</b></span><span>Prepared '+esc(rvDate(fnToday(),{month:'short',day:'numeric',year:'numeric'}))+'</span></footer></article>';
+    return '<div class="fn-acts"><button type="button" class="rv-b pri" data-fn="printrep">'+fnI('print')+'Print or save as PDF</button></div>'+html;}
+  function fnRender(){var b=$('fna');if(!FN.ov)return;var t=FN.tab,body='';
+    body=t==='over'?fnOver():t==='gifts'?fnGifts():t==='exp'?fnExp():t==='dept'?fnDept():t==='proj'?fnProj():t==='ref'?fnRef():t==='conf'?fnConf():t==='rep'?fnRep():'';
+    b.innerHTML=fnHead()+fnFormHtml()+body;if(FN.form){var f=$('fnform');if(f&&f.scrollIntoView)f.scrollIntoView({block:'nearest'});}}
+  function fnPrint(el,title){if(!el)return;var w=window.open('','_blank');if(!w){toast('Allow pop ups to print.');return;}
+    var css='body{font:14px/1.5 Mulish,Segoe UI,system-ui,sans-serif;color:#13254F;margin:32px}h2{margin:2px 0;font-size:24px}h3{font-size:15px;margin:18px 0 6px}h4{font-size:13px;margin:12px 0 4px;color:#5D6A80}small{font-size:11px;letter-spacing:.08em;color:#1D7438;font-weight:800}header{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #0B2152;padding-bottom:10px}.ad{text-align:right;font-size:12px;color:#5D6A80}.sum{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}.sum div{background:#F4F7FC;border-radius:8px;padding:8px 10px}.sum span{display:block;font-size:12px;color:#5D6A80}.sum b{font-size:18px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}.r{display:flex;justify-content:space-between;border-bottom:1px solid #EEF2F8;padding:4px 0}.r.t{font-weight:900;border:0}table{width:100%;border-collapse:collapse}th,td{text-align:right;padding:4px 0;border-bottom:1px solid #EEF2F8}th:first-child,td:first-child{text-align:left}th{font-size:12px;color:#5D6A80}.over{color:#B42318}footer{display:flex;justify-content:space-between;margin-top:18px;font-size:12px;color:#5D6A80;border-top:1px solid #E3E8F0;padding-top:8px}.fn-stmt div{display:flex;justify-content:space-between;border-bottom:1px solid #EEF2F8;padding:4px 0}.tot{font-weight:900}button{display:none}.fn-none{color:#5D6A80}';
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body>'+el.outerHTML+'</body></html>');w.document.close();w.focus();setTimeout(function(){w.print();},300);}
+  function fnReceipt(id){mbPost('/mb/admin/fin/receipt',{id:id}).then(function(j){var bin=atob(j.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var url=URL.createObjectURL(new Blob([u],{type:j.type||'application/octet-stream'}));window.open(url,'_blank');setTimeout(function(){URL.revokeObjectURL(url);},60000);}).catch(function(e){toast(e.message);});}
+  function fnSyncLines(){var rows=document.querySelectorAll('#fna .fn-lines tbody tr');rows.forEach(function(tr){var i=Number(tr.getAttribute('data-i')),l=FN.lines[i];if(!l)return;tr.querySelectorAll('[data-k]').forEach(function(el){l[el.getAttribute('data-k')]=el.value;});});
+    if($('fn_gd'))FN.gdate=$('fn_gd').value;if($('fn_gm'))FN.gm=$('fn_gm').value;}
+  $('fna').addEventListener('click',function(e){var t=e.target.closest('[data-fn]');if(!t)return;var a=t.getAttribute('data-fn'),id=t.getAttribute('data-id');
+    if(a==='tab'||a==='go'){if(FN.lines)fnSyncLines();FN.tab=t.getAttribute('data-t');FN.form=null;FN.q='';FN.st=null;fnTabLoad();window.scrollTo(0,0);}
+    else if(a==='form'){FN.form=t.getAttribute('data-f');FN.fid=t.getAttribute('data-new')?null:FN.fid;if(FN.form==='dept'&&t.getAttribute('data-new'))FN.fid=null;if(FN.lines)fnSyncLines();fnRender();}
+    else if(a==='editdept'){FN.form='dept';FN.fid=id;fnRender();}
+    else if(a==='close'){FN.form=null;fnRender();}
+    else if(a==='save')fnSave();
+    else if(a==='addline'){fnSyncLines();FN.lines.push(fnLine());fnRender();var ins=document.querySelectorAll('#fna .fn-lines input[data-k=who]');if(ins.length)ins[ins.length-1].focus();}
+    else if(a==='rmline'){fnSyncLines();FN.lines.splice(Number(t.getAttribute('data-i')),1);if(!FN.lines.length)FN.lines.push(fnLine());fnRender();}
+    else if(a==='savelines'){fnSyncLines();var ppl={};(FN.people||[]).forEach(function(p){ppl[p.name.toLowerCase()]=p.id;});
+      var rows=FN.lines.filter(function(l){return Number(String(l.amount).replace(/[$,\s]/g,''))>0;}).map(function(l){var mid=ppl[String(l.who).trim().toLowerCase()];return {member_id:mid||null,person:mid?null:String(l.who).trim(),fund:l.fund,dept_id:l.dept||null,method:l.method,ref:l.ref,amount:l.amount};});
+      if(!rows.length||FN.busy)return;FN.busy=true;t.disabled=true;
+      mbPost('/mb/admin/fin/batch',{on_date:FN.gdate||fnToday(),method:FN.gm||'Cash',rows:rows}).then(function(j){FN.busy=false;FN.lines=null;toast('Saved '+j.saved+' gift'+(j.saved===1?'':'s')+', '+fnUsd(j.total_cents));loadFin();}).catch(function(x){FN.busy=false;t.disabled=false;toast(x.message);});}
+    else if(a==='void'){var why=window.prompt('Why are you voiding this entry? (It stays in the records, marked voided.)');if(!why)return;mbPost('/mb/admin/fin/void',{id:id,reason:why}).then(function(){toast('Voided');FN.proj=null;loadFin();}).catch(function(x){toast(x.message);});}
+    else if(a==='receipt')fnReceipt(id);
+    else if(a==='rq'){var act=t.getAttribute('data-a'),body={id:id,action:act};if(act==='decline'){var n=window.prompt('Reason for declining (the leader will see it). Optional:');if(n===null)return;body.note=n;}
+      if(act==='pay'){body.method=$('fnpm'+id)?$('fnpm'+id).value:null;if(!window.confirm('Mark this request paid'+(body.method?' by '+body.method:'')+'? It will be recorded as money given to the department.'))return;}
+      mbPost('/mb/admin/fin/decide',body).then(function(j){FN.reqs=j.requests;toast(act==='approve'?'Approved. The leader was told.':act==='pay'?'Marked paid':'Declined');FN.proj=null;loadFin();}).catch(function(x){toast(x.message);});}
+    else if(a==='popen'){FN.popen=String(FN.popen)===String(id)?null:id;fnTabLoad();}
+    else if(a==='stmt'){var nm=fnV('fn_sp'),p=(FN.people||[]).filter(function(x){return x.name.toLowerCase()===nm.toLowerCase();})[0];if(!nm){toast('Type the person'+"'"+'s name.');return;}
+      mbPost('/mb/admin/fin/statement',{member_id:p?p.id:null,person:p?null:nm,year:fnV('fn_sy')}).then(function(j){FN.st=j;fnRender();}).catch(function(x){toast(x.message);});}
+    else if(a==='printstmt'){var s=FN.st;var el=document.createElement('div');el.innerHTML='<header><div><small>GIVING STATEMENT</small><h2>'+esc(s.name)+'</h2><div>'+esc(s.address||'')+'</div></div><div class="ad">Shekinah Haitian Seventh-day Adventist Church<br>205 E Carver St, Alvarado, Texas 76009</div></header><h3>Gifts in '+s.year+'</h3>'+$('fnstmt').innerHTML+'<p>No goods or services were given in return for these gifts.</p>';fnPrint(el,'Giving statement '+s.name+' '+s.year);}
+    else if(a==='printrep')fnPrint($('fnrep'),'Treasurer report '+fnMonthName(FN.month));
+    else if(a==='goreqs')go('reqs');
+    else if(a==='gopj')go('proj');
+  });
+  $('fna').addEventListener('change',function(e){var t=e.target;
+    if(t.id==='fnmo'){FN.month=t.value;FN.form=null;loadFin();}
+    else if(t.id==='ff_d'&&$('ff_p')){$('ff_p').innerHTML=fnProjOpts(t.value,'');}
+    else if(t.closest('.fn-lines')){fnSyncLines();var keep=document.activeElement&&document.activeElement.getAttribute('data-k');if(t.getAttribute('data-k')!=='who')fnRender();}
+    else if(t.id==='fn_gm'||t.id==='fn_gd')fnSyncLines();});
+  $('fna').addEventListener('input',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-k')==='amount'){fnSyncLines();var all=0,n=0,tot={};FN.lines.forEach(function(l){var c=Math.round(Number(String(l.amount).replace(/[$,\s]/g,''))*100);if(c>0){all+=c;n++;tot[l.fund]=(tot[l.fund]||0)+c;}});
+      var s=document.querySelector('#fna .fn-sum');if(s)s.innerHTML=Object.keys(tot).map(function(k){return '<span>'+esc(k)+' <b>'+fnUsd(tot[k])+'</b></span>';}).join('');var bt=document.querySelector('#fna [data-fn=savelines]');if(bt){bt.disabled=!n;bt.textContent='Save '+n+' gift'+(n===1?'':'s')+(all?' · '+fnUsd(all):'');}}});
+  $('fna').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='fnq'){FN.q=e.target.value.trim();fnTabLoad();}});
+  $('fna').addEventListener('search',function(e){if(e.target.id==='fnq'){FN.q=e.target.value.trim();fnTabLoad();}},true);
+
   function loadAssets(){
     if(!MB.me&&!can('team_manage')){mbApi('/mb/admin/me').then(function(j){MB.me=j;dashLoad();asLoad();}).catch(function(){});}
     dashLoad();asLoad();
