@@ -944,6 +944,47 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
     r = await call('POST', '/mb/admin/idea', { token: MT.cal, body: { id: iid, approve: true } });
     { const ev = await db.query("SELECT id, is_public FROM cal_events WHERE title = 'Youth picnic'"); ok(r.status === 200 && ev.rows.length === 1 && r.j.ideas[0].status === 'Approved' && String(r.j.ideas[0].event_id) === String(ev.rows[0].id), 'mb: approving puts the event on the calendar', r.j); }
     r = await call('POST', '/mb/admin/idea', { token: MT.cal, body: { id: iid, approve: false } }); ok(r.status === 400, 'mb: an idea is answered once');
+    // ---- finance ----
+    { const F = (path, body, tok) => call('POST', '/mb/admin/fin/' + path, { token: tok, body });
+      r = await F('overview', {}, MT.plain); ok(r.status === 403, 'fin: someone with no finance role is refused');
+      r = await F('overview', {}, MT.treas); ok(r.status === 200 && r.j.role.treasurer && r.j.depts.length >= 10, 'fin: treasurer opens finance, departments seeded', r.j.role);
+      const deacons = r.j.depts.find((d) => d.name === 'Deacons'), youth = r.j.depts.find((d) => d.name === 'Youth');
+      r = await F('entries', { kind: 'expense' }, MT.treas); ok(r.j.entries.some((e) => e.mb_refund_id && Number(e.amount_cents) === 4550 && Number(e.dept_id) === Number(deacons.id)), 'fin: a paid member refund is in the books as a Deacons expense', r.j.entries);
+      r = await F('batch', { on_date: '2027-01-02', method: 'Cash', rows: [{ person: 'Jean Paul', fund: 'Tithe', amount: '100' }, { person: 'Jean Paul', fund: 'Offering', amount: '20', method: 'Check', ref: '1001' }, { fund: 'Offering', amount: '15', dept_id: youth.id }] }, MT.treas);
+      ok(r.status === 200 && r.j.saved === 3 && r.j.total_cents === 13500, 'fin: a Sabbath of envelopes is saved at once', r.j);
+      r = await F('batch', { rows: [{ person: 'X', amount: 'abc' }] }, MT.treas); ok(r.status === 400 && /Line 1/.test(r.j.error), 'fin: a bad line is named');
+      r = await F('save', { kind: 'gift', amount: '5' }, MT.plain); ok(r.status === 403, 'fin: only the treasurer records money');
+      const pid = (await db.query("INSERT INTO projects (name, dept, cost) VALUES ('Fin test retreat', 'Youth', 500) RETURNING id")).rows[0].id;
+      r = await F('save', { kind: 'expense', amount: '80', dept_id: youth.id, person: 'Camp', project_id: pid, on_date: '2027-01-03', file: { name: 'r.png', data: PNG } }, MT.treas); const ex = r.j.id;
+      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(r.status === 200 && Number(p.actual_cost) === 80, 'fin: a project expense fills in its actual cost', p); }
+      r = await F('receipt', { id: ex }, MT.treas); ok(r.j.data === PNG, 'fin: the receipt opens');
+      r = await F('save', { kind: 'expense', amount: '10', person: 'X' }, MT.treas); ok(r.status === 400 && /department/.test(r.j.error), 'fin: an expense needs a department');
+      r = await F('void', { id: ex }, MT.treas); ok(r.status === 400, 'fin: void needs a reason');
+      r = await F('void', { id: ex, reason: 'Typed twice' }, MT.treas);
+      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(r.status === 200 && Number(p.actual_cost) === 0, 'fin: voiding takes it back off the project', p); }
+      r = await F('void', { id: ex, reason: 'Again' }, MT.treas); ok(r.status === 400, 'fin: no double void');
+      r = await F('dept', { id: youth.id, name: 'Youth', leaders: 'plain@x.org', year: 2027, budget: '1000' }, MT.treas); ok(r.status === 200, 'fin: treasurer sets a leader and budget', r);
+      r = await F('overview', { year: 2027 }, MT.plain); ok(r.status === 200 && !r.j.role.view && r.j.depts.length === 1 && Number(r.j.depts[0].budget_cents) === 100000 && Number(r.j.depts[0].raised_cents) === 1500 && r.j.month_in === undefined, 'fin: a leader sees only their department, no totals', r.j);
+      r = await F('entries', {}, MT.plain); ok(r.status === 403, 'fin: a leader never sees who gave');
+      r = await F('request', { dept_id: deacons.id, amount: '50', reason: 'Cups' }, MT.plain); ok(r.status === 403, 'fin: a leader asks only for their department');
+      let m1 = mails.length; r = await F('request', { dept_id: youth.id, amount: '60', reason: 'Retreat snacks', project_id: pid }, MT.plain); const rq = r.j.id;
+      ok(r.status === 200 && mails.slice(m1).some((x) => x.tag === 'fin-request' && x.to === 'treas@x.org'), 'fin: request reaches the treasurer', r.j);
+      r = await F('decide', { id: rq, action: 'pay' }, MT.treas); ok(r.status === 400, 'fin: approve before paying');
+      m1 = mails.length; r = await F('decide', { id: rq, action: 'approve' }, MT.treas); ok(r.j.requests.find((x) => x.id == rq).status === 'Approved' && mails.slice(m1).some((x) => x.to === 'plain@x.org'), 'fin: approved and the leader is told');
+      r = await F('decide', { id: rq, action: 'pay', method: 'Zelle' }, MT.treas); ok(r.j.requests.find((x) => x.id == rq).status === 'Paid', 'fin: marked paid');
+      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(Number(p.actual_cost) === 60, 'fin: the payout counts on the project', p); }
+      r = await F('projects', { id: pid }, MT.plain); ok(r.status === 200 && r.j.projects.every((x) => x.dept === 'Youth') && Number(r.j.projects.find((x) => x.id == pid).spent_cents) === 6000 && r.j.entries.length === 1, 'fin: leader sees their project spending', r.j);
+      r = await F('save', { kind: 'conference', amount: '40', fund: 'Tithe', on_date: '2027-01-05' }, MT.treas); ok(r.status === 200, 'fin: tithe sent to the conference');
+      r = await F('opening', { amount: '1000', date: '2026-12-31' }, MT.treas); ok(r.status === 200 && r.j.opening_cents === 100000, 'fin: starting balance set');
+      r = await F('overview', { year: 2027, month: '2027-01' }, MT.treas);
+      ok(r.j.conference_owed === 6000 && r.j.month_in === 13500 && r.j.balance_cents === 100000 + 13500 - 4550 - 6000 - 4000, 'fin: overview adds up', { owed: r.j.conference_owed, inn: r.j.month_in, bal: r.j.balance_cents, out: r.j.month_out });
+      r = await F('statement', { person: 'Jean Paul', year: 2027 }, MT.treas); ok(r.j.total_cents === 12000 && r.j.gifts.length === 2, 'fin: giving statement', r.j);
+      r = await F('report', { month: '2027-01' }, MT.treas); ok(r.j.income_cents === 13500 && r.j.opening_cents === 100000 && r.j.raised.some((x) => x.label === 'Youth') && r.j.projects.length === 1, 'fin: monthly report', r.j);
+      r = await F('access', { email: 'plain@x.org', view: true }, MT.treas); ok(r.status === 403, 'fin: only team managers give view access');
+      r = await F('access', { email: 'plain@x.org', view: true }, O); ok(r.status === 200 && r.j.fin_view.includes('plain@x.org'), 'fin: admin gives view access');
+      r = await F('entries', {}, MT.plain); ok(r.status === 200 && r.j.entries.length >= 4, 'fin: with view access the person sees the books');
+      r = await F('save', { kind: 'gift', amount: '5' }, MT.plain); ok(r.status === 403, 'fin: view access still cannot record');
+    }
     r = await call('POST', '/mb/admin/remove', { token: O, body: { email: 'mia@x.org' } }); ok(r.status === 200 && !r.j.members.length, 'mb: admin removes a member');
     r = await call('GET', '/mb/mine', { token: M }); ok(r.status === 401, 'mb: a removed member is signed out');
   }

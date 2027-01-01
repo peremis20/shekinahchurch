@@ -2436,7 +2436,7 @@ async function mbReceipt(u, b, staff) {
   return { name: r.receipt_name, type: r.receipt_type, data: String(r.data || '').replace(/\s+/g, '') };
 }
 // --- team side
-async function mbAdminMe(me) { return { treasurer: await mbTreasurer(me), team_manage: !!me.perms.team_manage, calendar_edit: !!me.perms.calendar_edit, cards: !!(me.perms.team_manage || me.perms.cards) }; }
+async function mbAdminMe(me) { const f = await finRole(me); return { treasurer: await mbTreasurer(me), team_manage: !!me.perms.team_manage, calendar_edit: !!me.perms.calendar_edit, cards: !!(me.perms.team_manage || me.perms.cards), fin: { treasurer: f.treasurer, view: f.view, leads: f.leads, any: f.any } }; }
 async function mbAdminRefunds(me) {
   const t = await mbTreasurer(me);
   need(t || me.perms.team_manage, 403, 'Only the treasurer can see refund requests.');
@@ -2451,6 +2451,7 @@ async function mbAdminDecide(me, b) {
   need(!(st === 'Paid' && r.status !== 'Approved' && r.status !== 'Paid'), 400, 'Approve the request before marking it paid.');
   await q(`UPDATE mb_refunds SET status = $2, note = $3, decided_by = CASE WHEN $2 = 'Paid' THEN decided_by ELSE $4 END,
            decided_at = CASE WHEN $2 = 'Paid' THEN decided_at ELSE now() END, paid_at = CASE WHEN $2 = 'Paid' THEN now() ELSE paid_at END WHERE id = $1`, [r.id, st, note, me.email]);
+  if (st === 'Paid') await finFromMbRefund(me, r.id);
   const amt = usd(Math.round(Number(r.amount) * 100)), first = String(r.name || '').split(' ')[0] || 'there';
   const line = st === 'Approved' ? `Good news: your refund of ${amt} was approved. You will hear again when it is paid.` : st === 'Paid' ? `Your refund of ${amt} has been paid.` : `Your refund request of ${amt} was not approved.`;
   await mail({ to: r.email, subject: 'Your refund request: ' + (st === 'Declined' ? 'not approved' : st.toLowerCase()), tag: 'refund-status', reply_to: me.email,
@@ -2519,8 +2520,8 @@ async function mbAdminApprovers(me, b) {
 // Extra access a Team page role does not cover (Jimmy, Dec 27, 2026). Today: Asset Library (mail cards).
 async function teamExtra(me) {
   allow(me, 'team_manage');
-  const list = await rows('SELECT lower(email) AS email, cards FROM admin_extra WHERE cards');
-  return { cards: list.map((r) => r.email) };
+  const list = await rows('SELECT lower(email) AS email, cards, coalesce(fin_view, false) AS fin_view FROM admin_extra WHERE cards OR fin_view');
+  return { cards: list.filter((r) => r.cards).map((r) => r.email), fin_view: list.filter((r) => r.fin_view).map((r) => r.email) };
 }
 async function teamExtraSave(me, b) {
   allow(me, 'team_manage');
@@ -2530,12 +2531,367 @@ async function teamExtraSave(me, b) {
            ON CONFLICT (email) DO UPDATE SET cards = excluded.cards, updated_by = excluded.updated_by, updated_at = now()`, [email, !!(b && b.cards), me.email]);
   return teamExtra(me);
 }
+// ---------- Finance (Jimmy, Jan 1, 2027) ----------
+// Admin > Manage > Finance. Money in (tithe and offerings by person), money out (expenses, department payouts,
+// refunds, tithe sent to the conference), yearly department budgets, department money requests, receipts and a
+// monthly board report. Entries are never edited or deleted: a mistake is voided with a reason and entered again.
+// Who: the treasurer (Member Requests "refund approvers") records and approves; admins and anyone given
+// "Finance: view" on the Team page can see everything; department leaders see only their own department.
+const FIN_FUNDS = ['Tithe', 'Offering', 'Building Fund', 'Missions', 'Other'];
+const FIN_METHODS = ['Cash', 'Check', 'Zelle', 'Cash App', 'Adventist Giving', 'Card', 'Bank transfer', 'Other'];
+const FIN_KINDS = ['gift', 'other_in', 'expense', 'payout', 'refund', 'conference'];
+const FIN_IN = "('gift','other_in')", FIN_OUT = "('expense','payout','refund','conference')";
+const FIN_COLS = `e.id, e.kind, e.fund, e.amount_cents::bigint AS amount_cents, to_char(e.on_date, 'YYYY-MM-DD') AS on_date, e.member_id, e.person, e.method, e.ref,
+  e.dept_id, d.name AS dept, e.project_id, p.name AS project, e.note, e.request_id, e.mb_refund_id, e.created_by, to_char(e.created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS entered_on,
+  to_char(e.voided_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS voided_on, e.voided_by, e.void_reason, (r.entry_id IS NOT NULL) AS has_receipt`;
+const FIN_FROM = 'fin_entries e LEFT JOIN fin_depts d ON d.id = e.dept_id LEFT JOIN projects p ON p.id = e.project_id LEFT JOIN fin_receipts r ON r.entry_id = e.id';
+async function finDeptsSeed() {
+  const n = await one('SELECT count(*)::int AS n FROM fin_depts');
+  if (n && n.n) return;
+  let i = 0;
+  for (const name of MB_DEPTS) await q('INSERT INTO fin_depts (name, sort) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING', [name, ++i]);
+}
+async function finRole(me) {
+  const t = await mbTreasurer(me);
+  const x = await one('SELECT coalesce(fin_view, false) AS v FROM admin_extra WHERE lower(email) = lower($1)', [me.email]);
+  const view = t || !!me.perms.team_manage || !!(x && x.v);
+  const lead = await rows('SELECT id FROM fin_depts WHERE active AND $1 = ANY(leaders)', [lower(me.email)]);
+  return { treasurer: t, view, leads: lead.map((r) => Number(r.id)), any: view || lead.length > 0 };
+}
+const finNeedT = (r) => need(r.treasurer, 403, 'Only the treasurer can record money or approve requests.');
+const finNeedV = (r) => need(r.view, 403, 'You do not have access to the church finances. Ask an admin if you need it.');
+const finYear = (v) => { const y = Number(v); return y >= 2000 && y <= 2100 ? Math.floor(y) : null; };
+const finMonth = (v) => (/^\d{4}-(0[1-9]|1[0-2])$/.test(String(v || '')) ? String(v) : null);
+async function finToday() { return todayCt(); }
+function finFile(b) {
+  const f = b && b.file && typeof b.file === 'object' ? b.file : null;
+  if (!f || !f.data) return null;
+  const name = str(f.name, 160).replace(/[\\/:*?"<>|]+/g, '_') || 'receipt.jpg', ext = (name.split('.').pop() || '').toLowerCase();
+  need(MB_FILE[ext], 400, 'The receipt must be a photo or a PDF.');
+  const data = String(f.data).replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+  need(/^[A-Za-z0-9+/]+=*$/.test(data), 400, 'Could not read that file.');
+  const size = Math.floor(data.length * 3 / 4);
+  need(size > 0 && size <= 4 * 1024 * 1024, 413, 'That receipt file is too large. The limit is 4 MB.');
+  return { name, type: MB_FILE[ext], data };
+}
+// A project's actual cost (Projects page) is what Finance recorded for it: expenses and payouts, not voided.
+async function finProjSync(pid) {
+  if (!pid) return;
+  await q(`UPDATE projects SET actual_cost = (SELECT coalesce(sum(amount_cents), 0) FROM fin_entries WHERE project_id = $1 AND voided_at IS NULL AND kind IN ('expense','payout')) / 100.0,
+    updated_at = now() WHERE id = $1`, [pid]);
+}
+async function finProject(v, dept) {
+  if (!v) return null;
+  const p = await one('SELECT id, name, dept FROM projects WHERE id = $1', [idOf(v)]);
+  need(p, 400, 'That project was not found.');
+  return Number(p.id);
+}
+async function finInsert(me, e) {
+  const r = await wrote(`INSERT INTO fin_entries (kind, fund, amount_cents, on_date, member_id, person, method, ref, dept_id, note, request_id, mb_refund_id, project_id, created_by)
+    VALUES ($1, $2, $3, $4::date, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+    [e.kind, e.fund || null, e.amount_cents, e.on_date, e.member_id || null, e.person || null, e.method || null, e.ref || null, e.dept_id || null, e.note || null, e.request_id || null, e.mb_refund_id || null, e.project_id || null, me.email]);
+  if (e.project_id) await finProjSync(e.project_id);
+  return r && r.id;
+}
+async function finClean(me, b) {
+  const kind = FIN_KINDS.includes(b.kind) ? b.kind : null;
+  need(kind, 400, 'Choose what kind of entry this is.');
+  const amount = cents(b.amount);
+  need(isFinite(amount) && amount > 0 && amount <= 100000000, 400, 'Please enter the amount, like 45.99.');
+  const on = dayOf(b.on_date) || await finToday();
+  const e = { kind, amount_cents: amount, on_date: on, method: FIN_METHODS.includes(b.method) ? b.method : null, ref: str(b.ref, 80), note: str(b.note, 1000) };
+  if (kind === 'gift' || kind === 'refund') {
+    e.fund = FIN_FUNDS.includes(b.fund) ? b.fund : 'Offering';
+    e.member_id = b.member_id ? Number(idOf(b.member_id)) : null;
+    e.person = str(b.person, 160);
+    if (e.member_id) { const m = await one("SELECT trim(coalesce(first_name,'') || ' ' || coalesce(last_name,'')) AS n FROM members WHERE id = $1", [e.member_id]); need(m, 400, 'That member was not found.'); e.person = m.n; }
+    if (kind === 'gift' && !e.person) e.person = 'Anonymous';
+    if (b.dept_id) { e.dept_id = Number(idOf(b.dept_id)); need(await one('SELECT 1 FROM fin_depts WHERE id = $1', [e.dept_id]), 400, 'That department was not found.'); }
+    need(kind !== 'refund' || e.person, 400, 'Who is the refund going to?');
+  } else if (kind === 'conference') {
+    e.fund = FIN_FUNDS.includes(b.fund) ? b.fund : 'Tithe';
+    e.person = 'Southwest Region Conference';
+  } else {
+    e.person = str(b.person, 160);
+    e.fund = kind === 'other_in' ? (FIN_FUNDS.includes(b.fund) ? b.fund : 'Other') : null;
+    if (kind === 'other_in' && b.dept_id) { e.dept_id = Number(idOf(b.dept_id)); need(await one('SELECT 1 FROM fin_depts WHERE id = $1', [e.dept_id]), 400, 'That department was not found.'); }
+    if (kind === 'expense' || kind === 'payout') {
+      e.dept_id = b.dept_id ? Number(idOf(b.dept_id)) : null;
+      need(e.dept_id && await one('SELECT 1 FROM fin_depts WHERE id = $1', [e.dept_id]), 400, 'Choose the department.');
+      need(e.person || e.note, 400, kind === 'payout' ? 'Who received the money?' : 'Who was paid, or what was it for?');
+      e.project_id = await finProject(b.project_id);
+    }
+  }
+  return e;
+}
+async function finSave(me, b) {
+  const r = await finRole(me); finNeedT(r);
+  const e = await finClean(me, b), f = finFile(b);
+  const id = await finInsert(me, e);
+  if (f) await q("INSERT INTO fin_receipts (entry_id, name, type, data) VALUES ($1, $2, $3, decode($4, 'base64'))", [id, f.name, f.type, f.data]);
+  return { ok: true, id };
+}
+// One Sabbath's envelopes at once: [{member_id|person, fund, amount, method, ref}]
+async function finBatch(me, b) {
+  const r = await finRole(me); finNeedT(r);
+  const list = Array.isArray(b.rows) ? b.rows.slice(0, 200) : [];
+  need(list.length, 400, 'Add at least one gift.');
+  const on = dayOf(b.on_date) || await finToday(), clean = [];
+  for (const [i, x] of list.entries()) {
+    try { clean.push(await finClean(me, { ...x, kind: 'gift', on_date: on, method: x.method || b.method })); }
+    catch (err) { throw new Fail(400, 'Line ' + (i + 1) + ': ' + err.message); }
+  }
+  for (const e of clean) await finInsert(me, e);
+  return { ok: true, saved: clean.length, total_cents: clean.reduce((a, e) => a + e.amount_cents, 0) };
+}
+async function finVoid(me, b) {
+  const r = await finRole(me); finNeedT(r);
+  const reason = str(b.reason, 300);
+  need(reason.length >= 3, 400, 'Please say why this entry is being voided.');
+  const e = await one('SELECT id, voided_at, request_id, project_id FROM fin_entries WHERE id = $1', [idOf(b.id)]);
+  need(e, 404, 'That entry was not found.');
+  need(!e.voided_at, 400, 'That entry is already voided.');
+  await q('UPDATE fin_entries SET voided_at = now(), voided_by = $2, void_reason = $3 WHERE id = $1', [e.id, me.email, reason]);
+  if (e.request_id) await q("UPDATE fin_requests SET status = 'Approved', entry_id = NULL, paid_at = NULL WHERE id = $1 AND entry_id = $2", [e.request_id, e.id]);
+  if (e.project_id) await finProjSync(e.project_id);
+  return { ok: true };
+}
+async function finEntries(me, b) {
+  const r = await finRole(me); finNeedV(r);
+  const w = ['TRUE'], p = [];
+  if (FIN_KINDS.includes(b.kind)) { p.push(b.kind); w.push('e.kind = $' + p.length); }
+  else if (b.kind === 'in') w.push('e.kind IN ' + FIN_IN);
+  else if (b.kind === 'out') w.push('e.kind IN ' + FIN_OUT);
+  if (dayOf(b.from)) { p.push(b.from); w.push('e.on_date >= $' + p.length + '::date'); }
+  if (dayOf(b.to)) { p.push(b.to); w.push('e.on_date <= $' + p.length + '::date'); }
+  if (b.dept_id) { p.push(Number(idOf(b.dept_id))); w.push('e.dept_id = $' + p.length); }
+  if (FIN_FUNDS.includes(b.fund)) { p.push(b.fund); w.push('e.fund = $' + p.length); }
+  const qq = str(b.q, 80);
+  if (qq) { p.push('%' + qq.toLowerCase() + '%'); w.push(`(lower(coalesce(e.person,'')) LIKE $${p.length} OR lower(coalesce(e.note,'')) LIKE $${p.length} OR lower(coalesce(e.ref,'')) LIKE $${p.length})`); }
+  if (!b.voided) w.push('e.voided_at IS NULL');
+  const list = await rows(`SELECT ${FIN_COLS} FROM ${FIN_FROM} WHERE ${w.join(' AND ')} ORDER BY e.on_date DESC, e.id DESC LIMIT 600`, p);
+  return { entries: list };
+}
+async function finReceipt(me, b) {
+  const r = await finRole(me);
+  const x = await one("SELECT f.name, f.type, encode(f.data, 'base64') AS data, e.dept_id FROM fin_receipts f JOIN fin_entries e ON e.id = f.entry_id WHERE f.entry_id = $1", [idOf(b.id)]);
+  need(x && (r.view || (x.dept_id && r.leads.includes(Number(x.dept_id)))), 404, 'That receipt was not found.');
+  return { name: x.name, type: x.type, data: String(x.data || '').replace(/\s+/g, '') };
+}
+async function finBalance() {
+  const o = await one("SELECT value FROM automation_status WHERE key = 'fin_opening'");
+  let open = { cents: 0, date: null };
+  try { open = { ...open, ...JSON.parse(o && o.value || '{}') }; } catch (err) { /* keep zero */ }
+  const s = await one(`SELECT coalesce(sum(CASE WHEN kind IN ${FIN_IN} THEN amount_cents ELSE -amount_cents END), 0)::bigint AS net
+    FROM fin_entries WHERE voided_at IS NULL AND ($1::date IS NULL OR on_date >= $1::date)`, [open.date]);
+  return { opening_cents: Number(open.cents) || 0, opening_date: open.date, balance_cents: (Number(open.cents) || 0) + Number(s.net) };
+}
+async function finOpening(me, b) {
+  const r = await finRole(me); finNeedT(r);
+  const c = cents(b.amount), d = dayOf(b.date);
+  need(isFinite(c) && c >= 0, 400, 'Enter the amount in the bank on the start date.');
+  need(d, 400, 'Choose the start date.');
+  await q(`INSERT INTO automation_status (key, value, updated_at) VALUES ('fin_opening', $1, now()) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now()`, [JSON.stringify({ cents: c, date: d, by: me.email })]);
+  return finBalance();
+}
+async function finDeptRows(year, only) {
+  return rows(`SELECT d.id, d.name, d.leaders, d.active, d.sort, coalesce(bu.cents, 0)::bigint AS budget_cents,
+      coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.dept_id = d.id AND e.voided_at IS NULL AND e.kind IN ('expense','payout') AND extract(year FROM e.on_date) = $1), 0)::bigint AS spent_cents,
+      coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.dept_id = d.id AND e.voided_at IS NULL AND e.kind IN ('gift','other_in') AND extract(year FROM e.on_date) = $1), 0)::bigint AS raised_cents,
+      (SELECT count(*)::int FROM fin_requests x WHERE x.dept_id = d.id AND x.status = 'Waiting') AS waiting
+    FROM fin_depts d LEFT JOIN fin_budgets bu ON bu.dept_id = d.id AND bu.year = $1
+    WHERE ($2::jsonb IS NULL OR d.id IN (SELECT jsonb_array_elements_text($2::jsonb)::int)) ORDER BY d.active DESC, d.sort, d.name`, [year, only ? JSON.stringify(only) : null]);
+}
+async function finOverview(me, b) {
+  const r = await finRole(me);
+  need(r.any, 403, 'You do not have access to the church finances. Ask an admin if you need it.');
+  await finDeptsSeed();
+  const today = await finToday(), year = finYear(b.year) || Number(today.slice(0, 4)), month = finMonth(b.month) || today.slice(0, 7);
+  const depts = await finDeptRows(year, r.view ? null : r.leads);
+  const out = { role: r, today, year, month, funds: FIN_FUNDS, methods: FIN_METHODS, depts };
+  if (!r.view) return out;
+  const m = await one(`SELECT
+      coalesce(sum(amount_cents) FILTER (WHERE kind IN ${FIN_IN} AND to_char(on_date,'YYYY-MM') = $1), 0)::bigint AS month_in,
+      coalesce(sum(amount_cents) FILTER (WHERE kind IN ${FIN_OUT} AND to_char(on_date,'YYYY-MM') = $1), 0)::bigint AS month_out,
+      coalesce(sum(amount_cents) FILTER (WHERE kind IN ${FIN_IN} AND extract(year FROM on_date) = $2), 0)::bigint AS year_in,
+      coalesce(sum(amount_cents) FILTER (WHERE kind IN ${FIN_OUT} AND extract(year FROM on_date) = $2), 0)::bigint AS year_out,
+      coalesce(sum(amount_cents) FILTER (WHERE kind = 'gift' AND fund IN ('Tithe','Missions')), 0)::bigint AS conf_due_all,
+      coalesce(sum(amount_cents) FILTER (WHERE kind = 'conference'), 0)::bigint AS conf_sent_all,
+      coalesce(sum(amount_cents) FILTER (WHERE kind = 'refund' AND fund IN ('Tithe','Missions')), 0)::bigint AS conf_refund_all
+    FROM fin_entries WHERE voided_at IS NULL`, [month, year]);
+  const byFund = await rows(`SELECT fund, coalesce(sum(CASE WHEN kind = 'refund' THEN -amount_cents ELSE amount_cents END), 0)::bigint AS cents FROM fin_entries
+    WHERE voided_at IS NULL AND kind IN ('gift','other_in','refund') AND to_char(on_date,'YYYY-MM') = $1 GROUP BY fund`, [month]);
+  const waiting = await one("SELECT count(*)::int AS n, coalesce(sum(amount_cents), 0)::bigint AS c FROM fin_requests WHERE status = 'Waiting'");
+  const approved = await one("SELECT count(*)::int AS n, coalesce(sum(amount_cents), 0)::bigint AS c FROM fin_requests WHERE status = 'Approved'");
+  const rf = await one("SELECT count(*)::int AS n FROM mb_refunds WHERE status IN ('Sent','Approved')");
+  return { ...out, ...(await finBalance()), month_in: Number(m.month_in), month_out: Number(m.month_out), year_in: Number(m.year_in), year_out: Number(m.year_out),
+    conference_owed: Number(m.conf_due_all) - Number(m.conf_refund_all) - Number(m.conf_sent_all), by_fund: byFund,
+    waiting: { n: waiting.n, cents: Number(waiting.c) }, approved: { n: approved.n, cents: Number(approved.c) }, member_refunds_open: rf.n };
+}
+async function finPeople(me) {
+  const r = await finRole(me); finNeedV(r);
+  return { people: await rows(`SELECT id, trim(coalesce(first_name,'') || ' ' || coalesce(last_name,'')) AS name FROM members
+    WHERE trim(coalesce(first_name,'') || coalesce(last_name,'')) <> '' ORDER BY last_name, first_name`) };
+}
+async function finDeptSave(me, b) {
+  const r = await finRole(me); finNeedT(r);
+  const name = str(b.name, 80), year = finYear(b.year), budget = b.budget === '' || b.budget == null ? null : cents(b.budget);
+  const leaders = (Array.isArray(b.leaders) ? b.leaders : String(b.leaders || '').split(/[\s,;]+/)).map(lower).filter((x) => EMAIL_RE.test(x)).slice(0, 10);
+  let id = b.id ? Number(idOf(b.id)) : null;
+  if (id) {
+    need(name.length >= 2, 400, 'Give the department a name.');
+    await q('UPDATE fin_depts SET name = $2, leaders = ARRAY(SELECT jsonb_array_elements_text($3::jsonb)), active = $4 WHERE id = $1', [id, name, JSON.stringify(leaders), b.active !== false]);
+  } else {
+    need(name.length >= 2, 400, 'Give the department a name.');
+    need(!(await one('SELECT 1 FROM fin_depts WHERE lower(name) = lower($1)', [name])), 400, 'There is already a department with that name.');
+    const x = await wrote('INSERT INTO fin_depts (name, leaders, sort) VALUES ($1, ARRAY(SELECT jsonb_array_elements_text($2::jsonb)), (SELECT coalesce(max(sort), 0) + 1 FROM fin_depts)) RETURNING id', [name, JSON.stringify(leaders)]);
+    id = x.id;
+  }
+  if (year && budget != null) {
+    need(isFinite(budget) && budget >= 0, 400, 'Enter the budget, like 1500.');
+    await q('INSERT INTO fin_budgets (dept_id, year, cents) VALUES ($1, $2, $3) ON CONFLICT (dept_id, year) DO UPDATE SET cents = excluded.cents', [id, year, budget]);
+  }
+  return { ok: true, id };
+}
+const FIN_RQ_COLS = `x.id, x.dept_id, d.name AS dept, x.amount_cents::bigint AS amount_cents, x.reason, to_char(x.needed_by, 'YYYY-MM-DD') AS needed_by, x.requested_by, x.requested_name,
+  x.status, x.note, x.decided_by, to_char(x.decided_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS decided_on, to_char(x.paid_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS paid_on,
+  x.entry_id, x.project_id, (SELECT name FROM projects pp WHERE pp.id = x.project_id) AS project, to_char(x.created_at AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD') AS sent_on`;
+async function finRequests(me) {
+  const r = await finRole(me);
+  need(r.any, 403, 'You do not have access to the church finances.');
+  const only = r.view ? null : r.leads;
+  return { requests: await rows(`SELECT ${FIN_RQ_COLS} FROM fin_requests x JOIN fin_depts d ON d.id = x.dept_id
+    WHERE ($1::jsonb IS NULL OR x.dept_id IN (SELECT jsonb_array_elements_text($1::jsonb)::int)) ORDER BY (x.status = 'Waiting') DESC, (x.status = 'Approved') DESC, x.id DESC LIMIT 300`, [only ? JSON.stringify(only) : null]) };
+}
+async function finRequest(me, b) {
+  const r = await finRole(me);
+  const dept = Number(idOf(b.dept_id));
+  need(r.treasurer || r.leads.includes(dept), 403, 'Only the leader of this department can ask for its money.');
+  const d = await one('SELECT id, name FROM fin_depts WHERE id = $1 AND active', [dept]);
+  need(d, 400, 'That department was not found.');
+  const amount = cents(b.amount), reason = str(b.reason, 1000), by = dayOf(b.needed_by);
+  need(isFinite(amount) && amount > 0 && amount <= 100000000, 400, 'Please enter the amount, like 250.');
+  need(reason.length >= 3, 400, 'Please say what the money is for.');
+  need(await limit('fin-req:' + lower(me.email), 30, 1440), 429, 'That is a lot of requests for one day. Please try again tomorrow.');
+  const proj = await finProject(b.project_id);
+  const x = await wrote(`INSERT INTO fin_requests (dept_id, amount_cents, reason, needed_by, requested_by, requested_name, project_id) VALUES ($1, $2, $3, $4::date, $5, $6, $7) RETURNING id`,
+    [dept, amount, reason, by, lower(me.email), me.full_name || me.email, proj]);
+  for (const t of await mbApprovers())
+    if (t !== lower(me.email))
+      await mail({ to: t, subject: 'Money request: ' + usd(amount) + ' for ' + d.name, tag: 'fin-request', noreply: true,
+        text: `${me.full_name || me.email} asked for ${usd(amount)} for ${d.name}.\n\nWhat it is for:\n${reason}${by ? '\n\nNeeded by: ' + by : ''}\n\nApprove or decline it in Admin, Finance, Requests:\n${SITE}/admin/` });
+  return { ok: true, id: x && x.id };
+}
+async function finDecide(me, b) {
+  const r = await finRole(me); finNeedT(r);
+  const x = await one(`SELECT ${FIN_RQ_COLS} FROM fin_requests x JOIN fin_depts d ON d.id = x.dept_id WHERE x.id = $1`, [idOf(b.id)]);
+  need(x, 404, 'That request was not found.');
+  const note = str(b.note, 1000), act = b.action;
+  if (act === 'approve' || act === 'decline') {
+    need(x.status === 'Waiting', 400, 'That request was already answered.');
+    const st = act === 'approve' ? 'Approved' : 'Declined';
+    await q('UPDATE fin_requests SET status = $2, note = $3, decided_by = $4, decided_at = now() WHERE id = $1', [x.id, st, note, me.email]);
+    await mail({ to: x.requested_by, subject: 'Your money request for ' + x.dept + ': ' + (st === 'Approved' ? 'approved' : 'not approved'), tag: 'fin-request-status', reply_to: me.email,
+      text: `Hello,\n\nYour request for ${usd(x.amount_cents)} for ${x.dept} was ${st === 'Approved' ? 'approved. You will hear again when the money is sent' : 'not approved'}.\n\nFor: ${x.reason}${note ? '\n\nNote from the treasurer:\n' + note : ''}\n\nShekinah Haitian SDA Church` });
+  } else if (act === 'pay') {
+    need(x.status === 'Approved', 400, 'Approve the request before marking it paid.');
+    const amount = b.amount != null && b.amount !== '' ? cents(b.amount) : Number(x.amount_cents);
+    need(isFinite(amount) && amount > 0, 400, 'Enter the amount paid.');
+    const id = await finInsert(me, { kind: 'payout', amount_cents: amount, on_date: dayOf(b.on_date) || await finToday(), dept_id: x.dept_id, person: x.requested_name,
+      method: FIN_METHODS.includes(b.method) ? b.method : null, ref: str(b.ref, 80), note: x.reason, request_id: x.id, project_id: x.project_id });
+    await q('UPDATE fin_requests SET status = $2, entry_id = $3, paid_at = now(), note = coalesce(nullif($4, \'\'), note) WHERE id = $1', [x.id, 'Paid', id, note]);
+    await mail({ to: x.requested_by, subject: 'Money sent for ' + x.dept + ': ' + usd(amount), tag: 'fin-request-paid', reply_to: me.email,
+      text: `Hello,\n\nThe treasurer sent ${usd(amount)} for ${x.dept}${b.method ? ' by ' + b.method : ''}.\n\nFor: ${x.reason}\n\nPlease keep your receipts and give them to the treasurer.\n\nShekinah Haitian SDA Church` });
+  } else throw new Fail(400, 'Choose approve, decline or paid.');
+  return finRequests(me);
+}
+// Projects (from the Projects page) with what Finance recorded for each. Leaders see only their department's.
+async function finProjects(me, b) {
+  const r = await finRole(me);
+  need(r.any, 403, 'You do not have access to the church finances.');
+  const names = r.view ? null : (await rows('SELECT name FROM fin_depts WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::int)', [JSON.stringify(r.leads)])).map((x) => x.name);
+  const list = await rows(`SELECT p.id, p.name, p.dept, p.status, p.cost::float AS planned, to_char(p.start_on, 'YYYY-MM-DD') AS start_on, to_char(p.end_on, 'YYYY-MM-DD') AS end_on,
+      coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL AND e.kind IN ('expense','payout')), 0)::bigint AS spent_cents
+    FROM projects p WHERE ($1::jsonb IS NULL OR p.dept IN (SELECT jsonb_array_elements_text($1::jsonb))) ORDER BY (p.status = 'Completed'), p.name`, [names ? JSON.stringify(names) : null]);
+  const out = { projects: list };
+  if (b && b.id) {
+    const pid = Number(idOf(b.id));
+    need(list.some((p) => Number(p.id) === pid), 404, 'That project was not found.');
+    out.entries = await rows(`SELECT ${FIN_COLS} FROM ${FIN_FROM} WHERE e.project_id = $1 AND e.voided_at IS NULL ORDER BY e.on_date DESC, e.id DESC LIMIT 300`, [pid]);
+  }
+  return out;
+}
+// Giving statement for one person and year (for taxes). Refunds are subtracted.
+async function finStatement(me, b) {
+  const r = await finRole(me); finNeedV(r);
+  const year = finYear(b.year);
+  need(year, 400, 'Choose the year.');
+  const mid = b.member_id ? Number(idOf(b.member_id)) : null, person = str(b.person, 160);
+  need(mid || person, 400, 'Choose the person.');
+  const gifts = await rows(`SELECT ${FIN_COLS} FROM ${FIN_FROM} WHERE e.voided_at IS NULL AND e.kind IN ('gift','refund') AND extract(year FROM e.on_date) = $1
+    AND (($2::int IS NOT NULL AND e.member_id = $2) OR ($2::int IS NULL AND lower(e.person) = lower($3))) ORDER BY e.on_date, e.id`, [year, mid, person]);
+  let name = person, addr = null;
+  if (mid) {
+    const m = await one("SELECT trim(coalesce(first_name,'') || ' ' || coalesce(last_name,'')) AS n, address, city, state, zip FROM members WHERE id = $1", [mid]);
+    if (m) { name = m.n; addr = [m.address, [m.city, m.state, m.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '); }
+  }
+  return { year, name, address: addr, gifts, total_cents: gifts.reduce((a, g) => a + (g.kind === 'refund' ? -1 : 1) * Number(g.amount_cents), 0) };
+}
+// Monthly board report.
+async function finReport(me, b) {
+  const r = await finRole(me); finNeedV(r);
+  const month = finMonth(b.month) || (await finToday()).slice(0, 7), start = month + '-01';
+  const bal = await finBalance();
+  const before = await one(`SELECT coalesce(sum(CASE WHEN kind IN ${FIN_IN} THEN amount_cents ELSE -amount_cents END), 0)::bigint AS net
+    FROM fin_entries WHERE voided_at IS NULL AND on_date < $1::date AND ($2::date IS NULL OR on_date >= $2::date)`, [start, bal.opening_date]);
+  const opening = bal.opening_date && bal.opening_date >= start ? null : bal.opening_cents + Number(before.net);
+  const sum = (sql) => rows(sql, [month]);
+  const income = await sum(`SELECT coalesce(fund, 'Other') AS label, sum(amount_cents)::bigint AS cents FROM fin_entries WHERE voided_at IS NULL AND kind IN ${FIN_IN} AND to_char(on_date,'YYYY-MM') = $1 GROUP BY 1 ORDER BY 2 DESC`);
+  const expenses = await sum(`SELECT coalesce(d.name, 'No department') AS label, sum(e.amount_cents) FILTER (WHERE e.kind = 'expense')::bigint AS expense_cents,
+      sum(e.amount_cents) FILTER (WHERE e.kind = 'payout')::bigint AS payout_cents, sum(e.amount_cents)::bigint AS cents
+    FROM fin_entries e LEFT JOIN fin_depts d ON d.id = e.dept_id WHERE e.voided_at IS NULL AND e.kind IN ('expense','payout') AND to_char(e.on_date,'YYYY-MM') = $1 GROUP BY 1 ORDER BY 4 DESC`);
+  const refunds = await sum(`SELECT coalesce(fund, 'Other') AS label, sum(amount_cents)::bigint AS cents, count(*)::int AS n FROM fin_entries WHERE voided_at IS NULL AND kind = 'refund' AND to_char(on_date,'YYYY-MM') = $1 GROUP BY 1`);
+  const conference = await sum(`SELECT coalesce(fund, 'Tithe') AS label, sum(amount_cents)::bigint AS cents FROM fin_entries WHERE voided_at IS NULL AND kind = 'conference' AND to_char(on_date,'YYYY-MM') = $1 GROUP BY 1`);
+  const t = (l) => l.reduce((a, x) => a + Number(x.cents || 0), 0);
+  const inT = t(income), outT = t(expenses) + t(refunds) + t(conference);
+  const depts = await finDeptRows(Number(month.slice(0, 4)), null);
+  const projects = await rows(`SELECT p.name, p.cost::float AS planned,
+      coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL AND e.kind IN ('expense','payout')), 0)::bigint AS spent_cents,
+      coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL AND e.kind IN ('expense','payout') AND to_char(e.on_date,'YYYY-MM') = $1), 0)::bigint AS month_cents
+    FROM projects p WHERE EXISTS (SELECT 1 FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL) ORDER BY p.name`, [month]);
+  const raised = await sum(`SELECT d.name AS label, sum(e.amount_cents)::bigint AS cents FROM fin_entries e JOIN fin_depts d ON d.id = e.dept_id
+    WHERE e.voided_at IS NULL AND e.kind IN ('gift','other_in') AND to_char(e.on_date,'YYYY-MM') = $1 GROUP BY 1 ORDER BY 2 DESC`);
+  return { month, opening_cents: opening, income, expenses, refunds, conference, raised, projects, income_cents: inT, out_cents: outT, net_cents: inT - outT,
+    closing_cents: opening == null ? null : opening + inT - outT, depts: depts.filter((d) => d.active && (Number(d.budget_cents) || Number(d.spent_cents) || Number(d.raised_cents))) };
+}
+// A paid member refund request (Member Requests) is also written into the books as a department expense.
+async function finFromMbRefund(me, rid) {
+  const x = await one('SELECT id, name, amount, purpose, dept FROM mb_refunds WHERE id = $1', [rid]);
+  if (!x || await one('SELECT 1 FROM fin_entries WHERE mb_refund_id = $1 AND voided_at IS NULL', [rid])) return;
+  await finDeptsSeed();
+  const d = await one('SELECT id FROM fin_depts WHERE lower(name) = lower($1)', [x.dept || 'Other']) || await one("SELECT id FROM fin_depts WHERE name = 'Other'");
+  await finInsert(me, { kind: 'expense', amount_cents: Math.round(Number(x.amount) * 100), on_date: await finToday(), dept_id: d && d.id, person: x.name,
+    note: 'Paid back: ' + x.purpose, mb_refund_id: x.id });
+}
+async function finAccess(me, b) {
+  need(me.perms.team_manage, 403, 'Only team managers can change who sees the finances.');
+  const email = lower(str(b && b.email, 200));
+  need(await one('SELECT 1 FROM admins WHERE lower(email) = $1', [email]), 404, 'That person is not on the team.');
+  await q(`INSERT INTO admin_extra (email, fin_view, updated_by, updated_at) VALUES ($1, $2, $3, now())
+           ON CONFLICT (email) DO UPDATE SET fin_view = excluded.fin_view, updated_by = excluded.updated_by, updated_at = now()`, [email, !!(b && b.view), me.email]);
+  return teamExtra(me);
+}
+const FIN_ROUTES = { 'POST /mb/admin/fin/overview': finOverview, 'POST /mb/admin/fin/entries': finEntries, 'POST /mb/admin/fin/save': finSave, 'POST /mb/admin/fin/batch': finBatch,
+  'POST /mb/admin/fin/void': finVoid, 'POST /mb/admin/fin/receipt': finReceipt, 'POST /mb/admin/fin/opening': finOpening, 'POST /mb/admin/fin/people': finPeople,
+  'POST /mb/admin/fin/dept': finDeptSave, 'POST /mb/admin/fin/requests': finRequests, 'POST /mb/admin/fin/request': finRequest, 'POST /mb/admin/fin/decide': finDecide,
+  'POST /mb/admin/fin/statement': finStatement, 'POST /mb/admin/fin/projects': finProjects, 'POST /mb/admin/fin/report': finReport, 'POST /mb/admin/fin/access': finAccess };
+
 const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdminRefunds, 'POST /mb/admin/decide': mbAdminDecide,
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,
   'POST /mb/admin/add': mbAdminAdd, 'POST /mb/admin/remove': mbAdminRemove, 'POST /mb/admin/approvers': mbAdminApprovers,
   'POST /mb/admin/cards/people': cardsPeople, 'POST /mb/admin/cards/send': cardsSend, 'POST /mb/admin/cards/verify': cardsVerify, 'POST /mb/admin/cards/view': cardsView, 'POST /mb/admin/cards/stats': cardsStats, 'POST /mb/admin/cards/price': cardsPriceSave,
-  'GET /mb/admin/extra': teamExtra, 'POST /mb/admin/extra': teamExtraSave, 'POST /mb/admin/cards/nomail': cardsNoMail, 'POST /mb/admin/cards/limit': cardsLimitSave, 'POST /mb/admin/cards/auto': cardsAuto, 'POST /mb/admin/cards/due': cardsPreviewNow };
+  'GET /mb/admin/extra': teamExtra, 'POST /mb/admin/extra': teamExtraSave, 'POST /mb/admin/cards/nomail': cardsNoMail, 'POST /mb/admin/cards/limit': cardsLimitSave, 'POST /mb/admin/cards/auto': cardsAuto, 'POST /mb/admin/cards/due': cardsPreviewNow, ...FIN_ROUTES };
 // Emails scheduled for later (mb_outbox). A Neon trigger calls POST /mb/outbox; it only sends rows that are due, once.
 async function mbOutbox() {
   const r0 = await q("WITH x AS (UPDATE mb_outbox SET sent_at = now() WHERE id IN (SELECT id FROM mb_outbox WHERE sent_at IS NULL AND send_at <= now() ORDER BY id LIMIT 12 FOR UPDATE SKIP LOCKED) RETURNING id, msg) SELECT coalesce(json_agg(x), '[]'::json) AS j FROM x");

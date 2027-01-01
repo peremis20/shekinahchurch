@@ -181,3 +181,19 @@ CREATE TABLE IF NOT EXISTS mb_outbox (id serial PRIMARY KEY, send_at timestamptz
 
 -- Extra access outside the Team page roles (Asset Library). Kept apart so a Team page save never wipes it.
 CREATE TABLE IF NOT EXISTS admin_extra (email text PRIMARY KEY, cards boolean NOT NULL DEFAULT false, updated_by text, updated_at timestamptz DEFAULT now());
+
+-- Finance (Jan 1, 2027): money in and out, departments, budgets, requests, receipts. Entries are voided, never deleted.
+ALTER TABLE admin_extra ADD COLUMN IF NOT EXISTS fin_view boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS fin_depts (id serial PRIMARY KEY, name text NOT NULL UNIQUE, leaders text[] NOT NULL DEFAULT '{}', active boolean NOT NULL DEFAULT true, sort int NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS fin_budgets (dept_id int NOT NULL REFERENCES fin_depts(id), year int NOT NULL, cents bigint NOT NULL DEFAULT 0, PRIMARY KEY (dept_id, year));
+CREATE TABLE IF NOT EXISTS fin_requests (id bigserial PRIMARY KEY, dept_id int NOT NULL REFERENCES fin_depts(id), amount_cents bigint NOT NULL CHECK (amount_cents > 0), reason text NOT NULL,
+  needed_by date, requested_by text NOT NULL, requested_name text, project_id bigint, status text NOT NULL DEFAULT 'Waiting', note text, decided_by text, decided_at timestamptz,
+  paid_at timestamptz, entry_id bigint, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS fin_entries (id bigserial PRIMARY KEY, kind text NOT NULL CHECK (kind IN ('gift','other_in','expense','payout','refund','conference')), fund text,
+  amount_cents bigint NOT NULL CHECK (amount_cents > 0), on_date date NOT NULL, member_id int, person text, method text, ref text, dept_id int REFERENCES fin_depts(id), note text,
+  request_id bigint, mb_refund_id bigint, project_id bigint, created_by text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), voided_at timestamptz, voided_by text, void_reason text);
+CREATE INDEX IF NOT EXISTS fin_entries_date ON fin_entries (on_date);
+CREATE INDEX IF NOT EXISTS fin_entries_member ON fin_entries (member_id);
+CREATE INDEX IF NOT EXISTS fin_entries_dept ON fin_entries (dept_id);
+CREATE INDEX IF NOT EXISTS fin_entries_project ON fin_entries (project_id);
+CREATE TABLE IF NOT EXISTS fin_receipts (entry_id bigint PRIMARY KEY REFERENCES fin_entries(id), name text, type text, data bytea NOT NULL);
