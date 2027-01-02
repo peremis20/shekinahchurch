@@ -642,6 +642,15 @@ async function memberSave(me, b) {
 }
 // ---- import a list (Jimmy, Nov 22, 2026): a photo or a handwritten list is read by Claude, a CSV or Excel file in the browser.
 // Nothing is saved here: the admin shows a preview, the person fixes it, then /members/import saves the rows they kept.
+// Claude is reached through Neon AI Gateway when the function has it (Neon puts the token in by itself, no key to add,
+// paid from the Neon AI credits). Falls back to an ANTHROPIC_API_KEY if one was added.
+function aiReady() { return !!((process.env.NEON_AI_GATEWAY_TOKEN && process.env.NEON_AI_GATEWAY_BASE_URL) || process.env.ANTHROPIC_API_KEY); }
+function aiFetch(body) {
+  const gw = process.env.NEON_AI_GATEWAY_TOKEN && process.env.NEON_AI_GATEWAY_BASE_URL;
+  const url = gw ? process.env.NEON_AI_GATEWAY_BASE_URL.replace(/\/+$/, '') + '/anthropic/v1/messages' : 'https://api.anthropic.com/v1/messages';
+  const auth = gw ? { authorization: 'Bearer ' + process.env.NEON_AI_GATEWAY_TOKEN } : { 'x-api-key': process.env.ANTHROPIC_API_KEY || '' };
+  return fetch(url, { method: 'POST', headers: { ...auth, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(90000) });
+}
 const AI_MODEL = process.env.AI_MODEL || 'claude-sonnet-5-5';
 const READ_PROMPT = `This is a photo or scan of a church member or contact list (it may be handwritten). Read every person on it.
 Return ONLY a JSON array, no other words. One object per person with these keys (use "" when not on the list):
@@ -651,17 +660,12 @@ Copy what is written; do not invent anything. Put a family or household name in 
 If the image is not a list of people, return [].`;
 async function memberRead(me, b) {
   allow(me, 'members_edit');
-  const key = process.env.ANTHROPIC_API_KEY || '';
-  need(key, 503, 'Reading photos is not turned on yet. An admin needs to add the AI key in Neon (api function, environment ANTHROPIC_API_KEY). CSV and Excel files work now.');
+  need(aiReady(), 503, 'Reading photos is not turned on yet. An admin needs to add the AI key in Neon (api function, environment ANTHROPIC_API_KEY). CSV and Excel files work now.');
   const type = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(b.media_type) ? b.media_type : null;
   const data = typeof b.data === 'string' ? b.data.replace(/^data:[^,]+,/, '') : '';
   need(type && data.length > 100 && data.length < 5500000 && /^[A-Za-z0-9+/=\s]+$/.test(data.slice(0, 2000)), 400, 'Please choose a photo (JPG or PNG).');
   if (!(await limit('read-list:' + me.email, 40, 60))) throw new Fail(429, 'That is a lot of photos for one hour. Please wait a bit and try again.');
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: READ_PROMPT }] }] }),
-    signal: AbortSignal.timeout(90000),
-  });
+  const r = await aiFetch({ model: AI_MODEL, max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: READ_PROMPT }] }] });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { console.log('read list failed', r.status, JSON.stringify(j).slice(0, 300)); throw new Fail(502, 'The photo could not be read right now' + (r.status === 400 && /credit/i.test(JSON.stringify(j)) ? ' (the AI account is out of credit)' : '') + '. Please try again.'); }
   const text = (j.content || []).map((c) => c.text || '').join('');
@@ -2935,7 +2939,7 @@ const FIN_ROUTES = { 'POST /mb/admin/fin/overview': finOverview, 'POST /mb/admin
 
 // ---- Add events from screenshots (Jimmy, Jan 1, 2027: "upload a screen shot of the events and the system will add it").
 // Claude reads the picture and returns a list; nothing is saved until the person checks the list and presses Add.
-// Runs in the members function, so the AI key must be in that function's environment (ANTHROPIC_API_KEY).
+// Uses Neon AI Gateway (no key to add).
 const CAL_READ_PROMPT = (today) => `This is a screenshot or photo of church events (a flyer, a calendar, a bulletin or a list). Today is ${today}.
 Read every event on it. Return ONLY a JSON array, no other words. One object per event with these keys:
 title, starts_on (YYYY-MM-DD), ends_on (YYYY-MM-DD only if it lasts more than one day, else ""), start_time (24 hour HH:MM, else ""), end_time (24 hour HH:MM, else ""),
@@ -2944,18 +2948,14 @@ When the year is not shown, use the next date on or after today. Copy names and 
 If something happens every week (for example "every Wednesday"), give the first date and repeat "weekly". If the image has no events, return [].`;
 async function calRead(me, b) {
   need(calEdit(me), 403, 'Only people who can edit the calendar can add events.');
-  const key = process.env.ANTHROPIC_API_KEY || '';
-  need(key, 503, 'Reading screenshots is not turned on yet. The AI key needs to be added to the members function in Neon (environment ANTHROPIC_API_KEY).');
+  need(aiReady(), 503, 'Reading screenshots is not turned on yet. Neon AI Gateway needs to be on for this branch (or an ANTHROPIC_API_KEY added to the members function).');
   const type = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(b.media_type) ? b.media_type : null;
   const data = typeof b.data === 'string' ? b.data.replace(/^data:[^,]+,/, '') : '';
   need(type && data.length > 100 && data.length < 5500000 && /^[A-Za-z0-9+/=\s]+$/.test(data.slice(0, 2000)), 400, 'Please choose a screenshot or photo (JPG or PNG).');
   if (!(await limit('read-events:' + me.email, 60, 60))) throw new Fail(429, 'That is a lot of screenshots for one hour. Please wait a bit and try again.');
   const today = (await one("SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d")).d;
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: CAL_READ_PROMPT(today) }] }] }),
-    signal: AbortSignal.timeout(90000),
-  });
+  // Haiku reads a flyer well and costs a fraction of a cent per picture.
+  const r = await aiFetch({ model: process.env.CAL_AI_MODEL || 'claude-haiku-5-5', max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: CAL_READ_PROMPT(today) }] }] });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { console.log('read events failed', r.status, JSON.stringify(j).slice(0, 300)); throw new Fail(502, 'The screenshot could not be read right now' + (/credit/i.test(JSON.stringify(j)) ? ' (the AI account is out of credit)' : '') + '. Please try again.'); }
   const text = (j.content || []).map((c) => c.text || '').join('');

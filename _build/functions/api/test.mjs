@@ -44,7 +44,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url === 'http://mail.local/send') { const m = JSON.parse(opt.body); m._key = opt.headers['x-mail-key']; mails.push(m); return new Response(JSON.stringify({ ok: mailOk, id: m.scheduled_at ? 'aaaaaaaa-0000-0000-0000-' + String(++mailN).padStart(12, '0') : undefined }), { status: mailOk ? 200 : 502 }); }
   if (url === 'http://mail.local/cancel') { cancels.push(...JSON.parse(opt.body).ids); return new Response(JSON.stringify({ ok: true }), { status: 200 }); }
   if (url === 'http://mail.local/run') { runs.push(opt.headers['x-mail-key']); return new Response(JSON.stringify({ sent: 0 }), { status: 200 }); }
-  if (url === 'https://api.anthropic.com/v1/messages') { const b = JSON.parse(opt.body); if (opt.headers['x-api-key'] !== 'test-key' || b.messages[0].content[0].type !== 'image') return new Response('{}', { status: 401 });
+  if (url === 'https://gw.local/anthropic/v1/messages' || url === 'https://api.anthropic.com/v1/messages') { const b = JSON.parse(opt.body); if ((url.startsWith('https://gw') ? opt.headers.authorization !== 'Bearer nt_test' || b.model !== 'claude-haiku-5-5' : opt.headers['x-api-key'] !== 'test-key') || b.messages[0].content[0].type !== 'image') return new Response('{}', { status: 401 });
     if (/church events/.test(b.messages[0].content[1].text)) return new Response(JSON.stringify({ content: [{ type: 'text', text: '[{"title":"Youth Vespers","starts_on":"2027-02-05","start_time":"7:30 PM","category":"Youth","repeat":"none"},{"title":"Prayer Meeting","starts_on":"2027-02-03","start_time":"19:30","category":"Worship","repeat":"weekly","unsure":true},{"title":"","starts_on":"2027-02-09"}]' }] }), { status: 200 });
     return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Here: [{"first_name":"Marie","last_name":"Joseph","phone":"817-555-0101"},{"first_name":"Jean","last_name":"Pierre","birthday":"May 3","unsure":true}]' }] }), { status: 200 }); }
   if (url.endsWith('/content-defaults.json')) return new Response(JSON.stringify({ posts: [{ id: 'p1', title: 'Old', slug: 'old-slug', seoTitle: 'SEO Old', metaDesc: 'md', keywords: ['k'], lang: 'ht' }] }), { status: 200 });
@@ -976,6 +976,10 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
         r = await C('read', { media_type: 'image/png', data: PNG.replace(/^data:[^,]+,/, '').padEnd(200, 'A') }, O);
         ok(r.status === 200 && r.j.events.length === 2 && r.j.events[0].start_time === '19:30' && r.j.events[1].start_time === '19:30' && r.j.events[1].repeat === 'weekly' && r.j.events[1].unsure, 'cal read: events come back cleaned', r.j);
         delete process.env.ANTHROPIC_API_KEY;
+        process.env.NEON_AI_GATEWAY_TOKEN = 'nt_test'; process.env.NEON_AI_GATEWAY_BASE_URL = 'https://gw.local/';
+        r = await C('read', { media_type: 'image/png', data: PNG.replace(/^data:[^,]+,/, '').padEnd(200, 'A') }, O);
+        ok(r.status === 200 && r.j.events.length === 2, 'cal read: works through Neon AI Gateway with no key', r.j);
+        delete process.env.NEON_AI_GATEWAY_TOKEN; delete process.env.NEON_AI_GATEWAY_BASE_URL;
         r = await C('import', { events: [{ title: 'Shot Vespers', starts_on: '2027-02-05', start_time: '19:30', category: 'Youth' }, { title: 'Shot Vespers', starts_on: '2027-02-05' }, { title: '', starts_on: '2027-02-06' }] }, O);
         ok(r.status === 200 && r.j.added === 1 && r.j.skipped.length === 2 && /already/.test(r.j.skipped[0].reason), 'cal import: adds and names what was skipped', r.j);
         r = await C('import', { events: [{ title: 'X', starts_on: '2027-02-05' }] }, MT.plain); ok(r.status === 403 || (r.j && r.j.added === 0), 'cal import: needs calendar editing', r.j); }
