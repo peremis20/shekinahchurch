@@ -3199,7 +3199,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       var fail=function(e){impBusy--;impMsgs.push(n+': '+e.message);impStatus();};
       if(/\.(csv|txt)$/.test(low))file.text().then(function(t){done(mapRows(parseCSV(t)));}).catch(fail);
       else if(/\.xlsx?$/.test(low))loadXLSX().then(function(X){return file.arrayBuffer().then(function(b){var wb=X.read(b,{type:'array'}),out=[];wb.SheetNames.forEach(function(sn){out=out.concat(mapRows(X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true})));});done(out);});}).catch(fail);
-      else if(/^image\//.test(file.type)||/\.(jpe?g|png|webp|heic|gif)$/.test(low))shrink(file).then(function(d){return mapi('/members/read',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({media_type:'image/jpeg',data:d})});}).then(function(j){done(j.people||[]);}).catch(fail);
+      else if(/^image\//.test(file.type)||/\.(jpe?g|png|webp|heic|gif)$/.test(low))shrink(file).then(function(d){return mbPost('/mb/admin/members/read',{media_type:'image/jpeg',data:d});}).then(function(j){done(j.people||[]);}).catch(fail);
       else if(/\.pdf$/.test(low))fail(new Error('PDF is not supported yet. Take a photo or a screenshot of the page instead.'));
       else fail(new Error('This file type is not supported. Use a photo, CSV or Excel file.'));});}
   function impRender(){var box=$('impprev');if(!box)return;if(!imp.length){box.innerHTML='';return;}

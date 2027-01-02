@@ -979,6 +979,8 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
         process.env.NEON_AI_GATEWAY_TOKEN = 'nt_test'; process.env.NEON_AI_GATEWAY_BASE_URL = 'https://gw.local/';
         r = await C('read', { media_type: 'image/png', data: PNG.replace(/^data:[^,]+,/, '').padEnd(200, 'A') }, O);
         ok(r.status === 200 && r.j.events.length === 2, 'cal read: works through Neon AI Gateway with no key', r.j);
+        r = await call('POST', '/mb/admin/members/read', { token: O, body: { media_type: 'image/png', data: 'iVBORw0KGgo' + 'A'.repeat(200) } });
+        ok(r.status === 200 && r.j.people.length === 2, 'contact photo read: works in members through the gateway', r.j);
         delete process.env.NEON_AI_GATEWAY_TOKEN; delete process.env.NEON_AI_GATEWAY_BASE_URL;
         r = await C('import', { events: [{ title: 'Shot Vespers', starts_on: '2027-02-05', start_time: '19:30', category: 'Youth' }, { title: 'Shot Vespers', starts_on: '2027-02-05' }, { title: '', starts_on: '2027-02-06' }] }, O);
         ok(r.status === 200 && r.j.added === 1 && r.j.skipped.length === 2 && /already/.test(r.j.skipped[0].reason), 'cal import: adds and names what was skipped', r.j);

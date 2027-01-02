@@ -660,12 +660,13 @@ Copy what is written; do not invent anything. Put a family or household name in 
 If the image is not a list of people, return [].`;
 async function memberRead(me, b) {
   allow(me, 'members_edit');
-  need(aiReady(), 503, 'Reading photos is not turned on yet. An admin needs to add the AI key in Neon (api function, environment ANTHROPIC_API_KEY). CSV and Excel files work now.');
+  need(aiReady(), 503, 'Reading photos is not turned on yet. Neon AI Gateway needs to be on for this branch. CSV and Excel files work now.');
   const type = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(b.media_type) ? b.media_type : null;
   const data = typeof b.data === 'string' ? b.data.replace(/^data:[^,]+,/, '') : '';
   need(type && data.length > 100 && data.length < 5500000 && /^[A-Za-z0-9+/=\s]+$/.test(data.slice(0, 2000)), 400, 'Please choose a photo (JPG or PNG).');
   if (!(await limit('read-list:' + me.email, 40, 60))) throw new Fail(429, 'That is a lot of photos for one hour. Please wait a bit and try again.');
-  const r = await aiFetch({ model: AI_MODEL, max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: READ_PROMPT }] }] });
+  // Jan 1, 2027: moved to the members function and Neon AI Gateway; Haiku keeps the cost low.
+  const r = await aiFetch({ model: process.env.LIST_AI_MODEL || 'claude-haiku-5-5', max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: READ_PROMPT }] }] });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { console.log('read list failed', r.status, JSON.stringify(j).slice(0, 300)); throw new Fail(502, 'The photo could not be read right now' + (r.status === 400 && /credit/i.test(JSON.stringify(j)) ? ' (the AI account is out of credit)' : '') + '. Please try again.'); }
   const text = (j.content || []).map((c) => c.text || '').join('');
@@ -2933,7 +2934,7 @@ async function finAccess(me, b) {
   return teamExtra(me);
 }
 const FIN_ROUTES = { 'POST /mb/admin/fin/overview': finOverview, 'POST /mb/admin/fin/entries': finEntries, 'POST /mb/admin/fin/save': finSave, 'POST /mb/admin/fin/batch': finBatch,
-  'POST /mb/admin/fin/void': finVoid, 'POST /mb/admin/fin/edit': finEdit, 'POST /mb/admin/cal/read': calRead, 'POST /mb/admin/cal/import': calImport, 'POST /mb/admin/fin/receipt': finReceipt, 'POST /mb/admin/fin/opening': finOpening, 'POST /mb/admin/fin/people': finPeople,
+  'POST /mb/admin/fin/void': finVoid, 'POST /mb/admin/fin/edit': finEdit, 'POST /mb/admin/cal/read': calRead, 'POST /mb/admin/members/read': memberRead, 'POST /mb/admin/cal/import': calImport, 'POST /mb/admin/fin/receipt': finReceipt, 'POST /mb/admin/fin/opening': finOpening, 'POST /mb/admin/fin/people': finPeople,
   'POST /mb/admin/fin/dept': finDeptSave, 'POST /mb/admin/fin/requests': finRequests, 'POST /mb/admin/fin/request': finRequest, 'POST /mb/admin/fin/decide': finDecide,
   'POST /mb/admin/fin/statement': finStatement, 'POST /mb/admin/fin/projects': finProjects, 'POST /mb/admin/fin/report': finReport, 'POST /mb/admin/fin/access': finAccess };
 
