@@ -349,6 +349,23 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
   .fn-gh{width:100%}.fn-gh .fn-f{flex:1;width:auto;min-width:140px}
   .fn-q{width:100%}
 }
+.fn-more{position:relative;display:inline-block}
+.fn-more>summary{list-style:none;cursor:pointer;width:36px;height:36px;border-radius:10px;border:1.5px solid #CBD6E8;background:#fff;color:#33415C;font:900 18px/32px Mulish,system-ui,sans-serif;text-align:center;user-select:none}
+.fn-more>summary::-webkit-details-marker{display:none}
+.fn-more[open]>summary{background:#EEF3FC;border-color:#2C6BE8}
+.fn-mm{position:absolute;right:0;top:40px;z-index:30;min-width:160px;background:#fff;border:1px solid #DCE3EE;border-radius:12px;box-shadow:0 12px 28px rgba(11,33,82,.16);padding:6px;display:flex;flex-direction:column}
+.fn-mm button{border:0;background:none;text-align:left;padding:10px 12px;border-radius:8px;font:700 14px Mulish,system-ui,sans-serif;color:#0B2152;cursor:pointer;white-space:nowrap}
+.fn-mm button:hover{background:#F1F5FB}.fn-mm button.del{color:#B42318}
+.fn-t td.act,.fn-t td.fn-mc{text-align:right;width:44px}
+.fn-lw{overflow:visible}
+.fn-sps{min-width:230px}
+.fn-sp{display:flex;gap:6px;align-items:center;margin-bottom:6px}.fn-sp select{flex:1.3;min-width:0}.fn-sp input{flex:1;min-width:70px;text-align:right}
+.fn-x.sm{width:30px;height:30px;font-size:17px;flex:none}
+.fn-add{display:inline-flex;align-items:center;gap:4px;border:1.5px dashed #B9C8E2;background:#F8FAFE;color:#1A4FC4;border-radius:10px;height:36px;padding:0 10px;font:800 13px Mulish,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.fn-add svg{width:15px;height:15px}
+.fn-lines td.fn-lt{font-weight:900;color:#1D7438;white-space:nowrap}
+.fn-lines td.num input{min-width:80px}
+@media(max-width:700px){.fn-lines td[data-l=Departments],.fn-lines td[data-l=Total]{grid-column:1/-1}.fn-lines td.fn-mc{grid-column:1/-1;text-align:right;width:auto}.fn-t td.act{width:auto}.fn-mm{right:0}}
 /* Send cards by hand (Dec 26, 2026) */
 .ad-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ad-tiles .stat{cursor:default;padding:16px;gap:12px}.ad-tiles .stat svg{width:34px;height:34px;margin-top:2px}.ad-tiles .stat>div{min-width:0}.ad-tiles .stat b{font-size:clamp(22px,2.3vw,32px);white-space:nowrap}.ad-tiles .stat span{font-size:15px;margin:4px 0 6px}.ad-tiles .stat:hover{transform:none}.ad-tiles .stat svg.i{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
@@ -3696,8 +3713,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function fnTable(list,opts){opts=opts||{};if(!list||!list.length)return '<p class="fn-none">'+esc(opts.empty||'Nothing recorded yet.')+'</p>';var r=fnRole();
     return '<div class="fn-tw"><table class="fn-t"><thead><tr><th>Date</th><th>What</th><th>Who</th><th>Fund, department or project</th><th>How</th><th class="num">Amount</th>'+(r.treasurer||opts.receipts?'<th><span class="sr">Actions</span></th>':'')+'</tr></thead><tbody>'+
       list.map(function(e){var k=FN_KIND[e.kind]||['','out'],where=[e.fund,e.dept,e.project].filter(Boolean).join(' · ');
-        var act=(e.has_receipt?'<button type="button" class="fn-sm" data-fn="receipt" data-id="'+e.id+'">Receipt</button>':'')+(r.treasurer&&!e.voided_on?'<button type="button" class="fn-sm del" data-fn="void" data-id="'+e.id+'">Void</button>':'');
-        return '<tr'+(e.voided_on?' class="void"':'')+'><td class="d">'+esc(fnDay(e.on_date))+'</td><td>'+fnPill(e.kind)+(e.voided_on?' <span class="fn-pill void">Voided</span>':'')+'</td><td data-l="Who">'+esc(e.person||'')+(e.note?'<small>'+esc(e.note)+'</small>':'')+'</td><td data-l="Fund, department or project">'+esc(where||'')+'</td><td data-l="How">'+esc([e.method,e.ref].filter(Boolean).join(' '))+'</td><td class="num '+k[1]+'">'+fnUsd(k[1]==='in'?e.amount_cents:-e.amount_cents,true)+'</td>'+(r.treasurer||opts.receipts?'<td class="act">'+act+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div>';}
+        var act=fnMoreHtml(e);
+        return '<tr'+(e.voided_on?' class="void"':'')+'><td class="d">'+esc(fnDay(e.on_date))+'</td><td>'+fnPill(e.kind)+(e.voided_on?' <span class="fn-pill void">Deleted</span>':'')+'</td><td data-l="Who">'+esc(e.person||'')+(e.note?'<small>'+esc(e.note)+'</small>':'')+'</td><td data-l="Fund, department or project">'+esc(where||'')+'</td><td data-l="How">'+esc([e.method,e.ref].filter(Boolean).join(' '))+'</td><td class="num '+k[1]+'">'+fnUsd(k[1]==='in'?e.amount_cents:-e.amount_cents,true)+'</td>'+(r.treasurer||opts.receipts?'<td class="act">'+act+'</td>':'')+'</tr>';}).join('')+'</tbody></table></div>';}
   function fnSearch(ph){return '<label class="fn-q"><span class="sr">Search</span><input id="fnq" type="search" placeholder="'+esc(ph)+'" value="'+esc(FN.q)+'"></label>';}
   function fnCard(title,sub,body,extra){return '<section class="al-card fn-card"><div class="fn-ch"><div><h3>'+esc(title)+'</h3>'+(sub?'<p class="al-sub">'+esc(sub)+'</p>':'')+'</div>'+(extra||'')+'</div>'+body+'</section>';}
   function fnBar(spent,budget){var pct=budget?Math.min(100,Math.round(spent/budget*100)):0,cls=budget&&spent>budget?'over':pct>=85?'near':'';return '<div class="fn-bar '+cls+'"><i style="width:'+(budget?pct:0)+'%"></i></div>';}
@@ -3711,6 +3728,11 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     else if(f==='conf'){title='Send to the conference';h=fnField('ff_fund','Fund',fnSel('ff_fund',fnOpts(['Tithe','Missions'],'Tithe')))+fnField('ff_a','Amount',fnIn('ff_a',FN.ov.conference_owed>0?(FN.ov.conference_owed/100).toFixed(2):'','text','0.00'))+fnField('ff_dt','Date',fnIn('ff_dt',td,'date'))+fnField('ff_m','How',fnSel('ff_m',fnOpts(FN.ov.methods,'Bank transfer')))+fnField('ff_ref','Reference',fnIn('ff_ref',''))+fnField('ff_n','Note',fnIn('ff_n',''),true);save='Save';}
     else if(f==='req'){var my=fnDepts(true).filter(function(d){return r.treasurer||(r.leads||[]).indexOf(Number(d.id))>=0;});title='Ask the treasurer for money';h=fnField('ff_d','Department',fnSel('ff_d',fnOpts(my.map(function(d){return [d.id,d.name];}),my.length===1?my[0].id:'',my.length===1?null:'Choose')))+fnField('ff_p','Project',fnSel('ff_p',fnProjOpts(my.length===1?my[0].id:'','')))+fnField('ff_a','Amount',fnIn('ff_a','','text','0.00'))+fnField('ff_by','Needed by',fnIn('ff_by','','date'))+fnField('ff_n','What is it for?',fnIn('ff_n',''),true);save='Send request';}
     else if(f==='dept'){var d=fnDepts().filter(function(x){return String(x.id)===String(FN.fid);})[0]||{};title=d.id?'Edit '+d.name:'Add a department';h=fnField('ff_nm','Name',fnIn('ff_nm',d.name||''))+fnField('ff_b','Budget for '+FN.ov.year,fnIn('ff_b',d.id?(Number(d.budget_cents)/100):'','text','0'))+fnField('ff_l','Leaders (emails of team members)',fnIn('ff_l',(d.leaders||[]).join(', '),'text','name@example.com'),true)+(d.id?fnField('ff_act','Status',fnSel('ff_act',fnOpts([['1','Active'],['0','Not used anymore']],d.active?'1':'0'))):'');save='Save';}
+    else if(f==='edit'){var E=[].concat(FN.list||[],FN.inlist||[]).filter(function(x){return String(x.id)===String(FN.eid);})[0];if(!E)return '';FN.eo=E;title='Edit entry';save='Save changes';
+      var fundOk=['gift','refund','other_in','conference'].indexOf(E.kind)>=0,deptOk=['expense','payout','other_in','gift'].indexOf(E.kind)>=0;
+      h='<p class="al-sub wide">The old version is kept in the history, marked as edited.</p>'+fnField('ff_dt','Date',fnIn('ff_dt',E.on_date,'date'))+(E.kind==='conference'?'':fnField('ff_who',E.kind==='gift'?'Giver':'Who','<input id="ff_who" list="fnppl3" value="'+esc(E.person||'')+'"><datalist id="fnppl3">'+(FN.people||[]).map(function(p){return '<option value="'+esc(p.name)+'">';}).join('')+'</datalist>'))+
+        (fundOk?fnField('ff_fund','Fund',fnSel('ff_fund',fnOpts(FN.ov.funds,E.fund||'Other'))):'')+(deptOk?fnField('ff_d','Department',fnSel('ff_d',fnDeptOpts(E.dept_id||'',E.kind==='expense'||E.kind==='payout'?'Choose':'None'))):'')+
+        fnField('ff_m','How',fnSel('ff_m',fnOpts(FN.ov.methods,E.method||'Cash')))+fnField('ff_ref','Check number',fnIn('ff_ref',E.ref||''))+fnField('ff_a','Amount',fnIn('ff_a',(Number(E.amount_cents)/100).toFixed(2)))+fnField('ff_n','Note',fnIn('ff_n',E.note||''),true);}
     else if(f==='open'){var o=FN.ov;title='Starting balance';h='<p class="al-sub wide">The money in the bank on the day you start using this page. Everything recorded after that date adds to it or takes from it.</p>'+fnField('ff_a','Amount in the bank',fnIn('ff_a',o.opening_date?(o.opening_cents/100).toFixed(2):'','text','0.00'))+fnField('ff_dt','On this date',fnIn('ff_dt',o.opening_date||td,'date'));}
     return '<section class="al-card fn-form" id="fnform"><div class="fn-ch"><h3>'+esc(title)+'</h3><button type="button" class="fn-x" data-fn="close" aria-label="Close">×</button></div><div class="fn-grid">'+h+'</div><div class="fn-fb"><button type="button" class="rv-b" data-fn="close">Cancel</button><button type="button" class="rv-b pri" data-fn="save">'+esc(save)+'</button></div></section>';}
   function fnSave(){var f=FN.form;if(FN.busy)return;var done=function(msg){FN.busy=false;FN.form=null;toast(msg);FN.proj=null;loadFin();};
@@ -3719,6 +3741,9 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       return mbPost('/mb/admin/fin/save',b);}).then(function(){done('Saved');}).catch(fail);}
     else if(f==='req')mbPost('/mb/admin/fin/request',{dept_id:fnV('ff_d'),amount:fnV('ff_a'),needed_by:fnV('ff_by'),reason:fnV('ff_n'),project_id:fnV('ff_p')||null}).then(function(){done('Request sent to the treasurer');}).catch(fail);
     else if(f==='dept'){var b=$('ff_b').value.trim();mbPost('/mb/admin/fin/dept',{id:FN.fid||null,name:fnV('ff_nm'),leaders:fnV('ff_l'),year:FN.ov.year,budget:b===''?null:b,active:$('ff_act')?$('ff_act').value==='1':true}).then(function(){done('Department saved');}).catch(fail);}
+    else if(f==='edit'){var E=FN.eo,b={id:FN.eid,on_date:fnV('ff_dt'),method:fnV('ff_m'),ref:fnV('ff_ref'),amount:fnV('ff_a'),note:fnV('ff_n')};if($('ff_fund'))b.fund=fnV('ff_fund');if($('ff_d'))b.dept_id=fnV('ff_d')||null;
+      if($('ff_who')){var nm=fnV('ff_who');if(nm!==(E.person||'')){var pm=(FN.people||[]).filter(function(x){return x.name.toLowerCase()===nm.toLowerCase();})[0];b.member_id=pm?pm.id:null;b.person=pm?null:nm;}}
+      mbPost('/mb/admin/fin/edit',b).then(function(){done('Changes saved');}).catch(fail);}
     else if(f==='open')mbPost('/mb/admin/fin/opening',{amount:fnV('ff_a'),date:fnV('ff_dt')}).then(function(){done('Starting balance saved');}).catch(fail);
     else FN.busy=false;}
   // ---- tabs
@@ -3740,18 +3765,34 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     return tiles+'<div class="fn-two">'+todo+depts+'</div>'+act+open;}
   function fnGifts(){var r=fnRole(),o=FN.ov,L=FN.lines||(FN.lines=[fnLine(),fnLine(),fnLine()]);
     var ppl=(FN.people||[]).map(function(p){return '<option value="'+esc(p.name)+'">';}).join('');
-    var tot={},all=0;L.forEach(function(l){var c=Math.round(Number(String(l.amount).replace(/[$,\s]/g,''))*100);if(c>0){tot[l.fund]=(tot[l.fund]||0)+c;all+=c;}});var n=L.filter(function(l){return Number(String(l.amount).replace(/[$,\s]/g,''))>0;}).length;
-    var entry=r.treasurer?'<section class="al-card fn-card"><div class="fn-ch"><div><h3>Record a Sabbath'+"'"+'s envelopes</h3><p class="al-sub">One line per envelope, each with its own date. Type a member'+"'"+'s name and pick it from the list so it shows on their giving statement, or leave it blank for Anonymous.</p></div>'+
+    var T=fnTotals();
+    var entry=r.treasurer?'<section class="al-card fn-card"><div class="fn-ch"><div><h3>Record a Sabbath'+"'"+'s envelopes</h3><p class="al-sub">One line per envelope. Put the tithe and offering on the same line, and use Add department for money given to Children or another ministry. Each amount is saved as its own entry. Type a member'+"'"+'s name and pick it from the list so it shows on their giving statement, or leave it blank for Anonymous.</p></div>'+
       '<div class="fn-gh">'+fnField('fn_gd','Date for new lines',fnIn('fn_gd',FN.gdate||fnToday(),'date'))+fnField('fn_gm','Usually paid by',fnSel('fn_gm',fnOpts(o.methods,FN.gm||'Cash')))+'</div></div>'+
-      '<datalist id="fnppl">'+ppl+'</datalist><div class="fn-tw"><table class="fn-t fn-lines"><thead><tr><th>Date</th><th>Giver</th><th>Fund</th><th>How</th><th>Check number</th><th class="num">Amount</th><th><span class="sr">Remove</span></th></tr></thead><tbody>'+
-      L.map(function(l,i){return '<tr data-i="'+i+'"><td data-l="Date"><input data-k="day" type="date" value="'+esc(l.day||FN.gdate||fnToday())+'" aria-label="Date"></td><td data-l="Giver"><input data-k="who" list="fnppl" value="'+esc(l.who)+'" placeholder="Anonymous" aria-label="Giver"></td><td data-l="Fund"><select data-k="fund" aria-label="Fund">'+fnOpts(o.funds,l.fund)+'</select></td><td data-l="How"><select data-k="method" aria-label="How">'+fnOpts(o.methods,l.method||FN.gm||'Cash')+'</select></td><td data-l="Check number"><input data-k="ref" value="'+esc(l.ref)+'" aria-label="Check number"></td><td data-l="Amount" class="num"><input data-k="amount" inputmode="decimal" value="'+esc(l.amount)+'" placeholder="0.00" aria-label="Amount"></td><td><button type="button" class="fn-sm del" data-fn="rmline" data-i="'+i+'" aria-label="Remove line">×</button></td></tr>';}).join('')+'</tbody></table></div>'+
-      '<div class="fn-gf"><button type="button" class="rv-b sec" data-fn="addline">'+I('plus')+'Add a line</button><div class="fn-sum">'+Object.keys(tot).map(function(k){return '<span>'+esc(k)+' <b>'+fnUsd(tot[k])+'</b></span>';}).join('')+'</div><button type="button" class="rv-b pri" data-fn="savelines"'+(n?'':' disabled')+'>Save '+n+' gift'+(n===1?'':'s')+(all?' · '+fnUsd(all):'')+'</button></div></section>':'';
+      '<datalist id="fnppl">'+ppl+'</datalist><div class="fn-tw fn-lw"><table class="fn-t fn-lines"><thead><tr><th>Date</th><th>Giver</th><th>How</th><th>Check number</th><th class="num">Tithe</th><th class="num">Offering</th><th>Departments</th><th class="num">Total</th><th><span class="sr">More</span></th></tr></thead><tbody>'+
+      L.map(function(l,i){var lt=fnC(l.tithe)+fnC(l.offering)+(l.splits||[]).reduce(function(a,x){return a+fnC(x.amount);},0);
+        var sp=(l.splits||[]).map(function(x,k){return '<div class="fn-sp" data-s="'+k+'"><select data-sk="dept" aria-label="Department">'+fnDeptOpts(x.dept,'Choose')+'</select><input data-sk="amount" inputmode="decimal" value="'+esc(x.amount)+'" placeholder="0.00" aria-label="Department amount"><button type="button" class="fn-x sm" data-fn="rmsplit" data-i="'+i+'" data-s="'+k+'" aria-label="Remove this department">×</button></div>';}).join('');
+        return '<tr data-i="'+i+'"><td data-l="Date"><input data-k="day" type="date" value="'+esc(l.day||FN.gdate||fnToday())+'" aria-label="Date"></td><td data-l="Giver"><input data-k="who" list="fnppl" value="'+esc(l.who)+'" placeholder="Anonymous" aria-label="Giver"></td><td data-l="How"><select data-k="method" aria-label="How">'+fnOpts(o.methods,l.method||FN.gm||'Cash')+'</select></td><td data-l="Check number"><input data-k="ref" value="'+esc(l.ref)+'" aria-label="Check number"></td>'+
+          '<td data-l="Tithe" class="num"><input data-k="tithe" inputmode="decimal" value="'+esc(l.tithe)+'" placeholder="0.00" aria-label="Tithe"></td><td data-l="Offering" class="num"><input data-k="offering" inputmode="decimal" value="'+esc(l.offering)+'" placeholder="0.00" aria-label="Offering"></td>'+
+          '<td data-l="Departments" class="fn-sps">'+sp+'<button type="button" class="fn-add" data-fn="addsplit" data-i="'+i+'">'+I('plus')+'Add department</button></td><td data-l="Total" class="num fn-lt">'+(lt?fnUsd(lt):'')+'</td>'+
+          '<td class="fn-mc"><details class="fn-more"><summary aria-label="More for this line">⋯</summary><div class="fn-mm"><button type="button" data-fn="clearline" data-i="'+i+'">Clear line</button><button type="button" class="del" data-fn="rmline" data-i="'+i+'">Remove line</button></div></details></td></tr>';}).join('')+'</tbody></table></div>'+
+      '<div class="fn-gf"><button type="button" class="rv-b sec" data-fn="addline">'+I('plus')+'Add a line</button><div class="fn-sum">'+fnSumHtml(T)+'</div><button type="button" class="rv-b pri" data-fn="savelines"'+(T.k?'':' disabled')+'>'+fnSaveLabel(T)+'</button></div></section>':'';
     var years=[];for(var y=Number(fnToday().slice(0,4));y>=Number(fnToday().slice(0,4))-4;y--)years.push(String(y));
     var st=FN.st,stHtml=st?'<div class="fn-stmt" id="fnstmt"><b>'+esc(st.name)+' · '+st.year+' giving</b>'+(st.gifts.length?st.gifts.map(function(g){return '<div><span>'+esc(fnDay(g.on_date))+' · '+esc(g.fund||'')+(g.kind==='refund'?' (refund)':'')+'</span><b>'+fnUsd(g.kind==='refund'?-g.amount_cents:g.amount_cents)+'</b></div>';}).join('')+'<div class="tot"><span>Total</span><b>'+fnUsd(st.total_cents)+'</b></div><button type="button" class="rv-b" data-fn="printstmt">'+fnI('print')+'Print or save as PDF</button>':'<p class="fn-none">No gifts recorded for this person in '+st.year+'.</p>')+'</div>':'';
     var stmt=fnCard('Giving statement for taxes','Every gift a person gave in the year, with the total.','<div class="fn-grid">'+fnField('fn_sp','Person','<input id="fn_sp" list="fnppl2" placeholder="Start typing a name"><datalist id="fnppl2">'+ppl+'</datalist>')+fnField('fn_sy','Year',fnSel('fn_sy',fnOpts(years,String(Number(fnToday().slice(0,4))-(Number(fnToday().slice(5,7))<=3?1:0)))))+'<div class="fn-f"><button type="button" class="rv-b pri" data-fn="stmt">Make statement</button></div></div>'+stHtml);
     var list=fnCard(FN.q?'Gifts matching "'+FN.q+'"':'Gifts, '+fnMonthName(FN.month),null,fnTable(FN.list,{empty:'No gifts recorded.'}),fnSearch('Search a name or check number'));
     return entry+'<div class="fn-two">'+stmt+'<div></div></div>'+list;}
-  function fnLine(){return {day:FN.gdate||fnToday(),who:'',fund:'Tithe',dept:'',method:'',ref:'',amount:''};}
+  function fnLine(){return {day:FN.gdate||fnToday(),who:'',method:'',ref:'',tithe:'',offering:'',splits:[]};}
+  function fnC(v){var n=Math.round(Number(String(v==null?'':v).replace(/[$,\s]/g,''))*100);return n>0?n:0;}
+  function fnDeptName(id){var d=fnDepts().filter(function(x){return String(x.id)===String(id);})[0];return d?d.name:'Department';}
+  // Totals across all envelope lines: by fund or department, number of lines with money (n) and entries to save (k).
+  function fnTotals(){var tot={},order=[],all=0,n=0,k=0;function add(key,c){if(!c)return;if(!(key in tot)){tot[key]=0;order.push(key);}tot[key]+=c;all+=c;k++;}
+    (FN.lines||[]).forEach(function(l){var before=k;add('Tithe',fnC(l.tithe));add('Offering',fnC(l.offering));(l.splits||[]).forEach(function(x){if(x.dept)add(fnDeptName(x.dept),fnC(x.amount));});if(k>before)n++;});
+    return {tot:tot,order:order,all:all,n:n,k:k};}
+  function fnSumHtml(T){return T.order.map(function(key){return '<span>'+esc(key)+' <b>'+fnUsd(T.tot[key])+'</b></span>';}).join('');}
+  function fnSaveLabel(T){return 'Save '+T.n+' envelope'+(T.n===1?'':'s')+(T.all?' · '+fnUsd(T.all):'');}
+  function fnMoreHtml(e){var r=fnRole(),items=(e.has_receipt?'<button type="button" data-fn="receipt" data-id="'+e.id+'">View receipt</button>':'');
+    if(r.treasurer&&!e.voided_on){if(!e.request_id&&!e.mb_refund_id)items+='<button type="button" data-fn="editentry" data-id="'+e.id+'">Edit</button>';items+='<button type="button" class="del" data-fn="void" data-id="'+e.id+'">Delete</button>';}
+    return items?'<details class="fn-more"><summary aria-label="More for this entry">⋯</summary><div class="fn-mm">'+items+'</div></details>':'';}
   function fnExp(){var r=fnRole();var b=r.treasurer?'<div class="fn-acts"><button type="button" class="rv-b pri" data-fn="form" data-f="exp">'+I('plus')+'Record expense</button><button type="button" class="rv-b" data-fn="form" data-f="pay">'+I('plus')+'Give money to a department</button><button type="button" class="rv-b" data-fn="form" data-f="in">'+I('plus')+'Other money in</button></div>':'';
     return b+fnCard(FN.q?'Matching "'+FN.q+'"':'Money out, '+fnMonthName(FN.month),'Expenses, money given to departments, and other money that came in.',fnTable(FN.list,{empty:'Nothing recorded this month.',receipts:true}),fnSearch('Search who, what or check number'));}
   function fnDept(){var r=fnRole(),o=FN.ov,rq=FN.reqs||[];
@@ -3799,7 +3840,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body>'+el.outerHTML+'</body></html>');w.document.close();w.focus();setTimeout(function(){w.print();},300);}
   function fnReceipt(id){mbPost('/mb/admin/fin/receipt',{id:id}).then(function(j){var bin=atob(j.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     var url=URL.createObjectURL(new Blob([u],{type:j.type||'application/octet-stream'}));window.open(url,'_blank');setTimeout(function(){URL.revokeObjectURL(url);},60000);}).catch(function(e){toast(e.message);});}
-  function fnSyncLines(){var rows=document.querySelectorAll('#fna .fn-lines tbody tr');rows.forEach(function(tr){var i=Number(tr.getAttribute('data-i')),l=FN.lines[i];if(!l)return;tr.querySelectorAll('[data-k]').forEach(function(el){l[el.getAttribute('data-k')]=el.value;});});
+  function fnSyncLines(){var rows=document.querySelectorAll('#fna .fn-lines tbody tr');rows.forEach(function(tr){var i=Number(tr.getAttribute('data-i')),l=FN.lines[i];if(!l)return;tr.querySelectorAll('[data-k]').forEach(function(el){l[el.getAttribute('data-k')]=el.value;});
+      l.splits=[];tr.querySelectorAll('.fn-sp').forEach(function(sp){l.splits.push({dept:sp.querySelector('[data-sk=dept]').value,amount:sp.querySelector('[data-sk=amount]').value});});});
     if($('fn_gd'))FN.gdate=$('fn_gd').value;if($('fn_gm'))FN.gm=$('fn_gm').value;}
   $('fna').addEventListener('click',function(e){var t=e.target.closest('[data-fn]');if(!t)return;var a=t.getAttribute('data-fn'),id=t.getAttribute('data-id');
     if(a==='tab'||a==='go'){if(FN.lines)fnSyncLines();FN.tab=t.getAttribute('data-t');FN.form=null;FN.q='';FN.st=null;fnTabLoad();window.scrollTo(0,0);}
@@ -3808,12 +3850,20 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     else if(a==='close'){FN.form=null;fnRender();}
     else if(a==='save')fnSave();
     else if(a==='addline'){fnSyncLines();FN.lines.push(fnLine());fnRender();var ins=document.querySelectorAll('#fna .fn-lines input[data-k=who]');if(ins.length)ins[ins.length-1].focus();}
-    else if(a==='rmline'){fnSyncLines();FN.lines.splice(Number(t.getAttribute('data-i')),1);if(!FN.lines.length)FN.lines.push(fnLine());fnRender();}
+    else if(a==='rmline'){fnSyncLines();var li=Number(t.getAttribute('data-i')),ln=FN.lines[li];if(ln&&(fnC(ln.tithe)||fnC(ln.offering)||(ln.splits||[]).some(function(x){return fnC(x.amount);}))&&!window.confirm('Remove this line? Its amounts have not been saved yet.'))return;FN.lines.splice(li,1);if(!FN.lines.length)FN.lines.push(fnLine());fnRender();}
+    else if(a==='clearline'){fnSyncLines();var ci=Number(t.getAttribute('data-i')),nl=fnLine();nl.day=(FN.lines[ci]||{}).day||nl.day;FN.lines[ci]=nl;fnRender();}
+    else if(a==='addsplit'){fnSyncLines();var si=Number(t.getAttribute('data-i')),ch=fnDepts(true).filter(function(d){return /^children/i.test(d.name);})[0],used=(FN.lines[si].splits||[]).map(function(x){return String(x.dept);});
+      FN.lines[si].splits.push({dept:ch&&used.indexOf(String(ch.id))<0?ch.id:'',amount:''});fnRender();var sps=document.querySelectorAll('#fna .fn-lines tr[data-i="'+si+'"] .fn-sp [data-sk=amount]');if(sps.length)sps[sps.length-1].focus();}
+    else if(a==='rmsplit'){fnSyncLines();FN.lines[Number(t.getAttribute('data-i'))].splits.splice(Number(t.getAttribute('data-s')),1);fnRender();}
+    else if(a==='editentry'){FN.form='edit';FN.eid=id;fnRender();}
     else if(a==='savelines'){fnSyncLines();var ppl={};(FN.people||[]).forEach(function(p){ppl[p.name.toLowerCase()]=p.id;});
-      var rows=FN.lines.filter(function(l){return Number(String(l.amount).replace(/[$,\s]/g,''))>0;}).map(function(l){var mid=ppl[String(l.who).trim().toLowerCase()];return {on_date:l.day||FN.gdate||fnToday(),member_id:mid||null,person:mid?null:String(l.who).trim(),fund:l.fund,dept_id:null,method:l.method,ref:l.ref,amount:l.amount};});
+      var rows=[],bad=false;FN.lines.forEach(function(l){var mid=ppl[String(l.who).trim().toLowerCase()],base={on_date:l.day||FN.gdate||fnToday(),member_id:mid||null,person:mid?null:String(l.who).trim(),method:l.method,ref:l.ref};
+        if(fnC(l.tithe))rows.push(Object.assign({},base,{fund:'Tithe',amount:l.tithe}));if(fnC(l.offering))rows.push(Object.assign({},base,{fund:'Offering',amount:l.offering}));
+        (l.splits||[]).forEach(function(x){if(!fnC(x.amount))return;if(!x.dept){bad=true;return;}rows.push(Object.assign({},base,{fund:'Other',dept_id:x.dept,amount:x.amount}));});});
+      if(bad){toast('Choose the department for each department amount.');return;}
       if(!rows.length||FN.busy)return;FN.busy=true;t.disabled=true;
-      mbPost('/mb/admin/fin/batch',{on_date:FN.gdate||fnToday(),method:FN.gm||'Cash',rows:rows}).then(function(j){FN.busy=false;FN.lines=null;toast('Saved '+j.saved+' gift'+(j.saved===1?'':'s')+', '+fnUsd(j.total_cents));loadFin();}).catch(function(x){FN.busy=false;t.disabled=false;toast(x.message);});}
-    else if(a==='void'){var why=window.prompt('Why are you voiding this entry? (It stays in the records, marked voided.)');if(!why)return;mbPost('/mb/admin/fin/void',{id:id,reason:why}).then(function(){toast('Voided');FN.proj=null;loadFin();}).catch(function(x){toast(x.message);});}
+      mbPost('/mb/admin/fin/batch',{on_date:FN.gdate||fnToday(),method:FN.gm||'Cash',rows:rows}).then(function(j){FN.busy=false;FN.lines=null;toast('Saved '+j.saved+' entr'+(j.saved===1?'y':'ies')+', '+fnUsd(j.total_cents));loadFin();}).catch(function(x){FN.busy=false;t.disabled=false;toast(x.message);});}
+    else if(a==='void'){var why=window.prompt('Delete this entry? It comes off the totals but stays in the history, marked deleted.\n\nWhy is it being deleted?');if(!why||!why.trim())return;mbPost('/mb/admin/fin/void',{id:id,reason:why.trim()}).then(function(){toast('Deleted');FN.proj=null;loadFin();}).catch(function(x){toast(x.message);});}
     else if(a==='receipt')fnReceipt(id);
     else if(a==='rq'){var act=t.getAttribute('data-a'),body={id:id,action:act};if(act==='decline'){var n=window.prompt('Reason for declining (the leader will see it). Optional:');if(n===null)return;body.note=n;}
       if(act==='pay'){body.method=$('fnpm'+id)?$('fnpm'+id).value:null;if(!window.confirm('Mark this request paid'+(body.method?' by '+body.method:'')+'? It will be recorded as money given to the department.'))return;}
@@ -3829,11 +3879,14 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   $('fna').addEventListener('change',function(e){var t=e.target;
     if(t.id==='fnmo'){FN.month=t.value;FN.form=null;loadFin();}
     else if(t.id==='ff_d'&&$('ff_p')){$('ff_p').innerHTML=fnProjOpts(t.value,'');}
-    else if(t.closest('.fn-lines')){fnSyncLines();var keep=document.activeElement&&document.activeElement.getAttribute('data-k');if(t.getAttribute('data-k')!=='who')fnRender();}
-    else if(t.id==='fn_gd'){var old=FN.gdate;fnSyncLines();(FN.lines||[]).forEach(function(l){if(!String(l.amount).trim()||l.day===old)l.day=FN.gdate;});fnRender();}
+    else if(t.closest('.fn-lines')){fnSyncLines();if(t.tagName==='SELECT'){fnRender();}}
+    else if(t.id==='fn_gd'){var old=FN.gdate;fnSyncLines();(FN.lines||[]).forEach(function(l){if(!(fnC(l.tithe)||fnC(l.offering))||l.day===old)l.day=FN.gdate;});fnRender();}
     else if(t.id==='fn_gm')fnSyncLines();});
-  $('fna').addEventListener('input',function(e){var t=e.target;if(t.getAttribute&&t.getAttribute('data-k')==='amount'){fnSyncLines();var all=0,n=0,tot={};FN.lines.forEach(function(l){var c=Math.round(Number(String(l.amount).replace(/[$,\s]/g,''))*100);if(c>0){all+=c;n++;tot[l.fund]=(tot[l.fund]||0)+c;}});
-      var s=document.querySelector('#fna .fn-sum');if(s)s.innerHTML=Object.keys(tot).map(function(k){return '<span>'+esc(k)+' <b>'+fnUsd(tot[k])+'</b></span>';}).join('');var bt=document.querySelector('#fna [data-fn=savelines]');if(bt){bt.disabled=!n;bt.textContent='Save '+n+' gift'+(n===1?'':'s')+(all?' · '+fnUsd(all):'');}}});
+  $('fna').addEventListener('input',function(e){var t=e.target;if(!t.getAttribute||!(/^(tithe|offering)$/.test(t.getAttribute('data-k')||'')||t.getAttribute('data-sk')==='amount'))return;fnSyncLines();var T=fnTotals();
+      var tr=t.closest('tr'),l=tr&&FN.lines[Number(tr.getAttribute('data-i'))];if(l){var lt=fnC(l.tithe)+fnC(l.offering)+(l.splits||[]).reduce(function(a,x){return a+fnC(x.amount);},0);var c=tr.querySelector('.fn-lt');if(c)c.textContent=lt?fnUsd(lt):'';}
+      var s2=document.querySelector('#fna .fn-sum');if(s2)s2.innerHTML=fnSumHtml(T);var bt=document.querySelector('#fna [data-fn=savelines]');if(bt){bt.disabled=!T.k;bt.textContent=fnSaveLabel(T);}});
+  $('fna').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('fn-more')&&d.open)document.querySelectorAll('#fna details.fn-more[open]').forEach(function(o){if(o!==d)o.open=false;});},true);
+  document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('details.fn-more'))document.querySelectorAll('#fna details.fn-more[open]').forEach(function(o){o.open=false;});else if(e.target.closest('.fn-mm button')){var d=e.target.closest('details.fn-more');if(d)d.open=false;}});
   $('fna').addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.id==='fnq'){FN.q=e.target.value.trim();fnTabLoad();}});
   $('fna').addEventListener('search',function(e){if(e.target.id==='fnq'){FN.q=e.target.value.trim();fnTabLoad();}},true);
 

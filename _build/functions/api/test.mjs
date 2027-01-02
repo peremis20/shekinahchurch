@@ -962,6 +962,13 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
       { const d = (await db.query("SELECT to_char(on_date, 'YYYY-MM-DD') AS d FROM fin_entries WHERE person = 'Line Date'")).rows[0];
         ok(r.status === 200 && d && d.d === '2026-12-27', 'fin: each envelope line keeps its own date', d);
         await db.query("DELETE FROM fin_entries WHERE person = 'Line Date'"); }
+      { const x = (await db.query("SELECT id FROM fin_entries WHERE person = 'Jean Paul' AND fund = 'Tithe'")).rows[0];
+        r = await F('edit', { id: x.id, amount: '110', person: 'Jean Paul' }, MT.treas);
+        const rows2 = (await db.query("SELECT id, amount_cents, voided_at, void_reason FROM fin_entries WHERE person = 'Jean Paul' AND fund = 'Tithe' ORDER BY id")).rows;
+        ok(r.status === 200 && rows2.length === 2 && rows2[0].voided_at && /replaced by #/.test(rows2[0].void_reason) && Number(rows2[1].amount_cents) === 11000 && !rows2[1].voided_at, 'fin: an edit keeps the old entry in history', rows2);
+        r = await F('edit', { id: x.id, amount: '5' }, MT.treas); ok(r.status === 400, 'fin: a deleted entry cannot be edited');
+        r = await F('edit', { id: rows2[1].id, amount: '100' }, MT.plain); ok(r.status === 403, 'fin: only the treasurer edits');
+        r = await F('edit', { id: rows2[1].id, amount: '100', person: 'Jean Paul' }, MT.treas); ok(r.status === 200, 'fin: edit back to 100'); }
       r = await F('save', { kind: 'gift', amount: '5' }, MT.plain); ok(r.status === 403, 'fin: only the treasurer records money');
       const pid = (await db.query("INSERT INTO projects (name, dept, cost, actual_cost) VALUES ('Fin test retreat', 'Youth', 500, 25) RETURNING id")).rows[0].id;
       r = await F('save', { kind: 'expense', amount: '80', dept_id: youth.id, person: 'Camp', project_id: pid, on_date: '2027-01-03', file: { name: 'r.png', data: PNG } }, MT.treas); const ex = r.j.id;

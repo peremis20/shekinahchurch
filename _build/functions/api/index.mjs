@@ -2680,6 +2680,29 @@ async function finVoid(me, b) {
   if (e.project_id) await finProjSync(e.project_id);
   return { ok: true };
 }
+// Edit (Jimmy, Jan 1, 2027: "add edit, delete"). An edit never overwrites: the old entry is marked voided
+// ("Edited, replaced by #N") and the corrected one is saved, so the history shows both. A receipt moves to the new entry.
+async function finEdit(me, b) {
+  const r = await finRole(me); finNeedT(r);
+  const o = await one('SELECT * FROM fin_entries WHERE id = $1', [idOf(b.id)]);
+  need(o, 404, 'That entry was not found.');
+  need(!o.voided_at, 400, 'That entry was deleted, so it cannot be edited.');
+  need(!o.request_id && !o.mb_refund_id, 400, 'This came from a request. Delete it and pay the request again instead.');
+  const has = (k) => Object.prototype.hasOwnProperty.call(b, k);
+  const v = { kind: o.kind, amount: has('amount') ? b.amount : Number(o.amount_cents) / 100, on_date: has('on_date') ? b.on_date : o.on_date,
+    fund: has('fund') ? b.fund : o.fund, method: has('method') ? b.method : o.method, ref: has('ref') ? b.ref : o.ref, note: has('note') ? b.note : o.note,
+    dept_id: has('dept_id') ? b.dept_id : o.dept_id, project_id: has('project_id') ? b.project_id : o.project_id,
+    member_id: o.member_id, person: o.person };
+  if (has('member_id') || has('person')) { v.member_id = b.member_id || null; v.person = b.member_id ? null : b.person; }
+  if (v.on_date instanceof Date) v.on_date = v.on_date.toISOString().slice(0, 10);
+  const e = await finClean(me, v);
+  const nid = await finInsert(me, e);
+  await q('UPDATE fin_entries SET voided_at = now(), voided_by = $2, void_reason = $3 WHERE id = $1', [o.id, me.email, 'Edited, replaced by #' + nid]);
+  await q('UPDATE fin_receipts SET entry_id = $2 WHERE entry_id = $1', [o.id, nid]);
+  if (o.project_id && String(o.project_id) !== String(e.project_id || '')) await finProjSync(o.project_id);
+  if (e.project_id) await finProjSync(e.project_id);
+  return { ok: true, id: nid };
+}
 async function finEntries(me, b) {
   const r = await finRole(me); finNeedV(r);
   const w = ['TRUE'], p = [];
@@ -2906,7 +2929,7 @@ async function finAccess(me, b) {
   return teamExtra(me);
 }
 const FIN_ROUTES = { 'POST /mb/admin/fin/overview': finOverview, 'POST /mb/admin/fin/entries': finEntries, 'POST /mb/admin/fin/save': finSave, 'POST /mb/admin/fin/batch': finBatch,
-  'POST /mb/admin/fin/void': finVoid, 'POST /mb/admin/fin/receipt': finReceipt, 'POST /mb/admin/fin/opening': finOpening, 'POST /mb/admin/fin/people': finPeople,
+  'POST /mb/admin/fin/void': finVoid, 'POST /mb/admin/fin/edit': finEdit, 'POST /mb/admin/fin/receipt': finReceipt, 'POST /mb/admin/fin/opening': finOpening, 'POST /mb/admin/fin/people': finPeople,
   'POST /mb/admin/fin/dept': finDeptSave, 'POST /mb/admin/fin/requests': finRequests, 'POST /mb/admin/fin/request': finRequest, 'POST /mb/admin/fin/decide': finDecide,
   'POST /mb/admin/fin/statement': finStatement, 'POST /mb/admin/fin/projects': finProjects, 'POST /mb/admin/fin/report': finReport, 'POST /mb/admin/fin/access': finAccess };
 
