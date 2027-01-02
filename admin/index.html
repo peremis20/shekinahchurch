@@ -376,7 +376,8 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .fn-lines input[data-k=day]{min-width:150px}
 .fn-lines td.num input{min-width:90px;max-width:120px}
 @media(max-width:700px){.fn-lines td.num{text-align:left}.fn-lines td.num input{max-width:none;width:100%;margin:0}.fn-lines select[data-k=method]{min-width:0}.fn-lines td.fn-lt{text-align:right}.fn-lines tr.fn-dr{margin-top:-12px;border-top:0;border-top-left-radius:0;border-top-right-radius:0;display:block}.fn-lines tr:not(.fn-dr){border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}.fn-lines tr.fn-dr td{text-align:left;padding:0}.fn-lines .fn-sp select{width:auto;flex:1.3}.fn-lines .fn-sp input{width:auto;flex:1}.fn-lines .fn-sp{width:100%}.fn-lines input[data-k=who],.fn-lines input[data-k=day]{min-width:0}}
-#cal .shbox{max-width:1100px}
+#cal .shtip{display:block;width:100%;text-align:left;margin:0 0 14px;padding:11px 14px;border:1px dashed #C9A227;border-radius:12px;background:#FFF8E6;color:#5A4300;font:600 13.5px Mulish,system-ui,sans-serif;cursor:pointer}.shtip b{color:#0E1B3D}.shtip:hover{background:#FFF1D6}
+.shbox{max-width:1100px}
 .shdrop{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed #9DBCF0;background:#F7FAFF;border-radius:14px;padding:22px;text-align:center;cursor:pointer;color:#33415C}
 .shdrop input{display:none}.shdrop b{color:#1A4FC4;font-size:16px}.shdrop span{font-size:13.5px;color:#5D6A80}
 .shtw{overflow-x:auto;margin-top:8px;border:1px solid #E3E8F0;border-radius:12px}
@@ -2131,7 +2132,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
       ((e.invitees||[]).length?'<p><b>Invited:</b> '+esc((e.invitees||[]).map(nameOf).join(', '))+'</p>':'')+'</div>'+
       '<div class="evft"><button class="pbtn" data-c="close">Close</button></div></div>';return;}
     var opt=function(v){return '<option'+(v===e.category?' selected':'')+'>'+esc(v)+'</option>';}, more=!!e.details;
-    $('calform').innerHTML='<div class="evbox" data-id="'+esc(e.id||'')+'">'+mHead(e.id?'Edit event':'New event',e.id?esc(dayLong(e.starts_on)):'')+'<div class="evbd"><div class="ef evef">'+
+    $('calform').innerHTML='<div class="evbox" data-id="'+esc(e.id||'')+'">'+mHead(e.id?'Edit event':'New event',e.id?esc(dayLong(e.starts_on)):'')+'<div class="evbd">'+(e.id?'':'<button type="button" class="shtip" data-c="shotev"><b>Have a flyer or calendar picture?</b> Add many events at once from screenshots &rarr;</button>')+'<div class="ef evef">'+
       fld('Event name','pen','<input name="title" maxlength="200" value="'+esc(e.title||'')+'" placeholder="Youth Sabbath">','s3')+
       fld('Type','tag','<select name="category">'+CAL.kinds.map(opt).join('')+'</select>','evtype')+
       fld('Start date','cal','<input type="date" name="starts_on" value="'+esc(e.starts_on||'')+'">')+
