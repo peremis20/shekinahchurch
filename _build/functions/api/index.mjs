@@ -1464,7 +1464,19 @@ export const CARDS = {
   'supporter-thank-you': { name: 'Supporter Thank You', hello: 'M&egrave;si anpil' },
 };
 const CARD_DEFAULT = { on: false, mode: 'test', cards: Object.fromEntries(Object.keys(CARDS).map((k) => [k, true])), christmas_on: '12-08', new_year_on: '12-27', daily_cap: 50 };
-const CHURCH_FROM = { name: 'Shekinah Haitian SDA Church', address_line1: '205 E Carver St', address_city: 'Alvarado', address_state: 'TX', address_zip: '76009' };
+const CHURCH_FROM = { name: 'Shekinah Haitian SDA Church', address_line1: '205 E Carver St', address_city: 'Alvarado', address_state: 'TX', address_zip: '76009', address_country: 'US' };
+// Canada (Jimmy, Jan 1, 2027: "Add it to the system to ship to Canada"). Members have no country field, so a Canadian
+// province code or a Canadian postal code (A1A 1A1) marks the address as Canada. USPS only takes 4x6 postcards abroad,
+// so Canadian cards are the same design printed 4x6, and the address is checked with Lob's international check.
+const CA_PROV = ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'];
+export function isCanada(m) { return CA_PROV.includes(String(m.state || '').trim().toUpperCase()) || /^[A-Z]\d[A-Z]\s?\d[A-Z]\d$/i.test(String(m.zip || '').trim()); }
+export function caZip(z) { const t = String(z || '').toUpperCase().replace(/\s+/g, ''); return /^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(t) ? t.slice(0, 3) + ' ' + t.slice(3) : String(z || '').trim(); }
+// The 6x9 design shrunk to a 4x6 card (6.25 x 4.25 in with bleed).
+// On the back, the 4x6 address block sits higher, so the church box under it is blanked (the return address prints there anyway).
+export function card4x6(html, side) {
+  return html.replace('body{width:9.25in;height:6.25in;margin:0;position:relative}', 'body{width:6.25in;height:4.25in;margin:0;position:relative;overflow:hidden}#sc{position:absolute;left:0;top:0;width:9.25in;height:6.25in;transform:scale(.68);-webkit-transform:scale(.68);transform-origin:0 0;-webkit-transform-origin:0 0}#cv{position:absolute;left:3.2in;top:1.66in;width:3.05in;height:2.59in;background:#fff}')
+    .replace('<body>', '<body><div id="sc">').replace('</body>', '</div>' + (side === 'back' ? '<div id="cv"></div>' : '') + '</body>');
+}
 const hx = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const MMDD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 // New Year goes to each home, not each person, and greets the family by name (Jimmy, Dec 26, 2026).
@@ -1545,15 +1557,16 @@ export async function cardsDue(st, today) {
   return out.filter((x) => !(x.ids || [x.m.id]).some((id) => seen.has(id + '|' + x.card + '|' + x.period) || stop.has(Number(id))));
 }
 async function lobSend(x, claim, key) {
-  const m = x.m;
+  const m = x.m, ca = isCanada(m), sz = (h, side) => (ca ? card4x6(h, side) : h);
   const r = await fetch(LOB_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64'), 'Idempotency-Key': 'shk-card-' + claim },
     body: JSON.stringify({
       description: CARDS[x.card].name + ' card for member ' + m.id,
-      to: { name: str(m.fam ? 'The ' + m.fam + ' Family' : (m.first_name || '') + ' ' + (m.last_name || ''), 40), address_line1: str(m.address, 64), address_city: str(m.city, 200), address_state: str(m.state, 2).toUpperCase(), address_zip: str(m.zip, 10) },
-      from: CHURCH_FROM, size: '6x9', use_type: 'marketing',
-      front: cardHtml(x.card, 'front', m.first_name, m.fam), back: cardHtml(x.card, 'back', m.first_name, m.fam),
+      to: { name: str(m.fam ? 'The ' + m.fam + ' Family' : (m.first_name || '') + ' ' + (m.last_name || ''), 40), address_line1: str(m.address, 64), address_city: str(m.city, 200), address_state: str(m.state, 2).toUpperCase(),
+        address_zip: ca ? caZip(m.zip) : str(m.zip, 10), address_country: ca ? 'CA' : 'US' },
+      from: CHURCH_FROM, size: ca ? '4x6' : '6x9', use_type: 'marketing',
+      front: sz(cardHtml(x.card, 'front', m.first_name, m.fam)), back: sz(cardHtml(x.card, 'back', m.first_name, m.fam), 'back'),
       metadata: { member_id: String(m.id), card: x.card },
     }),
     signal: AbortSignal.timeout(20000),
@@ -1602,7 +1615,16 @@ async function cardRoom(price) { const lim = await cardLimit(), spent = await mo
 const addrKey = (m) => [m.address, m.city, m.state, m.zip].map((v) => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '')).join('|');
 const ADDR_WORDS = { deliverable: 'Address OK', deliverable_unnecessary_unit: 'Address OK', deliverable_incorrect_unit: 'Check the apartment number', deliverable_missing_unit: 'Missing apartment number', undeliverable: 'Address not found' };
 // Verify addresses with Lob (USPS data). Uses the live key when saved (test keys only return sample answers).
+const INTL_WORDS = { deliverable: 'deliverable', deliverable_missing_info: 'deliverable_missing_unit', undeliverable: 'undeliverable', no_match: 'undeliverable' };
 async function lobVerify(m, key) {
+  if (isCanada(m)) {
+    const r = await fetch('https://api.lob.com/v1/intl_verifications', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') },
+      body: JSON.stringify({ primary_line: str(m.address, 200), city: str(m.city, 200), state: str(m.state, 40), postal_code: caZip(m.zip), country: 'CA' }), signal: AbortSignal.timeout(15000) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Fail(502, 'Address check failed: ' + str((j.error && j.error.message) || ('HTTP ' + r.status), 200));
+    const fixed = [j.primary_line, j.secondary_line].filter(Boolean).join(' ') + (j.last_line ? ', ' + j.last_line : '') + ', Canada';
+    return { result: INTL_WORDS[j.deliverability] || 'undeliverable', fixed: str(fixed, 300) };
+  }
   const r = await fetch('https://api.lob.com/v1/us_verifications', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') },
     body: JSON.stringify({ primary_line: str(m.address, 200), city: str(m.city, 200), state: str(m.state, 2), zip_code: str(m.zip, 10) }), signal: AbortSignal.timeout(15000) });
   const j = await r.json().catch(() => ({}));
@@ -1778,7 +1800,7 @@ async function cardsPeople(me, b) {
     items: list.map((t) => {
       const l = t.ids.map((id) => last[String(id)]).filter(Boolean).sort((a, b) => a.d.localeCompare(b.d)).pop();
       const a = adr[String(t.m.id)], ak = a && a.addr === addrKey(t.m) ? a : null;
-      return { key: t.key, name: t.name, detail: t.detail, address: [t.m.address, t.m.city].filter(Boolean).join(', '),
+      return { key: t.key, name: t.name, detail: t.detail, address: [t.m.address, t.m.city].filter(Boolean).join(', ') + (isCanada(t.m) ? ', Canada (4x6 card)' : ''), canada: isCanada(t.m),
         last: l ? l.d : '', test: !!(l && l.mode === 'test'), track: l ? l.track : '', mail: l ? Number(l.id) : 0, nomail: t.ids.some((id) => stop.has(Number(id))),
         check: ak ? { ok: /^deliverable(_unnecessary_unit)?$/.test(ak.result), bad: ak.result === 'undeliverable', text: ADDR_WORDS[ak.result] || ak.result, fixed: ak.fixed, on: ak.d } : null };
     }),

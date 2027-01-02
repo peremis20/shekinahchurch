@@ -535,6 +535,11 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
   ok(nj && nj.b.back.includes('Jean Family!') && nj.b.back.includes('Happy New Year,') && nj.b.front.includes('Fanmi Jean!'), 'New Year card greets the family', nj && nj.b.to);
   r = await call('POST', '/cron/reminders', {}); ok(r.j.cards.due === 0, 'no second New Year card for the same home', r.j.cards);
   ok(cardHtml('new-year', 'back', 'x', '<i>').includes('&lt;i&gt; Family!'), 'family name escaped');
+  { const { isCanada, caZip, card4x6 } = await import(API_SRC);
+    ok(isCanada({ state: 'QC', zip: 'H7G 2E9' }) && isCanada({ state: 'Quebec', zip: 'h1t2v9' }) && !isCanada({ state: 'TX', zip: '76009' }) && !isCanada({ state: 'CA', zip: '90210' }), 'Canada is spotted by province or postal code');
+    ok(caZip('h1t2v9') === 'H1T 2V9' && caZip('76009') === '76009', 'Canadian postal code is formatted');
+    const small = card4x6(cardHtml('new-year', 'front', 'Ana', 'Duverger'));
+    ok(small.includes('width:6.25in;height:4.25in') && small.includes('<div id="sc">') && small.includes('</div></body>') && small.includes('Fanmi Duverger'), '4x6 card for Canada', small.slice(0, 300)); }
   // Send cards by hand from Asset Library (members function)
   const { mbFetch } = await import(API_SRC);
   const mcall = async (path, b, tok = O) => { const res = await mbFetch(new Request('https://mb.local' + path, { method: 'POST', headers: { origin: 'https://shekinahsda.org', 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify(b) })); return { status: res.status, j: await res.json() }; };
