@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS cal_tasks (id bigserial PRIMARY KEY, title text NOT N
 -- Church projects and their costs (admin Projects page, Jimmy Nov 16, 2026).
 CREATE TABLE IF NOT EXISTS projects (id bigserial PRIMARY KEY, name text NOT NULL, dept text NOT NULL DEFAULT '', purpose text NOT NULL DEFAULT '', cost numeric(12,2) NOT NULL DEFAULT 0, created_by text, updated_by text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now());
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS actual_cost numeric(12,2) NOT NULL DEFAULT 0;  -- cost is the estimated cost
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS fin_sum numeric(12,2) NOT NULL DEFAULT 0;  -- part of actual_cost that came from Finance
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'Planned';
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS progress integer NOT NULL DEFAULT 0;
 ALTER TABLE projects ADD COLUMN IF NOT EXISTS money_type text NOT NULL DEFAULT 'Expense'; -- Expense or Income; replaces the progress box (Jimmy, Nov 30, 2026)

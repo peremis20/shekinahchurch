@@ -959,14 +959,14 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
       ok(r.status === 200 && r.j.saved === 3 && r.j.total_cents === 13500, 'fin: a Sabbath of envelopes is saved at once', r.j);
       r = await F('batch', { rows: [{ person: 'X', amount: 'abc' }] }, MT.treas); ok(r.status === 400 && /Line 1/.test(r.j.error), 'fin: a bad line is named');
       r = await F('save', { kind: 'gift', amount: '5' }, MT.plain); ok(r.status === 403, 'fin: only the treasurer records money');
-      const pid = (await db.query("INSERT INTO projects (name, dept, cost) VALUES ('Fin test retreat', 'Youth', 500) RETURNING id")).rows[0].id;
+      const pid = (await db.query("INSERT INTO projects (name, dept, cost, actual_cost) VALUES ('Fin test retreat', 'Youth', 500, 25) RETURNING id")).rows[0].id;
       r = await F('save', { kind: 'expense', amount: '80', dept_id: youth.id, person: 'Camp', project_id: pid, on_date: '2027-01-03', file: { name: 'r.png', data: PNG } }, MT.treas); const ex = r.j.id;
-      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(r.status === 200 && Number(p.actual_cost) === 80, 'fin: a project expense fills in its actual cost', p); }
+      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(r.status === 200 && Number(p.actual_cost) === 105, 'fin: a project expense adds to the typed actual cost', p); }
       r = await F('receipt', { id: ex }, MT.treas); ok(r.j.data === PNG, 'fin: the receipt opens');
       r = await F('save', { kind: 'expense', amount: '10', person: 'X' }, MT.treas); ok(r.status === 400 && /department/.test(r.j.error), 'fin: an expense needs a department');
       r = await F('void', { id: ex }, MT.treas); ok(r.status === 400, 'fin: void needs a reason');
       r = await F('void', { id: ex, reason: 'Typed twice' }, MT.treas);
-      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(r.status === 200 && Number(p.actual_cost) === 0, 'fin: voiding takes it back off the project', p); }
+      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(r.status === 200 && Number(p.actual_cost) === 25, 'fin: voiding takes it back off the project', p); }
       r = await F('void', { id: ex, reason: 'Again' }, MT.treas); ok(r.status === 400, 'fin: no double void');
       r = await F('dept', { id: youth.id, name: 'Youth', leaders: 'plain@x.org', year: 2027, budget: '1000' }, MT.treas); ok(r.status === 200, 'fin: treasurer sets a leader and budget', r);
       r = await F('overview', { year: 2027 }, MT.plain); ok(r.status === 200 && !r.j.role.view && r.j.depts.length === 1 && Number(r.j.depts[0].budget_cents) === 100000 && Number(r.j.depts[0].raised_cents) === 1500 && r.j.month_in === undefined, 'fin: a leader sees only their department, no totals', r.j);
@@ -977,8 +977,8 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
       r = await F('decide', { id: rq, action: 'pay' }, MT.treas); ok(r.status === 400, 'fin: approve before paying');
       m1 = mails.length; r = await F('decide', { id: rq, action: 'approve' }, MT.treas); ok(r.j.requests.find((x) => x.id == rq).status === 'Approved' && mails.slice(m1).some((x) => x.to === 'plain@x.org'), 'fin: approved and the leader is told');
       r = await F('decide', { id: rq, action: 'pay', method: 'Zelle' }, MT.treas); ok(r.j.requests.find((x) => x.id == rq).status === 'Paid', 'fin: marked paid');
-      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(Number(p.actual_cost) === 60, 'fin: the payout counts on the project', p); }
-      r = await F('projects', { id: pid }, MT.plain); ok(r.status === 200 && r.j.projects.every((x) => x.dept === 'Youth') && Number(r.j.projects.find((x) => x.id == pid).spent_cents) === 6000 && r.j.entries.length === 1, 'fin: leader sees their project spending', r.j);
+      { const p = (await db.query('SELECT actual_cost FROM projects WHERE id = $1', [pid])).rows[0]; ok(Number(p.actual_cost) === 85, 'fin: the payout counts on the project', p); }
+      r = await F('projects', { id: pid }, MT.plain); ok(r.status === 200 && r.j.projects.every((x) => x.dept === 'Youth') && Number(r.j.projects.find((x) => x.id == pid).spent_cents) === 8500 && r.j.entries.length === 1, 'fin: leader sees their project spending', r.j);
       r = await F('save', { kind: 'conference', amount: '40', fund: 'Tithe', on_date: '2027-01-05' }, MT.treas); ok(r.status === 200, 'fin: tithe sent to the conference');
       r = await F('opening', { amount: '1000', date: '2026-12-31' }, MT.treas); ok(r.status === 200 && r.j.opening_cents === 100000, 'fin: starting balance set');
       r = await F('overview', { year: 2027, month: '2027-01' }, MT.treas);

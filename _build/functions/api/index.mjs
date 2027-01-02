@@ -2599,8 +2599,10 @@ function finFile(b) {
 // A project's actual cost (Projects page) is what Finance recorded for it: expenses and payouts, not voided.
 async function finProjSync(pid) {
   if (!pid) return;
-  await q(`UPDATE projects SET actual_cost = (SELECT coalesce(sum(amount_cents), 0) FROM fin_entries WHERE project_id = $1 AND voided_at IS NULL AND kind IN ('expense','payout')) / 100.0,
-    updated_at = now() WHERE id = $1`, [pid]);
+  // Keeps what was typed on the Projects page before (or besides) Finance: only the change in Finance spending is added or taken off.
+  // fin_sum is the Finance part already counted in actual_cost.
+  await q(`WITH s AS (SELECT coalesce(sum(amount_cents), 0) / 100.0 AS n FROM fin_entries WHERE project_id = $1 AND voided_at IS NULL AND kind IN ('expense','payout'))
+    UPDATE projects SET actual_cost = greatest(0, actual_cost - fin_sum + (SELECT n FROM s)), fin_sum = (SELECT n FROM s), updated_at = now() WHERE id = $1`, [pid]);
 }
 async function finProject(v, dept) {
   if (!v) return null;
@@ -2833,7 +2835,7 @@ async function finProjects(me, b) {
   need(r.any, 403, 'You do not have access to the church finances.');
   const names = r.view ? null : (await rows('SELECT name FROM fin_depts WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::int)', [JSON.stringify(r.leads)])).map((x) => x.name);
   const list = await rows(`SELECT p.id, p.name, p.dept, p.status, p.cost::float AS planned, to_char(p.start_on, 'YYYY-MM-DD') AS start_on, to_char(p.end_on, 'YYYY-MM-DD') AS end_on,
-      coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL AND e.kind IN ('expense','payout')), 0)::bigint AS spent_cents
+      round(coalesce(p.actual_cost, 0) * 100)::bigint AS spent_cents
     FROM projects p WHERE ($1::jsonb IS NULL OR p.dept IN (SELECT jsonb_array_elements_text($1::jsonb))) ORDER BY (p.status = 'Completed'), p.name`, [names ? JSON.stringify(names) : null]);
   const out = { projects: list };
   if (b && b.id) {
@@ -2878,7 +2880,7 @@ async function finReport(me, b) {
   const inT = t(income), outT = t(expenses) + t(refunds) + t(conference);
   const depts = await finDeptRows(Number(month.slice(0, 4)), null);
   const projects = await rows(`SELECT p.name, p.cost::float AS planned,
-      coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL AND e.kind IN ('expense','payout')), 0)::bigint AS spent_cents,
+      round(coalesce(p.actual_cost, 0) * 100)::bigint AS spent_cents,
       coalesce((SELECT sum(amount_cents) FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL AND e.kind IN ('expense','payout') AND to_char(e.on_date,'YYYY-MM') = $1), 0)::bigint AS month_cents
     FROM projects p WHERE EXISTS (SELECT 1 FROM fin_entries e WHERE e.project_id = p.id AND e.voided_at IS NULL) ORDER BY p.name`, [month]);
   const raised = await sum(`SELECT d.name AS label, sum(e.amount_cents)::bigint AS cents FROM fin_entries e JOIN fin_depts d ON d.id = e.dept_id
