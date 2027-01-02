@@ -358,7 +358,7 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .fn-mm button:hover{background:#F1F5FB}.fn-mm button.del{color:#B42318}
 .fn-t td.act,.fn-t td.fn-mc{text-align:right;width:44px}
 .fn-lw{overflow:visible}
-.fn-sps{min-width:230px}
+.fn-sps{min-width:0}
 .fn-sp{display:flex;gap:6px;align-items:center;margin-bottom:6px}.fn-sp select{flex:1.3;min-width:0}.fn-sp input{flex:1;min-width:70px;text-align:right}
 .fn-x.sm{width:30px;height:30px;font-size:17px;flex:none}
 .fn-add{display:inline-flex;align-items:center;gap:4px;border:1.5px dashed #B9C8E2;background:#F8FAFE;color:#1A4FC4;border-radius:10px;height:36px;padding:0 10px;font:800 13px Mulish,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
@@ -366,6 +366,16 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .fn-lines td.fn-lt{font-weight:900;color:#1D7438;white-space:nowrap}
 .fn-lines td.num input{min-width:80px}
 @media(max-width:700px){.fn-lines td[data-l=Departments],.fn-lines td[data-l=Total]{grid-column:1/-1}.fn-lines td.fn-mc{grid-column:1/-1;text-align:right;width:auto}.fn-t td.act{width:auto}.fn-mm{right:0}}
+.fn-lines td{vertical-align:middle}
+.fn-lines tr.fn-dr td{border-top:0;padding-top:0;padding-bottom:12px}
+.fn-lines tr:not(.fn-dr) td{padding-bottom:6px}
+.fn-lines .fn-sps{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}
+.fn-lines .fn-dl{font:800 12px Mulish,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#5D6A80;margin-right:4px}
+.fn-lines .fn-sp{margin:0;width:auto}.fn-lines .fn-sp select{width:190px;flex:none}.fn-lines .fn-sp input{width:110px;flex:none}
+.fn-lines input[data-k=who]{min-width:170px}.fn-lines select[data-k=method]{min-width:125px}
+.fn-lines input[data-k=day]{min-width:150px}
+.fn-lines td.num input{min-width:90px;max-width:120px}
+@media(max-width:700px){.fn-lines td.num{text-align:left}.fn-lines td.num input{max-width:none;width:100%;margin:0}.fn-lines select[data-k=method]{min-width:0}.fn-lines td.fn-lt{text-align:right}.fn-lines tr.fn-dr{margin-top:-12px;border-top:0;border-top-left-radius:0;border-top-right-radius:0;display:block}.fn-lines tr:not(.fn-dr){border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom:0}.fn-lines tr.fn-dr td{text-align:left;padding:0}.fn-lines .fn-sp select{width:auto;flex:1.3}.fn-lines .fn-sp input{width:auto;flex:1}.fn-lines .fn-sp{width:100%}.fn-lines input[data-k=who],.fn-lines input[data-k=day]{min-width:0}}
 /* Send cards by hand (Dec 26, 2026) */
 .ad-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .ad-tiles .stat{cursor:default;padding:16px;gap:12px}.ad-tiles .stat svg{width:34px;height:34px;margin-top:2px}.ad-tiles .stat>div{min-width:0}.ad-tiles .stat b{font-size:clamp(22px,2.3vw,32px);white-space:nowrap}.ad-tiles .stat span{font-size:15px;margin:4px 0 6px}.ad-tiles .stat:hover{transform:none}.ad-tiles .stat svg.i{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
@@ -3768,13 +3778,14 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     var T=fnTotals();
     var entry=r.treasurer?'<section class="al-card fn-card"><div class="fn-ch"><div><h3>Record a Sabbath'+"'"+'s envelopes</h3><p class="al-sub">One line per envelope. Put the tithe and offering on the same line, and use Add department for money given to Children or another ministry. Each amount is saved as its own entry. Type a member'+"'"+'s name and pick it from the list so it shows on their giving statement, or leave it blank for Anonymous.</p></div>'+
       '<div class="fn-gh">'+fnField('fn_gd','Date for new lines',fnIn('fn_gd',FN.gdate||fnToday(),'date'))+fnField('fn_gm','Usually paid by',fnSel('fn_gm',fnOpts(o.methods,FN.gm||'Cash')))+'</div></div>'+
-      '<datalist id="fnppl">'+ppl+'</datalist><div class="fn-tw fn-lw"><table class="fn-t fn-lines"><thead><tr><th>Date</th><th>Giver</th><th>How</th><th>Check number</th><th class="num">Tithe</th><th class="num">Offering</th><th>Departments</th><th class="num">Total</th><th><span class="sr">More</span></th></tr></thead><tbody>'+
+      '<datalist id="fnppl">'+ppl+'</datalist><div class="fn-tw fn-lw"><table class="fn-t fn-lines"><thead><tr><th>Date</th><th>Giver</th><th>How</th><th>Check number</th><th class="num">Tithe</th><th class="num">Offering</th><th class="num">Total</th><th><span class="sr">More</span></th></tr></thead><tbody>'+
       L.map(function(l,i){var lt=fnC(l.tithe)+fnC(l.offering)+(l.splits||[]).reduce(function(a,x){return a+fnC(x.amount);},0);
         var sp=(l.splits||[]).map(function(x,k){return '<div class="fn-sp" data-s="'+k+'"><select data-sk="dept" aria-label="Department">'+fnDeptOpts(x.dept,'Choose')+'</select><input data-sk="amount" inputmode="decimal" value="'+esc(x.amount)+'" placeholder="0.00" aria-label="Department amount"><button type="button" class="fn-x sm" data-fn="rmsplit" data-i="'+i+'" data-s="'+k+'" aria-label="Remove this department">×</button></div>';}).join('');
         return '<tr data-i="'+i+'"><td data-l="Date"><input data-k="day" type="date" value="'+esc(l.day||FN.gdate||fnToday())+'" aria-label="Date"></td><td data-l="Giver"><input data-k="who" list="fnppl" value="'+esc(l.who)+'" placeholder="Anonymous" aria-label="Giver"></td><td data-l="How"><select data-k="method" aria-label="How">'+fnOpts(o.methods,l.method||FN.gm||'Cash')+'</select></td><td data-l="Check number"><input data-k="ref" value="'+esc(l.ref)+'" aria-label="Check number"></td>'+
           '<td data-l="Tithe" class="num"><input data-k="tithe" inputmode="decimal" value="'+esc(l.tithe)+'" placeholder="0.00" aria-label="Tithe"></td><td data-l="Offering" class="num"><input data-k="offering" inputmode="decimal" value="'+esc(l.offering)+'" placeholder="0.00" aria-label="Offering"></td>'+
-          '<td data-l="Departments" class="fn-sps">'+sp+'<button type="button" class="fn-add" data-fn="addsplit" data-i="'+i+'">'+I('plus')+'Add department</button></td><td data-l="Total" class="num fn-lt">'+(lt?fnUsd(lt):'')+'</td>'+
-          '<td class="fn-mc"><details class="fn-more"><summary aria-label="More for this line">⋯</summary><div class="fn-mm"><button type="button" data-fn="clearline" data-i="'+i+'">Clear line</button><button type="button" class="del" data-fn="rmline" data-i="'+i+'">Remove line</button></div></details></td></tr>';}).join('')+'</tbody></table></div>'+
+          '<td data-l="Total" class="num fn-lt">'+(lt?fnUsd(lt):'')+'</td>'+
+          '<td class="fn-mc"><details class="fn-more"><summary aria-label="More for this line">⋯</summary><div class="fn-mm"><button type="button" data-fn="clearline" data-i="'+i+'">Clear line</button><button type="button" class="del" data-fn="rmline" data-i="'+i+'">Remove line</button></div></details></td></tr>'+
+          '<tr class="fn-dr" data-i="'+i+'"><td colspan="8"><div class="fn-sps"><span class="fn-dl">Departments</span>'+sp+'<button type="button" class="fn-add" data-fn="addsplit" data-i="'+i+'">'+I('plus')+'Add department</button></div></td></tr>';}).join('')+'</tbody></table></div>'+
       '<div class="fn-gf"><button type="button" class="rv-b sec" data-fn="addline">'+I('plus')+'Add a line</button><div class="fn-sum">'+fnSumHtml(T)+'</div><button type="button" class="rv-b pri" data-fn="savelines"'+(T.k?'':' disabled')+'>'+fnSaveLabel(T)+'</button></div></section>':'';
     var years=[];for(var y=Number(fnToday().slice(0,4));y>=Number(fnToday().slice(0,4))-4;y--)years.push(String(y));
     var st=FN.st,stHtml=st?'<div class="fn-stmt" id="fnstmt"><b>'+esc(st.name)+' · '+st.year+' giving</b>'+(st.gifts.length?st.gifts.map(function(g){return '<div><span>'+esc(fnDay(g.on_date))+' · '+esc(g.fund||'')+(g.kind==='refund'?' (refund)':'')+'</span><b>'+fnUsd(g.kind==='refund'?-g.amount_cents:g.amount_cents)+'</b></div>';}).join('')+'<div class="tot"><span>Total</span><b>'+fnUsd(st.total_cents)+'</b></div><button type="button" class="rv-b" data-fn="printstmt">'+fnI('print')+'Print or save as PDF</button>':'<p class="fn-none">No gifts recorded for this person in '+st.year+'.</p>')+'</div>':'';
@@ -3840,7 +3851,8 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+'</style></head><body>'+el.outerHTML+'</body></html>');w.document.close();w.focus();setTimeout(function(){w.print();},300);}
   function fnReceipt(id){mbPost('/mb/admin/fin/receipt',{id:id}).then(function(j){var bin=atob(j.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     var url=URL.createObjectURL(new Blob([u],{type:j.type||'application/octet-stream'}));window.open(url,'_blank');setTimeout(function(){URL.revokeObjectURL(url);},60000);}).catch(function(e){toast(e.message);});}
-  function fnSyncLines(){var rows=document.querySelectorAll('#fna .fn-lines tbody tr');rows.forEach(function(tr){var i=Number(tr.getAttribute('data-i')),l=FN.lines[i];if(!l)return;tr.querySelectorAll('[data-k]').forEach(function(el){l[el.getAttribute('data-k')]=el.value;});
+  function fnSyncLines(){var rows=document.querySelectorAll('#fna .fn-lines tbody tr[data-i]');rows.forEach(function(tr){var i=Number(tr.getAttribute('data-i')),l=FN.lines[i];if(!l)return;
+      if(!tr.classList.contains('fn-dr')){tr.querySelectorAll('[data-k]').forEach(function(el){l[el.getAttribute('data-k')]=el.value;});return;}
       l.splits=[];tr.querySelectorAll('.fn-sp').forEach(function(sp){l.splits.push({dept:sp.querySelector('[data-sk=dept]').value,amount:sp.querySelector('[data-sk=amount]').value});});});
     if($('fn_gd'))FN.gdate=$('fn_gd').value;if($('fn_gm'))FN.gm=$('fn_gm').value;}
   $('fna').addEventListener('click',function(e){var t=e.target.closest('[data-fn]');if(!t)return;var a=t.getAttribute('data-fn'),id=t.getAttribute('data-id');
@@ -3853,7 +3865,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     else if(a==='rmline'){fnSyncLines();var li=Number(t.getAttribute('data-i')),ln=FN.lines[li];if(ln&&(fnC(ln.tithe)||fnC(ln.offering)||(ln.splits||[]).some(function(x){return fnC(x.amount);}))&&!window.confirm('Remove this line? Its amounts have not been saved yet.'))return;FN.lines.splice(li,1);if(!FN.lines.length)FN.lines.push(fnLine());fnRender();}
     else if(a==='clearline'){fnSyncLines();var ci=Number(t.getAttribute('data-i')),nl=fnLine();nl.day=(FN.lines[ci]||{}).day||nl.day;FN.lines[ci]=nl;fnRender();}
     else if(a==='addsplit'){fnSyncLines();var si=Number(t.getAttribute('data-i')),ch=fnDepts(true).filter(function(d){return /^children/i.test(d.name);})[0],used=(FN.lines[si].splits||[]).map(function(x){return String(x.dept);});
-      FN.lines[si].splits.push({dept:ch&&used.indexOf(String(ch.id))<0?ch.id:'',amount:''});fnRender();var sps=document.querySelectorAll('#fna .fn-lines tr[data-i="'+si+'"] .fn-sp [data-sk=amount]');if(sps.length)sps[sps.length-1].focus();}
+      FN.lines[si].splits.push({dept:ch&&used.indexOf(String(ch.id))<0?ch.id:'',amount:''});fnRender();var sps=document.querySelectorAll('#fna .fn-lines tr.fn-dr[data-i="'+si+'"] .fn-sp [data-sk=amount]');if(sps.length)sps[sps.length-1].focus();}
     else if(a==='rmsplit'){fnSyncLines();FN.lines[Number(t.getAttribute('data-i'))].splits.splice(Number(t.getAttribute('data-s')),1);fnRender();}
     else if(a==='editentry'){FN.form='edit';FN.eid=id;fnRender();}
     else if(a==='savelines'){fnSyncLines();var ppl={};(FN.people||[]).forEach(function(p){ppl[p.name.toLowerCase()]=p.id;});
@@ -3883,7 +3895,7 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
     else if(t.id==='fn_gd'){var old=FN.gdate;fnSyncLines();(FN.lines||[]).forEach(function(l){if(!(fnC(l.tithe)||fnC(l.offering))||l.day===old)l.day=FN.gdate;});fnRender();}
     else if(t.id==='fn_gm')fnSyncLines();});
   $('fna').addEventListener('input',function(e){var t=e.target;if(!t.getAttribute||!(/^(tithe|offering)$/.test(t.getAttribute('data-k')||'')||t.getAttribute('data-sk')==='amount'))return;fnSyncLines();var T=fnTotals();
-      var tr=t.closest('tr'),l=tr&&FN.lines[Number(tr.getAttribute('data-i'))];if(l){var lt=fnC(l.tithe)+fnC(l.offering)+(l.splits||[]).reduce(function(a,x){return a+fnC(x.amount);},0);var c=tr.querySelector('.fn-lt');if(c)c.textContent=lt?fnUsd(lt):'';}
+      var tr0=t.closest('tr'),di=tr0&&tr0.getAttribute('data-i'),tr=di!=null?document.querySelector('#fna .fn-lines tr[data-i="'+di+'"]:not(.fn-dr)'):null,l=tr&&FN.lines[Number(di)];if(l){var lt=fnC(l.tithe)+fnC(l.offering)+(l.splits||[]).reduce(function(a,x){return a+fnC(x.amount);},0);var c=tr.querySelector('.fn-lt');if(c)c.textContent=lt?fnUsd(lt):'';}
       var s2=document.querySelector('#fna .fn-sum');if(s2)s2.innerHTML=fnSumHtml(T);var bt=document.querySelector('#fna [data-fn=savelines]');if(bt){bt.disabled=!T.k;bt.textContent=fnSaveLabel(T);}});
   $('fna').addEventListener('toggle',function(e){var d=e.target;if(d.classList&&d.classList.contains('fn-more')&&d.open)document.querySelectorAll('#fna details.fn-more[open]').forEach(function(o){if(o!==d)o.open=false;});},true);
   document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('details.fn-more'))document.querySelectorAll('#fna details.fn-more[open]').forEach(function(o){o.open=false;});else if(e.target.closest('.fn-mm button')){var d=e.target.closest('details.fn-more');if(d)d.open=false;}});
