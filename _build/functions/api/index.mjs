@@ -2662,7 +2662,7 @@ async function finBatch(me, b) {
   need(list.length, 400, 'Add at least one gift.');
   const on = dayOf(b.on_date) || await finToday(), clean = [];
   for (const [i, x] of list.entries()) {
-    try { clean.push(await finClean(me, { ...x, kind: 'gift', on_date: on, method: x.method || b.method })); }
+    try { clean.push(await finClean(me, { ...x, kind: 'gift', on_date: dayOf(x.on_date) || on, method: x.method || b.method })); }  // each line can have its own date
     catch (err) { throw new Fail(400, 'Line ' + (i + 1) + ': ' + err.message); }
   }
   for (const e of clean) await finInsert(me, e);

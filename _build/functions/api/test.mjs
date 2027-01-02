@@ -958,6 +958,10 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
       r = await F('batch', { on_date: '2027-01-02', method: 'Cash', rows: [{ person: 'Jean Paul', fund: 'Tithe', amount: '100' }, { person: 'Jean Paul', fund: 'Offering', amount: '20', method: 'Check', ref: '1001' }, { fund: 'Offering', amount: '15', dept_id: youth.id }] }, MT.treas);
       ok(r.status === 200 && r.j.saved === 3 && r.j.total_cents === 13500, 'fin: a Sabbath of envelopes is saved at once', r.j);
       r = await F('batch', { rows: [{ person: 'X', amount: 'abc' }] }, MT.treas); ok(r.status === 400 && /Line 1/.test(r.j.error), 'fin: a bad line is named');
+      r = await F('batch', { on_date: '2027-01-02', rows: [{ person: 'Line Date', fund: 'Tithe', amount: '7', on_date: '2026-12-27' }] }, MT.treas);
+      { const d = (await db.query("SELECT to_char(on_date, 'YYYY-MM-DD') AS d FROM fin_entries WHERE person = 'Line Date'")).rows[0];
+        ok(r.status === 200 && d && d.d === '2026-12-27', 'fin: each envelope line keeps its own date', d);
+        await db.query("DELETE FROM fin_entries WHERE person = 'Line Date'"); }
       r = await F('save', { kind: 'gift', amount: '5' }, MT.plain); ok(r.status === 403, 'fin: only the treasurer records money');
       const pid = (await db.query("INSERT INTO projects (name, dept, cost, actual_cost) VALUES ('Fin test retreat', 'Youth', 500, 25) RETURNING id")).rows[0].id;
       r = await F('save', { kind: 'expense', amount: '80', dept_id: youth.id, person: 'Camp', project_id: pid, on_date: '2027-01-03', file: { name: 'r.png', data: PNG } }, MT.treas); const ex = r.j.id;
