@@ -2929,10 +2929,60 @@ async function finAccess(me, b) {
   return teamExtra(me);
 }
 const FIN_ROUTES = { 'POST /mb/admin/fin/overview': finOverview, 'POST /mb/admin/fin/entries': finEntries, 'POST /mb/admin/fin/save': finSave, 'POST /mb/admin/fin/batch': finBatch,
-  'POST /mb/admin/fin/void': finVoid, 'POST /mb/admin/fin/edit': finEdit, 'POST /mb/admin/fin/receipt': finReceipt, 'POST /mb/admin/fin/opening': finOpening, 'POST /mb/admin/fin/people': finPeople,
+  'POST /mb/admin/fin/void': finVoid, 'POST /mb/admin/fin/edit': finEdit, 'POST /mb/admin/cal/read': calRead, 'POST /mb/admin/cal/import': calImport, 'POST /mb/admin/fin/receipt': finReceipt, 'POST /mb/admin/fin/opening': finOpening, 'POST /mb/admin/fin/people': finPeople,
   'POST /mb/admin/fin/dept': finDeptSave, 'POST /mb/admin/fin/requests': finRequests, 'POST /mb/admin/fin/request': finRequest, 'POST /mb/admin/fin/decide': finDecide,
   'POST /mb/admin/fin/statement': finStatement, 'POST /mb/admin/fin/projects': finProjects, 'POST /mb/admin/fin/report': finReport, 'POST /mb/admin/fin/access': finAccess };
 
+// ---- Add events from screenshots (Jimmy, Jan 1, 2027: "upload a screen shot of the events and the system will add it").
+// Claude reads the picture and returns a list; nothing is saved until the person checks the list and presses Add.
+// Runs in the members function, so the AI key must be in that function's environment (ANTHROPIC_API_KEY).
+const CAL_READ_PROMPT = (today) => `This is a screenshot or photo of church events (a flyer, a calendar, a bulletin or a list). Today is ${today}.
+Read every event on it. Return ONLY a JSON array, no other words. One object per event with these keys:
+title, starts_on (YYYY-MM-DD), ends_on (YYYY-MM-DD only if it lasts more than one day, else ""), start_time (24 hour HH:MM, else ""), end_time (24 hour HH:MM, else ""),
+location, details, category (one of: ${CAL_KINDS.join(', ')}), repeat (one of: none, weekly, monthly, yearly), repeat_until (YYYY-MM-DD or ""), unsure (true when any part was hard to read or guessed, else false).
+When the year is not shown, use the next date on or after today. Copy names and places as written; do not invent anything. Put other useful words (speaker, theme, who it is for) in details.
+If something happens every week (for example "every Wednesday"), give the first date and repeat "weekly". If the image has no events, return [].`;
+async function calRead(me, b) {
+  need(calEdit(me), 403, 'Only people who can edit the calendar can add events.');
+  const key = process.env.ANTHROPIC_API_KEY || '';
+  need(key, 503, 'Reading screenshots is not turned on yet. The AI key needs to be added to the members function in Neon (environment ANTHROPIC_API_KEY).');
+  const type = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(b.media_type) ? b.media_type : null;
+  const data = typeof b.data === 'string' ? b.data.replace(/^data:[^,]+,/, '') : '';
+  need(type && data.length > 100 && data.length < 5500000 && /^[A-Za-z0-9+/=\s]+$/.test(data.slice(0, 2000)), 400, 'Please choose a screenshot or photo (JPG or PNG).');
+  if (!(await limit('read-events:' + me.email, 60, 60))) throw new Fail(429, 'That is a lot of screenshots for one hour. Please wait a bit and try again.');
+  const today = (await one("SELECT to_char((now() AT TIME ZONE 'America/Chicago')::date, 'YYYY-MM-DD') AS d")).d;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: AI_MODEL, max_tokens: 8000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: type, data } }, { type: 'text', text: CAL_READ_PROMPT(today) }] }] }),
+    signal: AbortSignal.timeout(90000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { console.log('read events failed', r.status, JSON.stringify(j).slice(0, 300)); throw new Fail(502, 'The screenshot could not be read right now' + (/credit/i.test(JSON.stringify(j)) ? ' (the AI account is out of credit)' : '') + '. Please try again.'); }
+  const text = (j.content || []).map((c) => c.text || '').join('');
+  let list = [];
+  try { list = JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1)); } catch { list = []; }
+  if (!Array.isArray(list)) list = [];
+  const day = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && !isNaN(Date.parse(v)) ? v : '');
+  const hm = (v) => { const t = timeOf(v); if (t) return t; const m = /^(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?\s*m\.?$/i.exec(String(v || '').trim()); if (!m || +m[1] < 1 || +m[1] > 12) return '';
+    return String((+m[1] % 12) + (/p/i.test(m[3]) ? 12 : 0)).padStart(2, '0') + ':' + (m[2] || '00'); };
+  return { events: list.slice(0, 200).map((e) => ({ title: str(e && e.title, 200), starts_on: day(e && e.starts_on), ends_on: day(e && e.ends_on),
+    start_time: hm(e && e.start_time), end_time: hm(e && e.end_time), location: str(e && e.location, 300), details: str(e && e.details, 2000),
+    category: CAL_KINDS.includes(e && e.category) ? e.category : 'Other', repeat: REPEATS.includes(e && e.repeat) ? e.repeat : 'none', repeat_until: day(e && e.repeat_until),
+    unsure: !!(e && e.unsure) })).filter((e) => e.title) };
+}
+// Saves the checked list one by one with the normal event rules (names the ones skipped, like a duplicate).
+async function calImport(me, b) {
+  need(calEdit(me), 403, 'Only people who can edit the calendar can add events.');
+  const list = Array.isArray(b.events) ? b.events.slice(0, 200) : [];
+  need(list.length, 400, 'There are no events to add.');
+  let added = 0; const skipped = [];
+  for (const e of list) {
+    try { await eventSave(me, { event: { title: e.title, starts_on: e.starts_on, ends_on: e.ends_on || null, start_time: e.start_time, end_time: e.end_time, location: e.location, details: e.details,
+      category: e.category, is_public: e.is_public !== false, repeat: e.repeat || 'none', repeat_until: e.repeat_until || null, is_program: false } }); added++; }
+    catch (err) { skipped.push({ title: str(e && e.title, 200) || '(no name)', reason: err.message }); }
+  }
+  return { added, skipped };
+}
 const MB_ADMIN = { 'GET /mb/admin/me': mbAdminMe, 'GET /mb/admin/refunds': mbAdminRefunds, 'POST /mb/admin/decide': mbAdminDecide,
   'POST /mb/admin/receipt': async (me, b) => { need((await mbTreasurer(me)) || me.perms.team_manage, 403, 'Only the treasurer can see receipts.'); return mbReceipt(me, b, true); },
   'GET /mb/admin/ideas': mbAdminIdeas, 'POST /mb/admin/idea': mbAdminIdea, 'GET /mb/admin/members': mbAdminMembers,

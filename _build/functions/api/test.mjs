@@ -45,6 +45,7 @@ globalThis.fetch = async (url, opt = {}) => {
   if (url === 'http://mail.local/cancel') { cancels.push(...JSON.parse(opt.body).ids); return new Response(JSON.stringify({ ok: true }), { status: 200 }); }
   if (url === 'http://mail.local/run') { runs.push(opt.headers['x-mail-key']); return new Response(JSON.stringify({ sent: 0 }), { status: 200 }); }
   if (url === 'https://api.anthropic.com/v1/messages') { const b = JSON.parse(opt.body); if (opt.headers['x-api-key'] !== 'test-key' || b.messages[0].content[0].type !== 'image') return new Response('{}', { status: 401 });
+    if (/church events/.test(b.messages[0].content[1].text)) return new Response(JSON.stringify({ content: [{ type: 'text', text: '[{"title":"Youth Vespers","starts_on":"2027-02-05","start_time":"7:30 PM","category":"Youth","repeat":"none"},{"title":"Prayer Meeting","starts_on":"2027-02-03","start_time":"19:30","category":"Worship","repeat":"weekly","unsure":true},{"title":"","starts_on":"2027-02-09"}]' }] }), { status: 200 });
     return new Response(JSON.stringify({ content: [{ type: 'text', text: 'Here: [{"first_name":"Marie","last_name":"Joseph","phone":"817-555-0101"},{"first_name":"Jean","last_name":"Pierre","birthday":"May 3","unsure":true}]' }] }), { status: 200 }); }
   if (url.endsWith('/content-defaults.json')) return new Response(JSON.stringify({ posts: [{ id: 'p1', title: 'Old', slug: 'old-slug', seoTitle: 'SEO Old', metaDesc: 'md', keywords: ['k'], lang: 'ht' }] }), { status: 200 });
   if (url === 'https://api.lob.com/v1/postcards') { const b = JSON.parse(opt.body); lobCalls.push({ b, h: opt.headers }); return new Response(JSON.stringify(b.to.address_zip === '00000' ? { error: { message: 'bad address' } } : { id: 'psc_' + lobCalls.length }), { status: b.to.address_zip === '00000' ? 422 : 200 }); }
@@ -969,6 +970,15 @@ ok(r.status === 200 && r.j.added === 2 && r.j.members[0].status === 'Visitor' &&
         r = await F('edit', { id: x.id, amount: '5' }, MT.treas); ok(r.status === 400, 'fin: a deleted entry cannot be edited');
         r = await F('edit', { id: rows2[1].id, amount: '100' }, MT.plain); ok(r.status === 403, 'fin: only the treasurer edits');
         r = await F('edit', { id: rows2[1].id, amount: '100', person: 'Jean Paul' }, MT.treas); ok(r.status === 200, 'fin: edit back to 100'); }
+      { const C = (path, body, tok) => call('POST', '/mb/admin/cal/' + path, { token: tok, body });
+        r = await C('read', { media_type: 'image/png', data: PNG.replace(/^data:[^,]+,/, '').padEnd(200, 'A') }, O); ok(r.status === 503, 'cal read: needs the AI key', r.j);
+        process.env.ANTHROPIC_API_KEY = 'test-key';
+        r = await C('read', { media_type: 'image/png', data: PNG.replace(/^data:[^,]+,/, '').padEnd(200, 'A') }, O);
+        ok(r.status === 200 && r.j.events.length === 2 && r.j.events[0].start_time === '19:30' && r.j.events[1].start_time === '19:30' && r.j.events[1].repeat === 'weekly' && r.j.events[1].unsure, 'cal read: events come back cleaned', r.j);
+        delete process.env.ANTHROPIC_API_KEY;
+        r = await C('import', { events: [{ title: 'Shot Vespers', starts_on: '2027-02-05', start_time: '19:30', category: 'Youth' }, { title: 'Shot Vespers', starts_on: '2027-02-05' }, { title: '', starts_on: '2027-02-06' }] }, O);
+        ok(r.status === 200 && r.j.added === 1 && r.j.skipped.length === 2 && /already/.test(r.j.skipped[0].reason), 'cal import: adds and names what was skipped', r.j);
+        r = await C('import', { events: [{ title: 'X', starts_on: '2027-02-05' }] }, MT.plain); ok(r.status === 403 || (r.j && r.j.added === 0), 'cal import: needs calendar editing', r.j); }
       r = await F('save', { kind: 'gift', amount: '5' }, MT.plain); ok(r.status === 403, 'fin: only the treasurer records money');
       const pid = (await db.query("INSERT INTO projects (name, dept, cost, actual_cost) VALUES ('Fin test retreat', 'Youth', 500, 25) RETURNING id")).rows[0].id;
       r = await F('save', { kind: 'expense', amount: '80', dept_id: youth.id, person: 'Camp', project_id: pid, on_date: '2027-01-03', file: { name: 'r.png', data: PNG } }, MT.treas); const ex = r.j.id;
