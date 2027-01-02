@@ -3650,7 +3650,9 @@ body[data-t=mem] #tkpis>.tk:nth-child(5){--c:#C2386B;--cb:#FBE7EF}
   function fnRole(){return (FN.ov&&FN.ov.role)||(MB.me&&MB.me.fin)||{};}
   function fnTabs(){var r=fnRole(),t=[];
     if(r.view)t.push(['over','Overview'],['gifts','Tithe and offerings'],['exp','Expenses']);
-    t.push(['dept','Departments and requests'],['proj','Projects']);
+    // Projects live on the Projects page only (Jimmy, Jan 1, 2027: keep one place). Expenses can still be tagged to a project,
+    // which updates that project's actual cost on the Projects page.
+    t.push(['dept','Departments and requests']);
     if(r.view)t.push(['ref','Refunds'],['conf','Conference'],['rep','Reports']);return t;}
   var FN_KIND={gift:['Tithe and offerings','in'],other_in:['Money in','in'],expense:['Expense','out'],payout:['Department payout','out'],refund:['Refund','out'],conference:['Sent to conference','conf']};
   function fnPill(k){var x=FN_KIND[k]||[k,'out'];return '<span class="fn-pill '+x[1]+'">'+esc(x[0])+'</span>';}
